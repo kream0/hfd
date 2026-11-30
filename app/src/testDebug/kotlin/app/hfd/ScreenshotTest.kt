@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
@@ -156,9 +158,9 @@ class ScreenshotTest {
         rule.onNodeWithTag("reading").performScrollToIndex(1)
         both("kursi-text")
         // Listening: the word being recited lit (as if 2:255 were playing at its seventh word),
-        // and the bar holding the passage (its button listening, as after "Écouter" was chosen).
+        // and the bar holding the passage, paused (the app listening: its button is Play).
         ui {
-            Graph.settings.update { it.copy(barListen = true) }
+            Graph.listening.value = true
             val kursi = content.fadila("kursi")!!
             val ayat = kursi.ayat
             app.hfd.ui.components.PlayingWord.preview.value = app.hfd.core.quran.AyahRef(2, 255) to 6
@@ -171,14 +173,25 @@ class ScreenshotTest {
             )
         }
         both("listen")
-        // The same bar on a tab (what is listened to, a tap opens it), and under another text.
+        val play = rule.activity.getString(R.string.player_listen)
+        val recite = rule.activity.getString(R.string.recite)
+        rule.onNodeWithTag("dock-button").assertContentDescriptionEquals(play)
+        // The same bar on a tab (what is listened to, a tap opens it), under another text, and back
+        // on the passage: paused, it stays Play everywhere (2.10.2 gave the microphone back on a text).
         ui { vm.fadila = null }
         both("fadail-listening")
+        rule.onNodeWithTag("dock-button").assertContentDescriptionEquals(play)
+        ui { vm.openSura(36) }
+        rule.onNodeWithTag("dock-button").assertContentDescriptionEquals(play)
+        rule.onNodeWithTag("player-open").assert(androidx.compose.ui.test.hasText("Āyat al-Kursī", substring = true))
         ui { vm.openFadila("kursi") }
+        rule.onNodeWithTag("dock-button").assertContentDescriptionEquals(play)
+        // A recitation begun: the app no longer listens, the button recites.
+        ui { Graph.listening.value = false }
+        rule.onNodeWithTag("dock-button").assertContentDescriptionEquals(recite)
         ui {
             app.hfd.ui.components.PlayingWord.preview.value = null
             Graph.playingPreview.value = null
-            Graph.settings.update { it.copy(barListen = false) }
         }
         rule.onNodeWithTag("reading").performScrollToIndex(0)
         ui { vm.openFadila("tawba-end") }

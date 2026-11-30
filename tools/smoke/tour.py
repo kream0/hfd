@@ -486,6 +486,10 @@ if step("quran", is_("Coran"), starts("Al-Baqara")):
             pause = find(is_("Pause"))
             if pause:
                 tap(pause)
+                # Paused, the app still listens: the button is Play, not the microphone (2.10.2 gave
+                # it back, the owner, 30 Nov).
+                if not wait(is_("Écouter"), 10):
+                    failures.append("paused: the bar's button is not Play")
         # The full player behind the bar: the transport and the settings; Back closes it.
         if step("player", is_("Ouvrir le lecteur"), is_("Vitesse")):
             if not (find(is_("Récitateur")) and find(is_("Minuterie")) and find(is_("Āya précédente"))):

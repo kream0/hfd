@@ -109,8 +109,9 @@ object Graph {
     fun openRecite(fadilaId: String, refs: List<AyahRef>) {
         closeRecite()
         val c = content.content.value ?: return
-        // What plays would be heard by the microphone.
+        // What plays would be heard by the microphone. (Reciting now: the bar's button recites.)
         if (player.state.value.playWhenReady) player.pause()
+        listening.value = false
         val learnt = QuranListening.suraOf(fadilaId) == null
         _recite.value = ReciteSession(
             fadilaId,
@@ -133,6 +134,7 @@ object Graph {
         closeRecite()
         val c = content.content.value ?: return
         if (player.state.value.playWhenReady) player.pause()
+        listening.value = false
         _recite.value = ReciteSession(
             "",
             emptyList(),
@@ -204,6 +206,15 @@ object Graph {
         _recite.value?.close()
         _recite.value = null
     }
+
+    /**
+     * The app is listening: something was played in this run (from the bar, an āya's sheet, the
+     * notification, earbuds) and no recitation aloud has begun since. Paused, it still is: the
+     * bar's button stays Play / Pause, not the microphone (the owner, 30 Nov: a verse played by
+     * hand, then paused, gave the microphone back). Not at start: the session the player restores
+     * is only there to resume, and the button recites.
+     */
+    val listening = MutableStateFlow(false)
 
     /** Set by [app.hfd.playback.PlaybackService] while it runs (same process). */
     val engine = MutableStateFlow<PlaybackEngine?>(null)

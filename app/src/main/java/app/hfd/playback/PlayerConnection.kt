@@ -25,6 +25,8 @@ data class PlayerUiState(
     val isPlaying: Boolean = false,
     val playWhenReady: Boolean = false,
     val isBuffering: Boolean = false,
+    /** Played to its end (playWhenReady stays true then: Play starts it again, [PlayerConnection.togglePlay]). */
+    val ended: Boolean = false,
     val mediaId: String? = null,
     /** The playing item's āya / repetition, parsed from its mediaId. */
     val item: MediaIds.Parsed? = null,
@@ -93,12 +95,15 @@ class PlayerConnection(private val context: Context) {
             isPlaying = c.isPlaying,
             playWhenReady = c.playWhenReady,
             isBuffering = c.playbackState == Player.STATE_BUFFERING,
+            ended = c.playbackState == Player.STATE_ENDED,
             mediaId = id,
             item = id?.let { MediaIds.parse(it) },
             durationMs = c.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0,
             error = c.playerError?.let { it.cause?.message ?: it.errorCodeName },
         )
         _progress.value = PlayerProgress(c.currentPosition, c.bufferedPosition, id)
+        // Played, from anywhere (the bar, an āya's sheet, the notification, earbuds): the app is listening.
+        if (c.playWhenReady && c.playbackState != Player.STATE_ENDED && c.mediaItemCount > 0) Graph.listening.value = true
         if (c.isPlaying) startTicker() else ticker?.cancel()
     }
 

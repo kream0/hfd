@@ -456,6 +456,21 @@
   same word as its description), counts one button in the bar, and fails if the search field's
   microphone or the palette come back.
 
+## The bar's button follows the player (2.10.3, the owner, 30 Nov: "the microphone on the main bar must reflect the app's state: listening → play/pause; reciting, nothing, or the default → the microphone. A verse played by hand, then paused, goes back to the microphone")
+- 2.8.0's button did "what was done last" (`AppSettings.barListen`, set only by the bar's menu):
+  a verse played from its sheet, the notification or earbuds left it false, so paused, the
+  button was the microphone. And a text other than the open one was kept in the bar only while
+  that screen stayed open (`dock`'s `heard`, `remember(open)`): back on a text, the microphone.
+- Now `Graph.listening`: set when the player plays, from anywhere (`PlayerConnection.refresh`,
+  `playWhenReady` and not ended), cleared when a recitation aloud begins (`openRecite`,
+  `reciteAnywhere`); false at start (the restored session is only there to resume). `dock`: the
+  button listens (Play / Pause) when the player holds the bar's text and the app listens; a text
+  listened to, other than the open one, stays in the bar on every screen while it does.
+  `barListen` is unused (kept for old preferences). `PlayerUiState.ended`: at the end
+  `playWhenReady` stays true, and the button showed Pause; now Play (`togglePlay` replays).
+- Checked by `ScreenshotTest` (paused: Play on the passage, a tab, another text and back; the
+  microphone once not listening) and the smoke tour (Play after its tap on Pause).
+
 ## 2.10.1 still lagged: a doubted word doesn't stop the text (2.10.2, the owner, 14 Nov: "still encountering lags, when using the recitation in the faḍāʾil part. You should have some data")
 - **There was no data**: nothing from the phone reached ntfy after 19:14 UTC on 13 Nov (that
   session's log stops in mid-utterance; three later pulls and two scheduled runs: nothing of

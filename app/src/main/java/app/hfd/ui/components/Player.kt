@@ -21,11 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -192,7 +189,7 @@ private fun PlayButton(playing: Boolean, size: androidx.compose.ui.unit.Dp, onCl
     }
 }
 
-/** What the bar's one button does when nothing sounds: listens, or recites aloud. */
+/** What the bar's one button does when nothing sounds: listens (the app is listening, [Graph.listening]), or recites aloud. */
 private enum class DockAct { LISTEN, RECITE }
 
 /** What the bar is now, read by the bar itself and by its menu ([DockMenu]). */
@@ -212,27 +209,28 @@ private class Dock(
 private fun dock(open: String?): Dock {
     val np by Graph.nowPlaying.collectAsStateWithLifecycle()
     val ui by Graph.player.state.collectAsStateWithLifecycle()
-    val settings by Graph.settings.state.collectAsStateWithLifecycle()
+    val app by Graph.listening.collectAsStateWithLifecycle()
     val held = np
+    val sounding = ui.playWhenReady && !ui.ended
+    // The app is listening, playing or paused: the button is Play / Pause, whatever screen is
+    // open and however the listening began (the bar, an āya's sheet, the notification). Else
+    // (nothing played in this run, or a recitation since) it recites.
+    val listens = sounding || app
     val own = open != null && held != null && held.plays(open)
-    // Another text than the open one, heard while it is open. (An āya of the open text left by a
-    // lesson is neither: the bar offers the text.)
+    // Another text than the open one, listened to: the bar stays with it, paused too, on every
+    // screen (2.8.0 kept it only on the screen it was heard on: back on a text, the microphone).
+    // (An āya of the open text left by a lesson is neither: the bar offers the text.)
     val foreign = open != null && held != null && held.fadilaId != open
-    var heard by remember(open) { mutableStateOf<PlaySession?>(null) }
-    val other = foreign && (ui.playWhenReady || heard === held?.session)
-    LaunchedEffect(foreign, held?.session, ui.playWhenReady) {
-        if (foreign && ui.playWhenReady) heard = held?.session
-    }
+    val other = foreign && listens
     val loaded = held != null && (open == null || own || other)
     val id = if (loaded) held!!.fadilaId else open
     val of = id?.let { listening(it) }
     val title = if (loaded) held!!.title else of?.title
     val can = of != null && title != null
-    return Dock(of.takeIf { can }, title.takeIf { can }, loaded && can, loaded && can && ui.playWhenReady, open != null && !other, if (settings.barListen && can) DockAct.LISTEN else DockAct.RECITE)
+    return Dock(of.takeIf { can }, title.takeIf { can }, loaded && can, loaded && can && sounding, open != null && !other, if (loaded && can && listens) DockAct.LISTEN else DockAct.RECITE)
 }
 
 private fun listen(d: Dock) {
-    Graph.settings.update { it.copy(barListen = true) }
     if (d.loaded) { if (!d.playing) Graph.player.togglePlay() } else d.of?.let(::start)
 }
 
@@ -399,11 +397,11 @@ fun DockMenu(open: String?, onRecite: () -> Unit, onClose: () -> Unit, modifier:
     ) {
         val reciting = d.act == DockAct.RECITE
         item(Ic.Hidden, R.string.recite_way_memory_do, stringResource(R.string.recite_way_memory_body), chosen = reciting && !settings.reciteShowText) {
-            Graph.settings.update { it.copy(barListen = false, reciteShowText = false) }
+            Graph.settings.update { it.copy(reciteShowText = false) }
             onRecite()
         }
         item(Ic.Visible, R.string.recite_way_reading_do, stringResource(R.string.recite_way_reading_body), chosen = reciting && settings.reciteShowText) {
-            Graph.settings.update { it.copy(barListen = false, reciteShowText = true) }
+            Graph.settings.update { it.copy(reciteShowText = true) }
             onRecite()
         }
         item(Ic.Play, R.string.player_listen, d.title ?: stringResource(R.string.dock_listen_none), chosen = !reciting, enabled = d.of != null) { listen(d) }

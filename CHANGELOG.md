@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.10.3
+Fixed: after pausing a verse, the bar's button went back to the microphone.
+- **The bar's button follows what the app is doing.** While you are listening, playing or paused, it is Play / Pause, whichever way the listening began (the bar, a verse's sheet, the notification, earbuds) and on every screen, including when you come back to a text. It becomes the microphone again once you start reciting, and when you open the app before playing anything.
+- Holding the button still offers reciting from memory, reciting while reading, and listening.
+
 ## 2.10.2
 Fixed: the text still stopped for seconds in the middle of a long phrase.
 - **A doubtful word no longer stops the text.** When a word was heard unclearly while you kept reciting, 2.10.1 stopped showing anything until your next pause, even though the word was usually accepted then. On recordings of your own recitation that happened 9 times in 5 minutes, 51 seconds in all. Now the words after it light as you say them; that one word stays unlit until the pause settles it, and the recitation only goes back to it if it really wasn't said.

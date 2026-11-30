@@ -80,7 +80,7 @@ data class AppSettings(
      * or also times the long vowels against their rule (tajwīd).
      */
     val reciteLevel: ReciteLevel = ReciteLevel.FREE,
-    /** What the bar's button does when nothing sounds: listens (else it recites aloud). The last of the two done. */
+    /** Unused since 2.10.3: the bar's button follows the player ([app.hfd.Graph.listening]), not the last choice. Kept so old preferences still read. */
     val barListen: Boolean = false,
     /** The bar's button was held once (its choice was seen): the line saying it can be is gone. */
     val barMenuSeen: Boolean = false,
