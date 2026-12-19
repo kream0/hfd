@@ -321,7 +321,11 @@ class Tracker(
         val from = if (position > LOOK_BACK) starts[locate(position - LOOK_BACK).first] else 0
         val near = stretchIn(hWords, from, end)
         if (from == 0) return near
-        val head = stretchIn(hWords, 0, minOf(from, HEAD_WORDS))
+        // (Started over from the top: the stretch begins at the text's first words. A phrase further
+        // into the opening is no going back there: al-Baqara recited to 2:62, «إِنَّ ٱلَّذِينَ ءَامَنُوا۟» read
+        // «… ءَامَنُونَ» matched 2:3's «ٱلَّذِينَ يُؤْمِنُونَ» better, and the recitation went back to the
+        // sūra's top on every reading of it: the owner, 19 Dec.)
+        val head = stretchIn(hWords, 0, minOf(from, HEAD_WORDS))?.takeIf { it.first < HEAD_START_WORDS }
         return if (head != null && (near == null || head.score > near.score)) head else near
     }
 
@@ -572,6 +576,8 @@ class Tracker(
         /** Words before the position a chunk said again is looked for among (from their āya's start), and at the text's opening. */
         const val LOOK_BACK = 250
         const val HEAD_WORDS = 60
+        /** A stretch said again from the text's top begins in its first words ([stretch]): 2:3's «ٱلَّذِينَ» was taken for it (the stretch began on 2:2's last letter). */
+        const val HEAD_START_WORDS = 3
         /** Letters a chunk must match to take the recitation further back than [BACK_WORDS]. */
         const val BACK_MIN_LETTERS = 8
         /** Letters a chunk saying words already recited must match for the next-word marker to go there ([voiceAt]). */

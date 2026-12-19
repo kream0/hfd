@@ -63,4 +63,26 @@ class TrackerLongTextTest {
         assertTrue("moved $moved", moved < 0)
         assertEquals(9, t.position)
     }
+
+    @Test
+    fun aPhraseOfTheOpeningSaidFarOnIsNoReturnToTheTop() {
+        // The owner, 19 Dec, al-Baqara recited anywhere (the whole sūra) to 2:62: «إِنَّ ٱلَّذِينَ ءَامَنُوا۟»
+        // read «إِنَّ ٱلَّذِينَ ءَامَنُونَ» matched 2:3's «ٱلَّذِينَ يُؤْمِنُونَ» best (its first letter on 2:2's
+        // last), and the recitation went back to the sūra's top on every reading of it.
+        val sura = (1..286).map { ReciteTarget(AyahRef(2, it), Arabic.words(Assets.quran.text(AyahRef(2, it)).orEmpty())) }
+        val at = sura.take(61).sumOf { it.words.size } + 3
+        assertEquals(Arabic.skeleton("والذين"), Arabic.skeleton(sura.flatMap { it.words }[at]))
+        val t = Tracker(sura, skip = Tracker.WAIT_WORDS).also { it.strict = true }
+        t.reset(Tracker.Mark(at, Array(t.size) { if (it < at) WordStatus.OK else WordStatus.PENDING }))
+        t.remember()
+        for (heard in listOf("إِنَّ ٱلَّذِينَ ءَامَنُونَ", "إِنَّ ٱلَّذِينَ ءَامَنُوا۟نَ", "إِنَّ ٱلَّذِينَ ءَامَنَوَ")) {
+            val m = t.mark()
+            t.feed(heard)
+            assertTrue("$heard took the recitation to ${t.position}", t.position >= at - 3)
+            t.reset(m)
+        }
+        // Started over from the top, it still goes back there.
+        t.feed(sura[0].words.joinToString(" ") + " " + sura[1].words.take(5).joinToString(" "))
+        assertTrue("back at ${t.position}", t.position in 1..10)
+    }
 }
