@@ -2,7 +2,6 @@ package app.hfd.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -389,9 +389,9 @@ fun DockMenu(open: String?, onRecite: () -> Unit, onClose: () -> Unit, modifier:
     Column(
         modifier
             .width(280.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .shadow(12.dp, RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(P.surfaceHigh)
-            .border(1.dp, P.outline, RoundedCornerShape(22.dp))
             .padding(6.dp)
             .testTag("dock-menu"),
     ) {
@@ -667,7 +667,7 @@ private fun RangeStepper(label: String, ref: AyahRef, canMinus: Boolean, canPlus
 @Composable
 private fun StepCircle(label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(38.dp).clip(CircleShape).border(1.dp, P.outline, CircleShape).clickable(enabled = enabled, onClick = onClick),
+        Modifier.size(40.dp).clip(CircleShape).background(P.surfaceHigh).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = Type.title, color = if (enabled) P.text else P.textFaint)

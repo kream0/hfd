@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,6 +89,7 @@ import app.hfd.ui.components.PillButton
 import app.hfd.ui.components.PillStyle
 import app.hfd.ui.components.ScreenHeader
 import app.hfd.ui.components.SectionLabel
+import app.hfd.ui.components.groupItem
 import app.hfd.ui.components.Segmented
 import app.hfd.ui.components.SheetSpec
 import app.hfd.ui.components.Star
@@ -204,15 +204,15 @@ fun QuranBrowser(onOpen: (sura: Int, aya: Int?) -> Unit, onClose: (() -> Unit)? 
                 }
                 when (QuranView.entries[view]) {
                     QuranView.SURAS -> {
-                        items(c.suras, key = { "s${it.index}" }) { s ->
-                            SuraRow(s, playing = playingSura == s.index, active = playingSura == s.index && ui.playWhenReady, readAt = reading?.takeIf { it.sura == s.index && it.aya > 1 }?.aya, onClick = { open(s.index, null) })
+                        itemsIndexed(c.suras, key = { _, it -> "s${it.index}" }) { i, s ->
+                            SuraRow(s, playing = playingSura == s.index, active = playingSura == s.index && ui.playWhenReady, readAt = reading?.takeIf { it.sura == s.index && it.aya > 1 }?.aya, onClick = { open(s.index, null) }, modifier = Modifier.groupItem(i, c.suras.size))
                         }
                     }
                     QuranView.JUZ -> itemsIndexed(c.parts.juz, key = { i, _ -> "j$i" }) { i, start ->
-                        PartRow(c, stringResource(R.string.quran_juz_n, i + 1), i + 1, start) { open(start.sura, start.aya) }
+                        PartRow(c, stringResource(R.string.quran_juz_n, i + 1), i + 1, start, Modifier.groupItem(i, c.parts.juz.size)) { open(start.sura, start.aya) }
                     }
                     QuranView.HIZB -> itemsIndexed(c.parts.hizb, key = { i, _ -> "h$i" }) { i, start ->
-                        PartRow(c, stringResource(R.string.quran_hizb_n, i + 1), i + 1, start) { open(start.sura, start.aya) }
+                        PartRow(c, stringResource(R.string.quran_hizb_n, i + 1), i + 1, start, Modifier.groupItem(i, c.parts.hizb.size)) { open(start.sura, start.aya) }
                     }
                     QuranView.FAVORITES -> {
                         if (favorites.isEmpty()) {
@@ -224,8 +224,8 @@ fun QuranBrowser(onOpen: (sura: Int, aya: Int?) -> Unit, onClose: (() -> Unit)? 
                             }
                         } else {
                             item(key = "favcount") { ListLabel(stringResource(R.string.quran_favorites_count, favorites.size)) }
-                            items(favorites, key = { "f${it.sura}:${it.aya}" }) { f ->
-                                AyaRow(c, f.ref, arabic(c.text(f.ref)), marked = true) { open(f.sura, f.aya) }
+                            itemsIndexed(favorites, key = { _, it -> "f${it.sura}:${it.aya}" }) { i, f ->
+                                AyaRow(c, f.ref, arabic(c.text(f.ref)), marked = true, modifier = Modifier.groupItem(i, favorites.size)) { open(f.sura, f.aya) }
                             }
                         }
                     }
@@ -259,18 +259,18 @@ private fun androidx.compose.foundation.lazy.LazyListScope.searchResults(
     }
     if (found.references.isNotEmpty()) {
         item(key = "l-ref") { ListLabel(stringResource(R.string.quran_found_ayat)) }
-        items(found.references, key = { "r${it.key}" }) { ref -> AyaRow(c, ref, arabic(c.text(ref))) { open(ref.sura, ref.aya) } }
+        itemsIndexed(found.references, key = { _, it -> "r${it.key}" }) { i, ref -> AyaRow(c, ref, arabic(c.text(ref)), modifier = Modifier.groupItem(i, found.references.size)) { open(ref.sura, ref.aya) } }
     }
     if (found.suras.isNotEmpty()) {
         item(key = "l-sura") { ListLabel(stringResource(R.string.quran_found_suras)) }
-        items(found.suras, key = { "s$it" }) { n ->
-            SuraRow(c.sura(n), playing = playingSura == n, active = playingSura == n && playing, onClick = { open(n, null) })
+        itemsIndexed(found.suras, key = { _, it -> "s$it" }) { i, n ->
+            SuraRow(c.sura(n), playing = playingSura == n, active = playingSura == n && playing, onClick = { open(n, null) }, modifier = Modifier.groupItem(i, found.suras.size))
         }
     }
     if (found.parts.isNotEmpty()) {
         item(key = "l-part") { ListLabel(stringResource(R.string.quran_found_parts)) }
-        items(found.parts, key = { (if (it.juz) "pj" else "ph") + it.number }) { p ->
-            PartRow(c, stringResource(if (p.juz) R.string.quran_juz_n else R.string.quran_hizb_n, p.number), p.number, p.start) { open(p.start.sura, p.start.aya) }
+        itemsIndexed(found.parts, key = { _, it -> (if (it.juz) "pj" else "ph") + it.number }) { i, p ->
+            PartRow(c, stringResource(if (p.juz) R.string.quran_juz_n else R.string.quran_hizb_n, p.number), p.number, p.start, Modifier.groupItem(i, found.parts.size)) { open(p.start.sura, p.start.aya) }
         }
     }
     if (found.text.isNotEmpty()) {
@@ -280,8 +280,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.searchResults(
                 else stringResource(R.string.quran_found_text, found.textCount),
             )
         }
-        items(found.text, key = { "t${it.ref.key}" }) { hit ->
-            AyaRow(c, hit.ref, arabic(c.text(hit.ref), hit.from, hit.to, P.accent)) { open(hit.ref.sura, hit.ref.aya) }
+        itemsIndexed(found.text, key = { _, it -> "t${it.ref.key}" }) { i, hit ->
+            AyaRow(c, hit.ref, arabic(c.text(hit.ref), hit.from, hit.to, P.accent), modifier = Modifier.groupItem(i, found.text.size)) { open(hit.ref.sura, hit.ref.aya) }
         }
     }
     if (found.translation.isNotEmpty() && translation != null) {
@@ -291,15 +291,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.searchResults(
                 else stringResource(R.string.quran_found_translation, found.translationCount),
             )
         }
-        items(found.translation, key = { "x${it.ref.key}" }) { hit ->
-            AyaRow(c, hit.ref, excerpt(translation.text(hit.ref).orEmpty(), hit.from, hit.to, P.accent), latin = true) { open(hit.ref.sura, hit.ref.aya) }
+        itemsIndexed(found.translation, key = { _, it -> "x${it.ref.key}" }) { i, hit ->
+            AyaRow(c, hit.ref, excerpt(translation.text(hit.ref).orEmpty(), hit.from, hit.to, P.accent), latin = true, modifier = Modifier.groupItem(i, found.translation.size)) { open(hit.ref.sura, hit.ref.aya) }
         }
     }
 }
 
 @Composable
 private fun ListLabel(text: String) {
-    SectionLabel(text, Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 4.dp))
+    SectionLabel(text, Modifier.padding(start = 28.dp, end = 20.dp, top = 14.dp, bottom = 10.dp))
 }
 
 /** An āya's text for a list: from a little before its words [from]‥[to] (lit in [mark]) when given. */
@@ -336,12 +336,12 @@ private const val BEFORE_CHARS = 40
 
 /** An āya in a list (a result, a favourite): where it is, and its text or the translation's passage. */
 @Composable
-private fun AyaRow(c: Content, ref: AyahRef, text: AnnotatedString, latin: Boolean = false, marked: Boolean = false, onClick: () -> Unit) {
+private fun AyaRow(c: Content, ref: AyahRef, text: AnnotatedString, latin: Boolean = false, marked: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (marked) {
@@ -371,18 +371,15 @@ private fun AyaRow(c: Content, ref: AyahRef, text: AnnotatedString, latin: Boole
 
 /** A juzʾ or a ḥizb: its number in the star, where it begins, and its first words. */
 @Composable
-private fun PartRow(c: Content, title: String, number: Int, start: AyahRef, onClick: () -> Unit) {
+private fun PartRow(c: Content, title: String, number: Int, start: AyahRef, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-            Star(Modifier.size(38.dp), color = P.outline, outline = true)
-            Text(number.toString(), style = Type.clock.copy(fontSize = 13.sp), color = P.textDim, maxLines = 1)
-        }
+        NumberStar(number, playing = false)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = Type.name, color = P.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -403,6 +400,16 @@ private fun PartRow(c: Content, title: String, number: Int, start: AyahRef, onCl
     }
 }
 
+/** A number in a filled eight-pointed star, as in a muṣḥaf's margin; playing, the star is lit and the bars move. */
+@Composable
+private fun NumberStar(number: Int, playing: Boolean, active: Boolean = false) {
+    Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+        Star(Modifier.size(42.dp), color = if (playing) P.selected else P.surfaceHigh)
+        if (playing) Equalizer(active, Modifier.size(14.dp))
+        else Text(number.toString(), style = Type.clock.copy(fontSize = 13.sp), color = P.text, maxLines = 1)
+    }
+}
+
 @Composable
 private fun SearchField(query: String, onChange: (String) -> Unit, onDone: () -> Unit, focus: FocusRequester, tag: String) {
     Row(
@@ -410,12 +417,11 @@ private fun SearchField(query: String, onChange: (String) -> Unit, onDone: () ->
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .clip(CircleShape)
-            .background(P.surface)
-            .border(1.dp, P.outline, CircleShape)
-            .padding(start = 14.dp, end = 6.dp),
+            .background(P.surfaceHigh)
+            .padding(start = 18.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Ic.Search, contentDescription = null, tint = P.textDim, modifier = Modifier.size(18.dp))
+        Icon(Ic.Search, contentDescription = null, tint = P.textDim, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f).padding(vertical = 11.dp)) {
             val hint = stringResource(R.string.quran_search)
@@ -447,20 +453,15 @@ private fun SearchField(query: String, onChange: (String) -> Unit, onDone: () ->
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun SuraRow(s: SuraMeta, playing: Boolean, active: Boolean, readAt: Int? = null, onClick: () -> Unit) {
+private fun SuraRow(s: SuraMeta, playing: Boolean, active: Boolean, readAt: Int? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Its number in the star, as in a muṣḥaf's margin.
-        Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-            Star(Modifier.size(38.dp), color = if (playing) P.accent else P.outline, outline = true)
-            if (playing) Equalizer(active, Modifier.size(14.dp))
-            else Text(s.index.toString(), style = Type.clock.copy(fontSize = 13.sp), color = P.textDim, maxLines = 1)
-        }
+        NumberStar(s.index, playing, active)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(s.tname, style = Type.name, color = P.text, maxLines = 1, overflow = TextOverflow.Ellipsis)

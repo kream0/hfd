@@ -2,7 +2,6 @@ package app.hfd.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -117,7 +116,7 @@ fun LazyListScope.readingItems(
     }
 }
 
-/** A sūra's heading as a muṣḥaf frames it: its name in a gold-lined cartouche, a star at each end. */
+/** A sūra's heading as a muṣḥaf sets it: its name on a gold-tinted cartouche, a star at each end (no line around it). */
 @Composable
 private fun SuraHeader(arabic: String, caption: String) {
     Column(
@@ -127,15 +126,18 @@ private fun SuraHeader(arabic: String, caption: String) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(P.accent.copy(alpha = if (P.isDark) 0.07f else 0.09f))
-                .border(1.dp, P.accent.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+                .clip(RoundedCornerShape(28.dp))
+                .background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        listOf(P.accent.copy(alpha = if (P.isDark) 0.10f else 0.12f), P.accent.copy(alpha = if (P.isDark) 0.20f else 0.22f), P.accent.copy(alpha = if (P.isDark) 0.10f else 0.12f)),
+                    ),
+                )
+                .padding(horizontal = 18.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Star(Modifier.size(14.dp), outline = true)
+            Star(Modifier.size(14.dp))
             Text("سورة $arabic", style = Type.arabicTitle, color = P.text, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            Star(Modifier.size(14.dp), outline = true)
+            Star(Modifier.size(14.dp))
         }
         Spacer(Modifier.height(8.dp))
         Text(caption, style = Type.label, color = P.textDim, textAlign = TextAlign.Center)
@@ -187,9 +189,8 @@ fun AyahBlock(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 2.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (highlighted) P.surface else Color.Transparent)
-            .then(if (highlighted) Modifier.border(1.dp, P.accent.copy(alpha = 0.35f), RoundedCornerShape(18.dp)) else Modifier)
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (highlighted) P.selected.copy(alpha = if (P.isDark) 0.55f else 0.6f) else Color.Transparent)
             .then(clickable)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
@@ -311,8 +312,7 @@ fun PlayingChip(follow: Follow, playing: Boolean, label: String, modifier: Modif
             Modifier
                 .padding(bottom = 10.dp)
                 .clip(CircleShape)
-                .background(P.surfaceHigh)
-                .border(1.dp, P.wordMark.copy(alpha = 0.6f), CircleShape)
+                .background(P.surfaceHighest)
                 .clickable { scope.launch { follow.resume() } }
                 .padding(start = 12.dp, end = 16.dp, top = 9.dp, bottom = 9.dp),
             verticalAlignment = Alignment.CenterVertically,

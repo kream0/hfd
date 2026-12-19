@@ -30,9 +30,17 @@ import app.hfd.R
 data class Palette(
     val isDark: Boolean,
     val background: Color,
+    /** Grouped lists and the tab bar: a step off the background. */
+    val surfaceLow: Color,
+    /** Cards. */
     val surface: Color,
+    /** Tonal buttons, chips, fields: what is pressed on a card. */
     val surfaceHigh: Color,
+    val surfaceHighest: Color,
+    /** Rings and stars drawn as lines; not for framing (surfaces are told apart by their tone). */
     val outline: Color,
+    /** The faintest divider. */
+    val outlineVariant: Color,
     val text: Color,
     val textDim: Color,
     val textFaint: Color,
@@ -41,6 +49,9 @@ data class Palette(
     /** The main action's button, and what is written on it. */
     val primary: Color,
     val onPrimary: Color,
+    /** What is chosen (a segment, a tab, a selected item): a tonal fill, and its text. */
+    val selected: Color,
+    val onSelected: Color,
     /** Mistakes and failures only (a word recited wrongly, a download that failed). */
     val error: Color,
     /** The unfilled part of a ring, a bar or a calendar. */
@@ -69,16 +80,21 @@ data class Palette(
 /** Night: deep green, cream text, gold. */
 val DarkPalette = Palette(
     isDark = true,
-    background = Color(0xFF0D1614),
-    surface = Color(0xFF14211D),
-    surfaceHigh = Color(0xFF1C2D27),
-    outline = Color(0xFF2B3E37),
+    background = Color(0xFF0B1311),
+    surfaceLow = Color(0xFF111C19),
+    surface = Color(0xFF15221E),
+    surfaceHigh = Color(0xFF1D2C27),
+    surfaceHighest = Color(0xFF263832),
+    outline = Color(0xFF2E423B),
+    outlineVariant = Color(0xFF1C2A25),
     text = Color(0xFFF2ECDD),
     textDim = Color(0xFFA5B4AB),
     textFaint = Color(0xFF66776E),
     accent = Color(0xFFDDB869),
     primary = Color(0xFFDDB869),
     onPrimary = Color(0xFF1B1608),
+    selected = Color(0xFF3A3221),
+    onSelected = Color(0xFFF5DFA8),
     error = Color(0xFFEF6B57),
     track = Color(0xFF24352F),
     inverse = Color(0xFFF2ECDD),
@@ -93,16 +109,21 @@ val DarkPalette = Palette(
 /** Paper: warm cream (no pure white anywhere), green-black ink, deep green and ochre. */
 val LightPalette = Palette(
     isDark = false,
-    background = Color(0xFFF4EEDF),
-    surface = Color(0xFFFBF7EC),
-    surfaceHigh = Color(0xFFE9E1CD),
-    outline = Color(0xFFD5CBB3),
+    background = Color(0xFFF2ECDC),
+    surfaceLow = Color(0xFFF8F3E6),
+    surface = Color(0xFFFCF8EE),
+    surfaceHigh = Color(0xFFE8E0CB),
+    surfaceHighest = Color(0xFFDFD5BD),
+    outline = Color(0xFFCFC5AC),
+    outlineVariant = Color(0xFFE6DDC8),
     text = Color(0xFF1D2924),
     textDim = Color(0xFF5E6A61),
     textFaint = Color(0xFF9AA091),
     accent = Color(0xFFA6771F),
     primary = Color(0xFF1F5B4A),
     onPrimary = Color(0xFFFBF7EC),
+    selected = Color(0xFFD3E5D9),
+    onSelected = Color(0xFF103D31),
     error = Color(0xFFB93A2B),
     track = Color(0xFFDDD4BE),
     inverse = Color(0xFF1D2924),
@@ -183,7 +204,10 @@ fun HfdTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> U
             background = p.background, onBackground = p.text,
             surface = p.surface, onSurface = p.text,
             surfaceVariant = p.surfaceHigh, onSurfaceVariant = p.textDim,
-            outline = p.outline,
+            outline = p.outline, outlineVariant = p.outlineVariant,
+            secondaryContainer = p.selected, onSecondaryContainer = p.onSelected,
+            surfaceContainerLow = p.surfaceLow, surfaceContainer = p.surface,
+            surfaceContainerHigh = p.surfaceHigh, surfaceContainerHighest = p.surfaceHighest,
         )
     } else {
         lightColorScheme(
@@ -191,7 +215,10 @@ fun HfdTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> U
             background = p.background, onBackground = p.text,
             surface = p.surface, onSurface = p.text,
             surfaceVariant = p.surfaceHigh, onSurfaceVariant = p.textDim,
-            outline = p.outline,
+            outline = p.outline, outlineVariant = p.outlineVariant,
+            secondaryContainer = p.selected, onSecondaryContainer = p.onSelected,
+            surfaceContainerLow = p.surfaceLow, surfaceContainer = p.surface,
+            surfaceContainerHigh = p.surfaceHigh, surfaceContainerHighest = p.surfaceHighest,
         )
     }
     val typography = Typography(

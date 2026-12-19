@@ -161,7 +161,7 @@ fun SettingsScreen(onEditFadail: () -> Unit) {
                 stringResource(R.string.settings_controls_body),
                 style = Type.body,
                 color = P.textDim,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
 
@@ -175,9 +175,9 @@ fun SettingsScreen(onEditFadail: () -> Unit) {
                 stringResource(R.string.settings_sources_body),
                 style = Type.label,
                 color = P.textDim,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
-            Box(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 PillButton(stringResource(R.string.settings_tanzil_link), { runCatching { uri.openUri("https://tanzil.net") } })
             }
         }
@@ -195,7 +195,7 @@ fun SettingsScreen(onEditFadail: () -> Unit) {
                 stringResource(R.string.settings_about_body, BuildConfig.VERSION_NAME),
                 style = Type.label,
                 color = P.textFaint,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
     }
@@ -334,7 +334,7 @@ private fun ReadingSection(settings: AppSettings) {
         Toggle(settings.showTranslation, { on -> Graph.settings.update { it.copy(showTranslation = on) } })
     }
     if (settings.showTranslation) {
-        Box(Modifier.padding(horizontal = 20.dp)) {
+        Box(Modifier.padding(horizontal = 16.dp)) {
             Segmented(
                 options = listOf(
                     stringResource(R.string.translation_auto),

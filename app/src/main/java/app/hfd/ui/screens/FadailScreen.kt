@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import app.hfd.core.progress.Stats
 import app.hfd.playback.PlaySession
 import app.hfd.ui.components.Loader
 import app.hfd.ui.components.FadilaRow
+import app.hfd.ui.components.groupItem
 import app.hfd.ui.components.Ic
 import app.hfd.ui.components.IconBtn
 import app.hfd.ui.components.PillButton
@@ -50,7 +52,7 @@ fun FadailScreen(onOpen: (String) -> Unit) {
                 ScreenHeader(stringResource(R.string.tab_fadail))
             }
             item {
-                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 16.dp, top = 6.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     SectionLabel(
                         if (c.hidden.isEmpty()) stringResource(R.string.fadail_count, c.fadail.size)
                         else stringResource(R.string.fadail_edit_count, c.fadail.size, c.allFadail.size),
@@ -65,8 +67,8 @@ fun FadailScreen(onOpen: (String) -> Unit) {
                     )
                 }
             }
-            items(c.fadail, key = { it.id }) { f ->
-                FadilaRow(f, progress = Stats.fadila(progress, f, Graph.progress.fsrs, now).fraction, onClick = { onOpen(f.id) })
+            itemsIndexed(c.fadail, key = { _, it -> it.id }) { i, f ->
+                FadilaRow(f, progress = Stats.fadila(progress, f, Graph.progress.fsrs, now).fraction, onClick = { onOpen(f.id) }, modifier = Modifier.groupItem(i, c.fadail.size))
             }
             // (Room under the last row for the bar's button, which floats over this screen's corner.)
             item { Box(Modifier.padding(bottom = 88.dp)) }

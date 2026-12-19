@@ -49,6 +49,7 @@ import app.hfd.ui.Tab
 import app.hfd.ui.components.Loader
 import app.hfd.ui.components.ProgressRing
 import app.hfd.ui.components.FadilaRow
+import app.hfd.ui.components.groupItem
 import app.hfd.ui.components.Ic
 import app.hfd.ui.components.LocalSheets
 import app.hfd.ui.components.PillButton
@@ -95,7 +96,7 @@ fun HomeScreen(app: AppViewModel) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).card().padding(18.dp)) {
             val fraction = (todayMs.toFloat() / goalMs).coerceIn(0f, 1f)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.home_goal).uppercase(), style = Type.overline, color = P.textDim, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.home_goal), style = Type.labelBold.copy(fontSize = 14.sp), color = P.accent, modifier = Modifier.weight(1f))
                 Text(remember(today) { dateLine(today) }, style = Type.label, color = P.textDim)
             }
             Spacer(Modifier.height(14.dp))
@@ -118,11 +119,11 @@ fun HomeScreen(app: AppViewModel) {
             Spacer(Modifier.height(16.dp))
             WeekStrip(progress.days, today, goalMs)
             Spacer(Modifier.height(14.dp))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(P.outline.copy(alpha = 0.7f)))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(P.outlineVariant))
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.home_due).uppercase(), style = Type.overline, color = P.textDim)
+                    Text(stringResource(R.string.home_due), style = Type.label, color = P.textDim)
                     Spacer(Modifier.height(2.dp))
                     Text(pluralStringResource(R.plurals.home_due_count, due.size, due.size), style = Type.title, color = P.text)
                 }
@@ -150,7 +151,7 @@ fun HomeScreen(app: AppViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.home_continue).uppercase(), style = Type.overline, color = P.textDim)
+                    Text(stringResource(R.string.home_continue), style = Type.label, color = P.textDim)
                     Text(cont.first, style = Type.title, color = P.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(10.dp))
@@ -164,8 +165,8 @@ fun HomeScreen(app: AppViewModel) {
         // One suggestion per text (the closing repeats al-Fātiḥa and the opening of al-Baqara).
         val tests = all.filter { Stats.testSuggested(progress, it, now) }.distinctBy { f -> f.ayat.toSet() }
         if (tests.isNotEmpty()) {
-            SectionLabel(stringResource(R.string.home_test_suggested), Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp))
-            tests.forEach { f -> FadilaRow(f, progressOf(f), onClick = { app.test(f) }) }
+            SectionLabel(stringResource(R.string.home_test_suggested), Modifier.padding(start = 28.dp, end = 20.dp, top = 22.dp, bottom = 10.dp))
+            tests.forEachIndexed { i, f -> FadilaRow(f, progressOf(f), onClick = { app.test(f) }, modifier = Modifier.groupItem(i, tests.size)) }
         }
 
         // Learning first: carry on with the passages begun, then the next ones, in the chosen order.
@@ -175,14 +176,14 @@ fun HomeScreen(app: AppViewModel) {
         val order = settings.learnOrder
         val learning = remember(progress, all, resumed, order) { LearningPath.inProgress(all, progress, words, order).filter { it.id != resumed } }
         if (learning.isNotEmpty()) {
-            SectionLabel(stringResource(R.string.home_learning), Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp))
-            learning.forEach { f -> FadilaRow(f, progressOf(f), onClick = { app.learn(f) }) }
+            SectionLabel(stringResource(R.string.home_learning), Modifier.padding(start = 28.dp, end = 20.dp, top = 22.dp, bottom = 10.dp))
+            learning.forEachIndexed { i, f -> FadilaRow(f, progressOf(f), onClick = { app.learn(f) }, modifier = Modifier.groupItem(i, learning.size)) }
         }
         val next = remember(progress, all, order) { LearningPath.next(all, progress, words, order) }
         if (next.isNotEmpty()) {
             // (In the order chosen in the settings.)
-            SectionLabel(stringResource(R.string.home_next_plain), Modifier.padding(start = 20.dp, end = 12.dp, top = 12.dp))
-            next.forEach { f -> FadilaRow(f, progressOf(f), onClick = { app.openFadila(f.id) }) }
+            SectionLabel(stringResource(R.string.home_next_plain), Modifier.padding(start = 28.dp, end = 12.dp, top = 22.dp, bottom = 10.dp))
+            next.forEachIndexed { i, f -> FadilaRow(f, progressOf(f), onClick = { app.openFadila(f.id) }, modifier = Modifier.groupItem(i, next.size)) }
         }
         // (Room under the last row for the bar's button, which floats over this screen's corner.)
         Spacer(Modifier.height(88.dp))

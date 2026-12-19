@@ -233,9 +233,9 @@ private fun BottomNav(tab: Tab, onTab: (Tab) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(P.surface)
+            .background(P.surfaceLow)
             .navigationBarsPadding()
-            .padding(horizontal = 4.dp, vertical = 6.dp),
+            .padding(horizontal = 4.dp, vertical = 10.dp),
     ) {
         Tab.entries.forEach { t ->
             val selected = t == tab
@@ -249,14 +249,14 @@ private fun BottomNav(tab: Tab, onTab: (Tab) -> Unit) {
             ) {
                 Box(
                     Modifier
-                        .size(width = 52.dp, height = 28.dp)
+                        .size(width = 60.dp, height = 32.dp)
                         .clip(CircleShape)
-                        .background(if (selected) P.accent.copy(alpha = if (P.isDark) 0.18f else 0.16f) else Color.Transparent),
+                        .background(if (selected) P.selected else Color.Transparent),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(t.icon, contentDescription = null, tint = if (selected) P.accent else P.textFaint, modifier = Modifier.size(20.dp))
+                    Icon(t.icon, contentDescription = null, tint = if (selected) P.onSelected else P.textDim, modifier = Modifier.size(22.dp))
                 }
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     stringResource(t.label),
                     style = Type.label.copy(fontSize = 12.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),

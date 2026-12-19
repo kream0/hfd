@@ -1,5 +1,6 @@
 package app.hfd.ui.screens
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -7,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -288,9 +288,8 @@ private fun PlaceBar(c: Content, meta: SuraMeta, aya: Int, modifier: Modifier = 
     val label = stringResource(R.string.reader_go)
     Row(
         modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(P.surface)
-            .border(1.dp, P.outline, RoundedCornerShape(18.dp))
+            .clip(CircleShape)
+            .background(P.surfaceHigh)
             .clickable(onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label }
             .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),

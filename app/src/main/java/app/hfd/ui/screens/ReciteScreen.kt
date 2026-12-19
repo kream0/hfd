@@ -29,7 +29,6 @@ import app.hfd.ui.components.starPath
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -203,7 +202,7 @@ fun ReciteScreen(onClose: () -> Unit) {
                 modifier = Modifier
                     .padding(end = 8.dp)
                     .clip(CircleShape)
-                    .border(1.dp, P.outline, CircleShape)
+                    .background(P.selected)
                     .clickable(onClickLabel = stringResource(R.string.recite_level), role = Role.Button) { sheets(reciteLevelSheet(context)) }
                     .padding(horizontal = 14.dp, vertical = 7.dp)
                     .testTag("recite-level"),
@@ -338,7 +337,7 @@ private fun NoticeLine(notice: Notice?) {
                 Row(
                     Modifier
                         .clip(shape)
-                        .then(if (quiet) Modifier else Modifier.background(color.copy(alpha = if (P.isDark) 0.13f else 0.10f)).border(1.dp, color.copy(alpha = 0.35f), shape))
+                        .then(if (quiet) Modifier else Modifier.background(color.copy(alpha = if (P.isDark) 0.16f else 0.13f)))
                         .then(if (n.onClick != null) Modifier.clickable(role = Role.Button, onClick = n.onClick) else Modifier)
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -653,7 +652,6 @@ private fun MicButton(listening: Boolean, speaking: Boolean, level: Float, enabl
                 .size(76.dp)
                 .graphicsLayer { val k = 1f + 0.05f * loud * voice; scaleX = k; scaleY = k }
                 .clip(CircleShape)
-                .then(if (listening) Modifier else Modifier.border(1.dp, if (enabled) P.primary else P.outline, CircleShape))
                 .background(disc)
                 .clickable(enabled = enabled || listening, role = Role.Button, onClickLabel = stringResource(if (listening) R.string.recite_stop else R.string.recite_start), onClick = onClick)
                 .testTag("recite-mic"),

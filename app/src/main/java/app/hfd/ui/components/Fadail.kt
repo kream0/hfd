@@ -1,7 +1,6 @@
 package app.hfd.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,14 +31,14 @@ import app.hfd.ui.text
 import app.hfd.ui.theme.P
 import app.hfd.ui.theme.Type
 
-/** Small outlined label; in the error colour for weak / fabricated narrations. */
+/** Small tonal label; in the error colour for weak / fabricated narrations. */
 @Composable
 fun Chip(text: String, modifier: Modifier = Modifier, warn: Boolean = false, filled: Boolean = false) {
     val color = if (warn) P.error else P.textDim
     Box(
         modifier
             .clip(CircleShape)
-            .then(if (filled) Modifier.background(color) else Modifier.border(1.dp, if (warn) P.error else P.outline, CircleShape))
+            .background(if (filled) color else if (warn) P.error.copy(alpha = 0.14f) else P.surfaceHigh)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
         Text(text, style = Type.label.copy(fontSize = 11.sp), color = if (filled) P.background else color, maxLines = 1)
@@ -73,11 +72,11 @@ fun FadilaRow(f: Fadila, progress: Float, onClick: () -> Unit, modifier: Modifie
         modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
+            .padding(start = 16.dp, end = 18.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Not begun: the star alone (an empty ring reads as a box to tick).
-        if (progress <= 0f) Star(Modifier.size(26.dp), color = P.outline, outline = true)
+        if (progress <= 0f) Star(Modifier.size(26.dp), color = P.textFaint.copy(alpha = 0.6f), outline = true)
         else ProgressRing(progress, Modifier.size(26.dp), color = P.saveColor(progress))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {

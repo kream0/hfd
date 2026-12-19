@@ -40,6 +40,7 @@ import app.hfd.ui.components.Loader
 import app.hfd.ui.components.ProgressRing
 import app.hfd.ui.components.ScreenHeader
 import app.hfd.ui.components.SectionLabel
+import app.hfd.ui.components.groupItem
 import app.hfd.ui.components.formatInterval
 import app.hfd.ui.text
 import app.hfd.ui.theme.P
@@ -75,7 +76,7 @@ fun StatsScreen(onOpen: (String) -> Unit) {
                 BigNumber(streak.best.toString(), stringResource(R.string.stats_best), Modifier.weight(1f))
                 BigNumber(Stats.memorisedCount(progress, content?.shownAyat).toString(), stringResource(R.string.stats_memorised), Modifier.weight(1f))
             }
-            Box(Modifier.fillMaxWidth().padding(vertical = 12.dp).height(1.dp).background(P.outline.copy(alpha = 0.7f)))
+            Box(Modifier.fillMaxWidth().padding(vertical = 12.dp).height(1.dp).background(P.outlineVariant))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BigNumber(formatDuration(Stats.totalListenMs(progress)), stringResource(R.string.stats_listening), Modifier.weight(1f))
                 BigNumber(progress.days.values.sumOf { it.ratings }.toString(), stringResource(R.string.stats_reviews), Modifier.weight(1f))
@@ -89,7 +90,7 @@ fun StatsScreen(onOpen: (String) -> Unit) {
             val words = progress.ayat.values.sumOf { it.recitedWords }
             val right = words - progress.ayat.values.sumOf { it.recitedMistakes }
             Spacer(Modifier.height(20.dp))
-            SectionLabel(stringResource(R.string.stats_recited), Modifier.padding(horizontal = 20.dp))
+            SectionLabel(stringResource(R.string.stats_recited), Modifier.padding(start = 28.dp, end = 20.dp, bottom = 4.dp))
             Text(
                 stringResource(R.string.stats_recited_value, recites, if (words == 0) 0 else right * 100 / words),
                 style = Type.title,
@@ -100,11 +101,11 @@ fun StatsScreen(onOpen: (String) -> Unit) {
 
 
         Spacer(Modifier.height(12.dp))
-        SectionLabel(stringResource(R.string.stats_calendar), Modifier.padding(horizontal = 20.dp))
+        SectionLabel(stringResource(R.string.stats_calendar), Modifier.padding(start = 28.dp, end = 20.dp, bottom = 4.dp))
         Heatmap(progress.days, today, goalMs, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp))
 
         Spacer(Modifier.height(8.dp))
-        SectionLabel(stringResource(R.string.stats_fadail), Modifier.padding(horizontal = 20.dp))
+        SectionLabel(stringResource(R.string.stats_fadail), Modifier.padding(start = 28.dp, end = 20.dp, bottom = 10.dp))
         val c = content
         if (c == null) {
             Loader(Modifier.padding(20.dp))
@@ -115,9 +116,9 @@ fun StatsScreen(onOpen: (String) -> Unit) {
             if (started.isEmpty()) {
                 Text(stringResource(R.string.stats_none), style = Type.body, color = P.textDim, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
             }
-            started.forEach { (f, p) ->
+            started.forEachIndexed { i, (f, p) ->
                 Row(
-                    Modifier.fillMaxWidth().clickable { onOpen(f.id) }.padding(horizontal = 20.dp, vertical = 10.dp),
+                    Modifier.groupItem(i, started.size).fillMaxWidth().clickable { onOpen(f.id) }.padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ProgressRing(p.fraction, Modifier.size(22.dp), color = P.saveColor(p.fraction))

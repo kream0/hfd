@@ -1,5 +1,8 @@
 package app.hfd.ui.components
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -18,15 +21,19 @@ import app.hfd.ui.theme.Type
 
 @Composable
 fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Spacer(Modifier.height(18.dp))
-    SectionLabel(title, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
-    Column(Modifier.fillMaxWidth(), content = content)
+    Spacer(Modifier.height(20.dp))
+    SectionLabel(title, Modifier.padding(start = 28.dp, end = 20.dp, bottom = 10.dp))
+    // (A section is one tonal tile, as Android's settings group theirs.)
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(24.dp)).background(P.surfaceLow).padding(vertical = 6.dp),
+        content = content,
+    )
 }
 
 /** Title, a full-width control underneath, then a description. */
 @Composable
 fun SettingBlock(title: String, description: String?, control: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Text(title, style = Type.title, color = P.text)
         Spacer(Modifier.height(8.dp))
         control()
@@ -41,7 +48,7 @@ fun SettingBlock(title: String, description: String?, control: @Composable () ->
 @Composable
 fun SettingLine(title: String, description: String?, control: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

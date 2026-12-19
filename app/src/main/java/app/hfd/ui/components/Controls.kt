@@ -2,7 +2,6 @@ package app.hfd.ui.components
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,7 +35,10 @@ import androidx.compose.ui.unit.sp
 import app.hfd.ui.theme.P
 import app.hfd.ui.theme.Type
 
-/** [Filled] and [Accent]: the screen's main action; [Outline]: the others. */
+/**
+ * [Filled] and [Accent]: the screen's main action; [Outline]: the others, drawn as a tonal pill
+ * (no line around it: surfaces are told apart by their tone, as Android's own apps do).
+ */
 enum class PillStyle { Filled, Accent, Outline }
 
 @Composable
@@ -48,18 +50,17 @@ fun PillButton(
     style: PillStyle = PillStyle.Outline,
     enabled: Boolean = true,
 ) {
-    val (bg, fg, border) = when (style) {
-        PillStyle.Filled, PillStyle.Accent -> Triple(P.primary, P.onPrimary, P.primary)
-        PillStyle.Outline -> Triple(Color.Transparent, P.text, P.outline)
+    val (bg, fg) = when (style) {
+        PillStyle.Filled, PillStyle.Accent -> P.primary to P.onPrimary
+        PillStyle.Outline -> P.surfaceHigh to P.text
     }
     Row(
         modifier
-            .height(44.dp)
+            .height(46.dp)
             .clip(CircleShape)
-            .background(if (enabled) bg else bg.copy(alpha = bg.alpha * 0.35f))
-            .border(1.dp, if (enabled) border else border.copy(alpha = 0.35f), CircleShape)
+            .background(if (enabled) bg else bg.copy(alpha = bg.alpha * 0.4f))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -86,7 +87,7 @@ fun IconBtn(
         modifier
             .size(size)
             .clip(CircleShape)
-            .then(if (bordered) Modifier.border(1.dp, P.outline, CircleShape) else Modifier)
+            .then(if (bordered) Modifier.background(P.surfaceHigh) else Modifier)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -94,7 +95,11 @@ fun IconBtn(
     }
 }
 
-/** Pill segmented control; the selected segment is lit in the accent. */
+/**
+ * A connected button group (Material 3's): one tonal button per option, a few dp apart, the
+ * group's ends round, the inner corners tight; the chosen one turns into a full pill in the
+ * selected tone.
+ */
 @Composable
 fun Segmented(
     options: List<String>,
@@ -102,29 +107,28 @@ fun Segmented(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(CircleShape)
-            .border(1.dp, P.outline, CircleShape)
-            .padding(3.dp),
-    ) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         options.forEachIndexed { i, label ->
             val isSelected = i == selected
+            val inner by animateDpAsState(if (isSelected) 24.dp else 8.dp, label = "segment")
+            val shape = RoundedCornerShape(
+                topStart = if (i == 0) 24.dp else inner, bottomStart = if (i == 0) 24.dp else inner,
+                topEnd = if (i == options.lastIndex) 24.dp else inner, bottomEnd = if (i == options.lastIndex) 24.dp else inner,
+            )
             Box(
                 Modifier
                     .weight(1f)
-                    .clip(CircleShape)
-                    .background(if (isSelected) P.accent.copy(alpha = if (P.isDark) 0.2f else 0.16f) else Color.Transparent)
-                    .then(if (isSelected) Modifier.border(1.dp, P.accent.copy(alpha = 0.7f), CircleShape) else Modifier)
+                    .height(44.dp)
+                    .clip(shape)
+                    .background(if (isSelected) P.selected else P.surfaceHigh)
                     .selectable(isSelected, role = Role.RadioButton) { onSelect(i) }
-                    .padding(vertical = 10.dp),
+                    .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
                     style = Type.button.copy(fontSize = 14.sp),
-                    color = if (isSelected) P.text else P.textDim,
+                    color = if (isSelected) P.onSelected else P.textDim,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -133,22 +137,23 @@ fun Segmented(
     }
 }
 
-/** A switch: an outlined pill, filled when on. Without [onCheckedChange] it only shows (its row is the switch). */
+/** A switch: a tonal track, filled when on, the thumb growing as it does. Without [onCheckedChange] it only shows (its row is the switch). */
 @Composable
 fun Toggle(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) {
-    val x by animateDpAsState(if (checked) 22.dp else 3.dp, label = "switch")
+    val thumb by animateDpAsState(if (checked) 22.dp else 16.dp, label = "thumb")
+    val x by animateDpAsState(if (checked) 52.dp - 22.dp - 5.dp else 7.dp, label = "switch")
     Box(
         modifier
-            .size(width = 46.dp, height = 26.dp)
+            .size(width = 52.dp, height = 32.dp)
             .clip(CircleShape)
-            .background(if (checked) P.primary else Color.Transparent)
-            .border(1.dp, if (checked) P.primary else P.outline, CircleShape)
+            .background(if (checked) P.primary else P.surfaceHighest)
             .then(if (onCheckedChange != null) Modifier.toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange) else Modifier),
+        contentAlignment = Alignment.CenterStart,
     ) {
         Box(
             Modifier
-                .offset(x = x, y = 3.dp)
-                .size(20.dp)
+                .offset(x = x)
+                .size(thumb)
                 .clip(CircleShape)
                 .background(if (checked) P.onPrimary else P.textDim),
         )
@@ -173,9 +178,9 @@ fun Stepper(value: Int, range: IntRange, onChange: (Int) -> Unit) {
 private fun StepButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
-            .size(34.dp)
+            .size(36.dp)
             .clip(CircleShape)
-            .border(1.dp, P.outline, CircleShape)
+            .background(P.surfaceHigh)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -183,19 +188,28 @@ private fun StepButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** A card: the raised surface, round-cornered, with a hairline so it stands off the paper too. */
+/** A card: a tonal surface, round-cornered, with no line around it. */
 @Composable
-fun Modifier.card(radius: Dp = 22.dp): Modifier =
-    clip(RoundedCornerShape(radius)).background(P.surface).border(1.dp, P.outline.copy(alpha = if (P.isDark) 0.6f else 0.8f), RoundedCornerShape(radius))
+fun Modifier.card(radius: Dp = 28.dp): Modifier =
+    clip(RoundedCornerShape(radius)).background(P.surface)
 
-/** A section's heading: the star, then small capitals. */
+/**
+ * Item [index] of [count] in a grouped list (Android's own lists since 16): each item its own
+ * tonal tile, a couple of dp apart, the group's outer corners round and the inner ones tight.
+ */
 @Composable
-fun SectionLabel(text: String, modifier: Modifier = Modifier, color: Color = P.textDim) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Star(Modifier.size(9.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(text.uppercase(), style = Type.overline, color = color)
-    }
+fun Modifier.groupItem(index: Int, count: Int, outer: Dp = 24.dp, inner: Dp = 6.dp): Modifier {
+    val shape = RoundedCornerShape(
+        topStart = if (index == 0) outer else inner, topEnd = if (index == 0) outer else inner,
+        bottomStart = if (index == count - 1) outer else inner, bottomEnd = if (index == count - 1) outer else inner,
+    )
+    return padding(horizontal = 12.dp).padding(bottom = if (index == count - 1) 0.dp else 2.dp).clip(shape).background(P.surfaceLow)
+}
+
+/** A section's heading: a short title in the accent, as Android's settings set theirs. */
+@Composable
+fun SectionLabel(text: String, modifier: Modifier = Modifier, color: Color = P.accent) {
+    Text(text, style = Type.labelBold.copy(fontSize = 14.sp, lineHeight = 20.sp), color = color, modifier = modifier)
 }
 
 @Composable

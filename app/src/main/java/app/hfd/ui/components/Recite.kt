@@ -1,7 +1,7 @@
 package app.hfd.ui.components
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,9 +129,8 @@ fun RatingButtons(card: SrsCard, onRate: (Rating) -> Unit, modifier: Modifier = 
             Column(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, if (accent) P.error else if (r == Rating.GOOD) P.primary else P.outline, RoundedCornerShape(16.dp))
-                    .background(if (r == Rating.GOOD) P.primary else Color.Transparent)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (r == Rating.GOOD) P.primary else if (accent) P.error.copy(alpha = 0.16f) else P.surfaceHigh)
                     .clickable { onRate(r) }
                     .padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -167,14 +166,13 @@ fun StepDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** Pressable outlined box used for Flawless / Mistakes. */
+/** Pressable tonal box used for Flawless / Mistakes. */
 @Composable
 fun ChoiceButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, strong: Boolean = false) {
     Box(
         modifier
-            .clip(RoundedCornerShape(16.dp))
-            .border(1.dp, if (strong) P.primary else P.outline, RoundedCornerShape(16.dp))
-            .background(if (strong) P.primary else Color.Transparent)
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (strong) P.primary else P.surfaceHigh)
             .clickable(onClick = onClick)
             .padding(vertical = 14.dp),
         contentAlignment = Alignment.Center,

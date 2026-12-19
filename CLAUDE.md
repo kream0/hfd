@@ -931,6 +931,18 @@
   inside (Source Sans reserves its name), from google/fonts' variable files with
   `tools/fonts/make.py`. The ornament is the eight-pointed star (`components/Visuals.kt`,
   `Ic.Star`, the launcher icon). No dot-matrix parts any more.
+- Tonal, not outlined (2.11.0, the owner: "modern and pretty, faithful to mobile; it looks like
+  a web page tinkered together, ugly borders"): Material 3 (Expressive) surfaces instead of
+  1 dp lines. `Palette`: `surfaceLow` (grouped lists, the tab bar), `surface` (cards),
+  `surfaceHigh` / `surfaceHighest` (tonal buttons, chips, fields, the switch's track),
+  `selected` / `onSelected` (what is chosen: a segment, the tab's pill), `outlineVariant`
+  (the faintest divider); `outline` is for line-drawn stars and rings only. No `.border(` is
+  left in the UI. `Modifier.card()` (28 dp, no line), `Modifier.groupItem(i, n)` (Android 16's
+  grouped lists: tiles 2 dp apart, outer corners 24 dp, inner 6), `Segmented` (a connected
+  button group: the chosen one a full pill), `PillStyle.Outline` drawn tonal, `Toggle` (52 × 32,
+  the thumb grows when on), `SectionLabel` (sentence case in the accent, aligned with the tiles'
+  text at 28 dp), settings sections as one tile each, numbers in filled stars, the sūra's
+  cartouche a gold gradient, the dock's menu a raised tile.
 
 ## Debugging on the owner's phone
 - The app posts diagnostics (`app/src/main/java/app/hfd/diag/Diag.kt`: `Diag.log(event, …)`) to

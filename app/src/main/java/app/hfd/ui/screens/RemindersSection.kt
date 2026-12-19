@@ -1,12 +1,12 @@
 package app.hfd.ui.screens
 
+import androidx.compose.foundation.background
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,7 +70,7 @@ private fun ReminderLine(title: String, on: Boolean, at: Int, onToggle: (Boolean
             Text(title, style = Type.title, color = P.text)
             Spacer(Modifier.height(4.dp))
             Box(
-                Modifier.clip(CircleShape).border(1.dp, P.outline, CircleShape).clickable(onClick = onTime)
+                Modifier.clip(CircleShape).background(P.surfaceHigh).clickable(onClick = onTime)
                     .padding(horizontal = 12.dp, vertical = 5.dp),
             ) {
                 Text(stringResource(R.string.remind_at, hhmm(at)), style = Type.labelBold, color = if (on) P.text else P.textDim)
@@ -101,7 +101,7 @@ fun timeSheet(context: Context, get: (AppSettings) -> Int, set: (AppSettings, In
 @Composable
 private fun TimeStep(label: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, P.outline, RoundedCornerShape(14.dp)).clickable(onClick = onClick),
+        Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(P.surfaceHigh).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = Type.labelBold, color = P.text)
