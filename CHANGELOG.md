@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.11.0
+A new look, modern and without borders, and fixed: reciting al-Baqara at « إن الذين آمنوا », the text jumped to the top of the sūra and back.
+- **A new look.** No more thin lines around buttons, cards and lists: everything is a tonal surface, as in Android's own apps. Lists are grouped into rounded tiles, choices are button groups whose chosen one becomes a pill, switches and the tab bar follow Android 16, section titles are lighter, and the sūra numbers sit in filled stars.
+- **Fixed: the recitation went back to the top of al-Baqara.** Reciting al-Baqara from anywhere, « إن الذين آمنوا » (2:62) was taken, while you were still saying it, for « الذين يؤمنون » (2:3): the page jumped to the top of the sūra and back each time. Going back to the top now only happens when you really start the sūra over from its first words.
+- **Tilawa tested, not adopted.** The open engine suggested (Tilawa, by yazinsai) was measured on the same 60 recordings and on 27 of yours. It follows every word, even in noise, and never stops the text; but it let all 5 deliberately wrong words pass (it lit « الضالين » while « المغضوب » was said). The app keeps its own engine, which catches 4 of the 5 and never lights a word that wasn't said.
+
 ## 2.10.3
 Fixed: after pausing a verse, the bar's button went back to the microphone.
 - **The bar's button follows what the app is doing.** While you are listening, playing or paused, it is Play / Pause, whichever way the listening began (the bar, a verse's sheet, the notification, earbuds) and on every screen, including when you come back to a text. It becomes the microphone again once you start reciting, and when you open the app before playing anything.

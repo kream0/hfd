@@ -456,6 +456,38 @@
   same word as its description), counts one button in the bar, and fails if the search field's
   microphone or the palette come back.
 
+## Tilawa measured, not adopted (19 Dec, the owner: "test this library (x.com/yazinsai/…); if it is better than ours, replace ours")
+- Tilawa (github.com/yazinsai/tilawa, `@tilawa/core` 2.5.1; code MIT, its v3 tracker weights MIT,
+  v2 CC BY 4.0): a streaming Zipformer2 phoneme model (v3 `full` 68 MB, `lite` 25 MB, opset 17)
+  and a JS tracker/checker (position with confidence, `ambiguous` / `lost` states; checker
+  events `wrong_word`, `omitted_word`, `added_word`, `skipped_passage`; Pronunciation Mode).
+  Android: `dev.tilawa:tilawa-android` (Maven Central) runs the JS engine in QuickJS, pulls
+  **onnxruntime-android 1.32** (phones home: we pin 1.28; their model loads and runs on 1.28,
+  checked with Python's 1.28), declares INTERNET, downloads models from tilawa.dev, and sends
+  usage telemetry unless `TilawaOptions(telemetry = false)`.
+- `tools/tilawa/bench.mjs` (Node, onnxruntime-node) streams the Recite bench's cases through a
+  Tilawa session (declared passage, or free) and scores them as ReciteBench: words followed, lag
+  from each word's end, warnings on recitations said as written, swaps caught, skipped āyāt
+  flagged; on the owner's sessions the āyāt it went through ("path:"). `tilawa.yml` runs it on
+  the owner's kept recordings (the Actions cache; only the log's lines).
+- On the 60 cases (this sandbox): full and lite alike, **followed 2123/2123** (every word, pocket
+  and noise included; ours stalls on a few, 5–7 in 43 clean recitations), lag p50 −1.2 s / p90
+  −0.6 s from each word's end (it shows the word being said), 0 warnings on the 40 said as
+  written, skipped āyāt flagged 3/3 (then it follows on past them), ~0.1 s of CPU per second
+  of audio on Node (full; lite 0.07). But **swapped words caught 0/5** (ours 4/5): with
+  «ٱلْمَغْضُوبِ» said for «ٱلضَّآلِّينَ» (1:7) its position went to «ٱلضَّآلِّينَ» and no checker event came,
+  suspected or confirmed, under any policy (`confirm: next-word`, `pronunciation: true`,
+  `minConfidence 0`); the same for نعبد → نستعين, ينفقون → يؤمنون, يولد → يلد.
+- On the owner's 27 kept sessions (CI, run of 1cdfd2e vs our bench on c62a822): where the
+  recording starts at the passage's start both follow the same words (As-Sajda 73/73 ×5,
+  al-Kahf's end 58/58, at-Tawba's end 29/29, Āl ʿImrān's end 182 vs 181 of 195); Tilawa finds a
+  start inside the passage (kahf-end-192054 58 vs 0, imran-end-0728xx 47/53 vs 0, our bench has
+  no start for those: owner.tsv's "from" is empty) and gets more of the hardest takes
+  (kahf-end-191021 45 vs 31, sajda-195001 22 vs 18); ours still stops the text while the owner
+  speaks (STOPPED WHILE SPEAKING: sajda takes 4–12 s each), Tilawa never holds.
+- Not adopted: it lights a word that wasn't said, which the owner ruled out (2.10.0). Worth
+  taking from it: finding the start inside a declared passage, and not holding the text.
+
 ## The bar's button follows the player (2.10.3, the owner, 30 Nov: "the microphone on the main bar must reflect the app's state: listening → play/pause; reciting, nothing, or the default → the microphone. A verse played by hand, then paused, goes back to the microphone")
 - 2.8.0's button did "what was done last" (`AppSettings.barListen`, set only by the bar's menu):
   a verse played from its sheet, the notification or earbuds left it false, so paused, the
