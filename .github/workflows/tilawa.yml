@@ -1,0 +1,44 @@
+name: Tilawa bench
+
+# Tilawa (github.com/yazinsai/tilawa, @tilawa/core, MIT; its v3 models MIT) on the owner's kept
+# Recite sessions (the Actions cache diag.yml fills: never published, only this log's lines),
+# beside the Recite bench's lines for the same recordings. tools/tilawa/bench.mjs.
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'tools/tilawa/**'
+      - '.github/workflows/tilawa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  owner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: The owner's Recite sessions (kept by diag.yml)
+        uses: actions/cache/restore@v5
+        with:
+          path: owner-rec
+          key: owner-rec-none
+          restore-keys: owner-rec-
+      - name: Cases
+        run: |
+          mkdir -p work/bench
+          : > work/bench/cases.tsv
+          python3 tools/recite/owner.py owner-rec work/bench
+      - name: Tilawa
+        env:
+          TILAWA_TELEMETRY: '0'
+        run: |
+          mkdir -p work/tw && cd work/tw && npm init -y >/dev/null && npm i --silent @tilawa/core@2.5.1 onnxruntime-node
+          cp ../../tools/tilawa/bench.mjs .
+          HFD_ROOT=$GITHUB_WORKSPACE node bench.mjs ../bench full '' passage
+          HFD_ROOT=$GITHUB_WORKSPACE node bench.mjs ../bench lite '' passage
+          HFD_ROOT=$GITHUB_WORKSPACE node bench.mjs ../bench full '' free
