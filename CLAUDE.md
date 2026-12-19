@@ -496,7 +496,7 @@
   coroutines 1.10.2 (our 2.1.0 compiler reads them), libtilawa.so (QuickJS; arm64 0.97 MB) and
   its JS engine (assets, 0.6 MB). Its consumer R8 rules keep `QuickJs` and `ai.onnxruntime`.
 - `TilawaModel`: loaded once a run (`Tilawa.create`, tier `lite`, telemetry off). The first time it
-  listens it downloads the lite model and the Qur'an reference (33 MB) from tilawa.dev into
+  listens it downloads the lite model and the Qur'an reference (35.7 MB) from tilawa.dev into
   noBackupFilesDir/tilawa (the SDK checks their SHA-256); `ReciteUi.download` shows the progress.
 - `ReciteSession.startTilawa`: `Recorder.utterances(frames = …)` hands over each 20 ms frame (the
   same microphone, earbuds included); pushed ≥ 100 ms at a time (`TILAWA_PUSH`, as its own

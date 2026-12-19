@@ -21,16 +21,16 @@ import kotlinx.coroutines.sync.withLock
  * included, and finds a start inside a passage; but it flagged none of the five swapped words
  * (it lit «ٱلضَّآلِّينَ» said «ٱلْمَغْضُوبِ»).
  *
- * Loaded once per run of the app and kept. Its model (the v3 "lite", 25 MB) and the Qur'an
- * reference (8.5 MB) are downloaded from tilawa.dev on first use into the app's no-backup files,
- * checked against their SHA-256 by the SDK. Its usage telemetry is off.
+ * Loaded once per run of the app and kept. Its model (the v3 "lite", 25 MB), the Qur'an
+ * reference (8.5 MB) and the rest, 36 MB in all, are downloaded from tilawa.dev on first use into
+ * the app's no-backup files, checked against their SHA-256 by the SDK. Its usage telemetry is off.
  */
 object TilawaModel {
     /** The app, set at start ([app.hfd.Graph.init]). */
     @Volatile var context: () -> Context? = { null }
 
-    /** Megabytes downloaded on first use: the lite model and the reference. */
-    const val MB = 33
+    /** Megabytes downloaded on first use: the lite model, the Qur'an reference and the rest (35.7 MB on the smoke run, 19 Dec). */
+    const val MB = 36
 
     private val lock = Mutex()
     @Volatile private var loaded: Tilawa? = null
