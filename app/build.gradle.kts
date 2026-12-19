@@ -173,6 +173,10 @@ dependencies {
     // ONNX Runtime: the CTC recogniser's model (core/ctc). The version is pinned for a reason
     // (libs.versions.toml: newer ones phone home).
     implementation(libs.onnxruntime.android)
+    // Tilawa (yazinsai/tilawa, MIT), a recogniser the reciter may choose (ReciteEngine.TILAWA). It
+    // asks for ONNX Runtime 1.32, which phones home: ours (1.28) is kept, and every ONNX Runtime
+    // call in its classes exists in 1.28 (checked with javap on both, 19 Dec).
+    implementation(libs.tilawa.android) { exclude(group = "com.microsoft.onnxruntime") }
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

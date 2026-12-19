@@ -25,6 +25,7 @@ import app.hfd.playback.PlayerConnection
 import app.hfd.recite.ModelState
 import app.hfd.recite.ModelStore
 import app.hfd.recite.ReciteEngine
+import app.hfd.recite.TilawaModel
 import app.hfd.recite.ReciteModels
 import app.hfd.recite.SpeechModel
 import app.hfd.recite.NpuEncoder
@@ -92,6 +93,7 @@ object Graph {
     fun reciteModels(): ReciteModels = ReciteModels(
         ctc = (speechCtc.state.value as? ModelState.Ready)?.file?.takeIf { settings.current.reciteEngine == ReciteEngine.BEST },
         whisper = (speech.state.value as? ModelState.Ready)?.file,
+        tilawa = settings.current.reciteEngine == ReciteEngine.TILAWA,
     )
     /** Recite's encoder compiled for this phone's NPU, if there is a build for it. */
     val npu: NpuEncoder by lazy { NpuEncoder(app, http) }
@@ -247,6 +249,7 @@ object Graph {
         ReciteSession.audioManager = { application.getSystemService(AudioManager::class.java) }
         ReciteSession.headset = { settings.current.reciteHeadset }
         ReciteSession.npuEncoder = { npu.takeIf { it.compiled != null } }
+        TilawaModel.context = { application }
         // Downloaded once in the background (18 MB) on a phone it was compiled for.
         if (npu.compiled != null) scope.launch { npu.fetch() }
         ReciteSession.referenceClip = {

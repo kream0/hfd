@@ -290,6 +290,7 @@
     <string name="recite_level_strict_body">The same, and the word you stumbled on turns red and stays red once said right: what there is to work on.</string>
     <string name="recite_level_tajweed_body">As Strict, and two checks on what you say right: a long vowel of 4 counts or more not held long enough, and a letter or a short vowel not heard as written, are underlined. With the new model.</string>
     <string name="recite_level_always">Whatever the level, the recitation never goes past a word you haven\'t said, nor further on by itself.</string>
+    <string name="recite_level_tilawa">With Tilawa, the text follows your voice without stopping at a word left out or said differently. Free marks nothing; Strict and Tajwīd show in red the words Tilawa flags (pronunciation isn\'t checked).</string>
     <string name="recite_wait">Take it up again at the marked word.</string>
     <string name="recite_wait_hidden">Take it up again at the marked word (the bulb shows it).</string>
     <string name="recite_elsewhere">Reciting elsewhere?</string>
@@ -339,9 +340,10 @@
     <string name="recite_model_keep">Keep the current model</string>
     <string name="settings_recite">Reciting aloud</string>
     <string name="settings_recite_engine">Recognition model</string>
-    <string name="settings_recite_engine_body">The new one (mrmuminov\'s Qur\'an FastConformer, CC BY 4.0, from NVIDIA\'s Arabic model) follows a muffled voice or noise better and answers sooner; it is used once downloaded, from the Recite screen. Tarteel\'s (Whisper) stays available. Neither judges pronunciation: they recognise the words.</string>
-    <string name="settings_recite_engine_new">New · %1$d MB</string>
-    <string name="settings_recite_engine_whisper">Tarteel · %1$d MB</string>
+    <string name="settings_recite_engine_body">New (mrmuminov\'s Qur\'an FastConformer, CC BY 4.0, %1$d MB): the surest, it follows a muffled voice or noise and waits at a word left out or said differently; it is used once downloaded, from the Recite screen. Tarteel (Whisper, %2$d MB): the old one. Tilawa (yazinsai, MIT, %3$d MB, downloaded from tilawa.dev the first time it listens): it follows without ever stopping the text and finds your place in the passage, but may let a word said differently pass. None judges pronunciation: they recognise the words.</string>
+    <string name="settings_recite_engine_new">New</string>
+    <string name="settings_recite_engine_whisper">Tarteel</string>
+    <string name="settings_recite_engine_tilawa">Tilawa</string>
     <string name="quran_view_suras">Sūras</string>
     <string name="quran_view_juz">Juzʾ</string>
     <string name="quran_view_hizb">Ḥizb</string>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.12.0
+Tilawa can now be chosen to follow your recitation, in Settings → Reciting aloud. The app's own engine stays the default.
+- **Three recognition models to choose from.** New (the default), Tarteel, and now Tilawa (by yazinsai, open source). Tilawa follows your voice without ever stopping the text and finds your place inside the passage, but it may let a word said differently pass: on the test recordings it flagged none of 5 deliberately wrong words (the default catches 4).
+- **How it shows.** The marker is on the word Tilawa hears you saying, and a word lights once you have said it (the next one begins, or you pause). Free marks nothing; Strict and Tajwīd show in red the words Tilawa flags. It doesn't check pronunciation.
+- **First use.** Its model (33 MB) is downloaded from tilawa.dev the first time it listens; the Recite screen shows the progress. It runs on the phone, your voice isn't sent, and its usage statistics are turned off.
+
 ## 2.11.0
 A new look, modern and without borders, and fixed: reciting al-Baqara at « إن الذين آمنوا », the text jumped to the top of the sūra and back.
 - **A new look.** No more thin lines around buttons, cards and lists: everything is a tonal surface, as in Android's own apps. Lists are grouped into rounded tiles, choices are button groups whose chosen one becomes a pill, switches and the tab bar follow Android 16, section titles are lighter, and the sūra numbers sit in filled stars.

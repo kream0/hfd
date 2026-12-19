@@ -216,7 +216,7 @@ def recite(name="reciting"):
     report[name] = "listening" if listening else "not listening"
     print(f"SMOKE {name}: {report[name]}", flush=True)
     for line in sh("logcat -d -s Diag:D").splitlines():
-        if re.search(r"(whisper|ctc)\.(library|load|cpu|selftest|text)|model\.|npu\.(init|skipped)|recite\.(start|noModel)", line):
+        if re.search(r"(whisper|ctc)\.(library|load|cpu|selftest|text)|model\.|npu\.(init|skipped)|recite\.(start|noModel)|tilawa\.", line):
             print("   " + line[-260:], flush=True)
     if not listening:
         failures.append(f"{name}: the model didn't load")
@@ -518,11 +518,11 @@ step("stats", is_("Stats"))
 if step("settings", is_("Réglages")):
     # Tarteel's Whisper kept as the recogniser (Settings → Reciting aloud): Recite reads with it too.
     for _ in range(12):
-        if find(starts("Tarteel ·")):
+        if find(is_("Tarteel")):
             break
         sh(f"input swipe {W // 2} {int(H * 0.7)} {W // 2} {int(H * 0.35)} 300")
         time.sleep(0.8)
-    if step("settings-whisper", starts("Tarteel ·")):
+    if step("settings-whisper", is_("Tarteel")):
         if step("passages-2", is_("Faḍāʾil"), is_("Āyat al-Kursī")) and step("passage-2", is_("Āyat al-Kursī"), is_("Réciter")):
             if step("recite-whisper", is_("Réciter"), lambda t: t.startswith("Télécharger") or t.startswith("Commencer") or t == "Arrêter"):
                 recite("reciting-whisper")
@@ -530,6 +530,22 @@ if step("settings", is_("Réglages")):
             time.sleep(1.0)
             sh("input keyevent 4")
             time.sleep(1.0)
+    # Tilawa (2.12.0), the reciter's other choice: its model and the Qur'an reference come from
+    # tilawa.dev the first time it listens, then its engine (QuickJS, our ONNX Runtime) loads.
+    if step("settings-2", is_("Réglages")):
+        for _ in range(12):
+            if find(is_("Tilawa")):
+                break
+            sh(f"input swipe {W // 2} {int(H * 0.7)} {W // 2} {int(H * 0.35)} 300")
+            time.sleep(0.8)
+        if step("settings-tilawa", is_("Tilawa")):
+            if step("passages-3", is_("Faḍāʾil"), is_("Āyat al-Kursī")) and step("passage-3", is_("Āyat al-Kursī"), is_("Réciter")):
+                if step("recite-tilawa", is_("Réciter"), lambda t: t.startswith("Commencer") or t == "Arrêter"):
+                    recite("reciting-tilawa")
+                sh("input keyevent 4")
+                time.sleep(1.0)
+                sh("input keyevent 4")
+                time.sleep(1.0)
 step("home-again", is_("Accueil"))
 
 # ------------------------------------------------------------------ compiled with its baseline profile

@@ -55,7 +55,7 @@ data class SpeechModel(val file: String, val sha256: String, val bytes: Long, va
  * preferred unless the owner keeps to Whisper) and Tarteel's Whisper (also what a session falls
  * back on if the CTC model doesn't load).
  */
-class ReciteModels(val ctc: File?, val whisper: File?)
+class ReciteModels(val ctc: File?, val whisper: File?, val tilawa: Boolean = false)
 
 /** Which recogniser Recite reads with. */
 enum class ReciteEngine {
@@ -63,6 +63,12 @@ enum class ReciteEngine {
     BEST,
     /** Tarteel's Whisper, as before 2.2.0. */
     WHISPER,
+    /**
+     * Tilawa's model and its own tracker ([TilawaModel], 2.12.0): the reciter's choice. It never
+     * holds the text, but it may light a word said differently (none of the bench's five swapped
+     * words was flagged): the CTC model stays the default.
+     */
+    TILAWA,
 }
 
 /** What Recite does with a word not said as the text has it. */

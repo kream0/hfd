@@ -488,6 +488,51 @@
 - Not adopted: it lights a word that wasn't said, which the owner ruled out (2.10.0). Worth
   taking from it: finding the start inside a declared passage, and not holding the text.
 
+## Tilawa as a choice (2.12.0, the owner, 19 Dec: "add Tilawa to the models offered so the user can choose; ours stays the default unless they switch")
+- `ReciteEngine.TILAWA` (the third choice in Settings → Reciting aloud; `BEST` stays the default),
+  `ReciteModels.tilawa`. `dev.tilawa:tilawa-android:2.5.1` with its ONNX Runtime excluded: it asks
+  for 1.32, which phones home; ours (1.28) serves it (every ORT call in its classes.jar exists in
+  1.28's, javap; its v3 model runs on Python's ORT 1.28). It brings kotlin-stdlib 2.2.20 and
+  coroutines 1.10.2 (our 2.1.0 compiler reads them), libtilawa.so (QuickJS; arm64 0.97 MB) and
+  its JS engine (assets, 0.6 MB). Its consumer R8 rules keep `QuickJs` and `ai.onnxruntime`.
+- `TilawaModel`: loaded once a run (`Tilawa.create`, tier `lite`, telemetry off). The first time it
+  listens it downloads the lite model and the Qur'an reference (33 MB) from tilawa.dev into
+  noBackupFilesDir/tilawa (the SDK checks their SHA-256); `ReciteUi.download` shows the progress.
+- `ReciteSession.startTilawa`: `Recorder.utterances(frames = …)` hands over each 20 ms frame (the
+  same microphone, earbuds included); pushed ≥ 100 ms at a time (`TILAWA_PUSH`, as its own
+  microphone). One sūra's consecutive āyāt are a memorization session (`passage()`); anything
+  else free recitation (reciting anywhere: its first `locked` place is `place()`d, and it may take
+  the recitation to another sūra). Our recogniser, follower, checks, `Carry` and the tajwīd timing
+  are not used; the opt-in recording is.
+- What shows (`onTilawa`): the marker on the word it hears (`observed[0]`), the words before it lit
+  from the position (a jump over 3 words, or `relocated`: those between not said); that word
+  lights once the next is heard, at a pause (`recorder.speaking` false: `tilawaPaused`), or at once
+  when it is the text's last. Lighting the word heard (its demo's way) lit 688 of the bench's
+  2,123 words over 0.3 s before they began, and 17 words of skipped āyāt; this rule 39 and 9, lag
+  from each word's end p50 −0.19 s, p90 0.28 s (without the pause rule: 15 words over 1 s, āyāt's
+  last ones): `tools/tilawa/display.mjs`, lite, 60 cases, 19 Dec. Ours (CTC): p90 0.5 s.
+- Its checker: `confirmed` wrong_word → WRONG, omitted_word / skipped_passage → MISSED (red at
+  Strict / Tajwīd, counted in the āya's result at every level), `resolved` → OK. Pronunciation Mode
+  not used. Settings and the level sheet say what Tilawa does instead (`recite_level_tilawa`).
+- Diagnostics: `tilawa.load`, `tilawa.start`, `tilawa.at` (per word: ref, word, state, `t` audio
+  s, `lag` wall − audio ms), `tilawa.checker`, `tilawa.push`. The smoke tour chooses Tilawa and
+  recites Āyat al-Kursī (download, load, listening).
+- Not measured yet: Tilawa on the phone (QuickJS + ORT on the A720; on Node x86 lite took 0.07 s
+  of CPU per second of audio) and on the owner's voice live.
+
+## Later, not now (the owner, 19 Dec: "can we remove what doesn't suit us, the ONNX calls and the telemetry? The weights being open, can it be fine-tuned to be as good as ours or better at a smaller size?")
+- Removing, yes: its telemetry is an option (off since 2.12.0); its ONNX Runtime 1.32 is already
+  replaced by ours; the downloads from tilawa.dev can come from our `speech-model` pre-release
+  (`TilawaOptions.assetBase`; a workflow copies the files, as ctcmodel.yml does: the session token
+  can't upload). The SDK is MIT: it can also be built from source without its telemetry and
+  report code (`Tilawa.sendReport`, never called).
+- The v3 model is a streaming Zipformer2 with a CTC head (38 phoneme tokens every 40 ms, k2-fsa
+  icefall recipe; weights MIT). What it lacks against ours is the check (swaps 0/5), not the
+  following: first try our forced-alignment check on its phoneme posteriors (the text phonemized
+  as its `tilawa-atomic-v3`): no training. Fine-tuning (icefall; its authors trained on Modal's
+  GPUs) needs GPU hours CI doesn't have (paid); data: EveryAyah and the open sets its model card
+  lists, never the gated ones. Its lite model is 25 MB against our CTC model's 174 MB.
+
 ## The bar's button follows the player (2.10.3, the owner, 30 Nov: "the microphone on the main bar must reflect the app's state: listening → play/pause; reciting, nothing, or the default → the microphone. A verse played by hand, then paused, goes back to the microphone")
 - 2.8.0's button did "what was done last" (`AppSettings.barListen`, set only by the bar's menu):
   a verse played from its sheet, the notification or earbuds left it false, so paused, the

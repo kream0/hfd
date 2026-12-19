@@ -204,9 +204,15 @@ fun ReciteLevelChoice(level: ReciteLevel, modifier: Modifier = Modifier) {
             onSelect = { i -> Graph.settings.update { it.copy(reciteLevel = ReciteLevel.entries[i]) } },
         )
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(levelBody(level)), style = Type.body, color = P.text)
-        Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.recite_level_always), style = Type.label, color = P.textDim)
+        // (Tilawa follows by its own tracker: it neither waits at a word nor checks one as ours do.)
+        val tilawa = Graph.settings.state.collectAsState().value.reciteEngine == app.hfd.recite.ReciteEngine.TILAWA
+        if (tilawa) {
+            Text(stringResource(R.string.recite_level_tilawa), style = Type.body, color = P.text)
+        } else {
+            Text(stringResource(levelBody(level)), style = Type.body, color = P.text)
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.recite_level_always), style = Type.label, color = P.textDim)
+        }
     }
 }
 

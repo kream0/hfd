@@ -94,9 +94,10 @@ class Recorder(private val audio: AudioManager? = null) {
      * microphone connected, they are listened to; otherwise the phone's microphone. Its first
      * stretch of speech tells how muffled it is (diagnostics). With [capture], the whole session as
      * the microphone gave it (up to [CAPTURE_SECONDS]) is handed to it at the end, to replay it on
-     * the bench (the owner's opt-in recordings).
+     * the bench (the owner's opt-in recordings). With [frames], each frame read is handed to it as
+     * it comes (on the recording thread), for a recogniser that takes a stream (Tilawa's).
      */
-    fun utterances(capture: ((FloatArray) -> Unit)? = null, headset: Boolean = true): Flow<Utterance> = flow {
+    fun utterances(capture: ((FloatArray) -> Unit)? = null, headset: Boolean = true, frames: ((FloatArray) -> Unit)? = null): Flow<Utterance> = flow {
         val rate = Segmenter.RATE
         val link = audio?.let(::HeadsetMic)
         val earbuds = link?.available()
@@ -145,7 +146,9 @@ class Recorder(private val audio: AudioManager? = null) {
                 if (restartRequested.getAndSet(false)) seg.restart()
                 val split = splitRequested.getAndSet(null)?.let { (id, sample) -> seg.splitAt(id, sample) }
                 if (split != null) Diag.log("mic.split", "id" to split.id, "seconds" to split.seconds)
-                val out = listOfNotNull(split) + seg.feed(FloatArray(n) { frame[it] / 32768f })
+                val pcm = FloatArray(n) { frame[it] / 32768f }
+                frames?.invoke(pcm.copyOf())
+                val out = listOfNotNull(split) + seg.feed(pcm)
                 // −60 dB → 0, −15 dB → 1: phone microphones for speech recognition are quiet.
                 _level.value = ((dB(seg.rms) + 60f) / 45f).coerceIn(0f, 1f)
                 _speaking.value = seg.inSpeech

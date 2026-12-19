@@ -25,6 +25,8 @@ import app.hfd.core.recite.Tracker
 import app.hfd.core.recite.Utterance
 import app.hfd.core.recite.WordStatus
 import app.hfd.diag.Diag
+import dev.tilawa.TilawaEvent
+import dev.tilawa.TilawaSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -49,6 +51,8 @@ data class ReciteUi(
     val listening: Boolean = false,
     /** Loading the model (first start of the session). */
     val loading: Boolean = false,
+    /** Downloading it first (0–1): Tilawa's model, fetched when the reciter first listens with it ([TilawaModel]). */
+    val download: Float? = null,
     /** Whole utterances waiting for recognition. */
     val pending: Int = 0,
     /** The last thing heard, as recognised (shown small, for trust). */
@@ -526,8 +530,9 @@ class ReciteSession(
         val m = models()
         Diag.log(
             "recite.start", "fadila" to fadilaId, "ayat" to targets.size, "from" to targets.firstOrNull()?.ref?.key, "anywhere" to (anywhere != null),
-            "model" to m.whisper?.length(), "ctc" to m.ctc?.length(), "done" to tracker.done,
+            "model" to m.whisper?.length(), "ctc" to m.ctc?.length(), "tilawa" to m.tilawa, "done" to tracker.done,
         )
+        if (m.tilawa) return startTilawa()
         if (m.whisper == null && m.ctc == null) return
         carry.clear()
         _ui.value = _ui.value.copy(listening = true, error = null, loading = !speech.loaded)
@@ -542,20 +547,7 @@ class ReciteSession(
         }
         listenJob = scope.launch {
             try {
-                // The owner's opt-in recordings: the whole session, to replay it on the bench.
-                val capture: ((FloatArray) -> Unit)? = if (recordings()) { pcm ->
-                    // What was recited: the passage given; of a sūra found by what was said, from
-                    // the āya it was found at to the one reached.
-                    val first = if (anywhere == null) targets.firstOrNull()?.ref else targets.getOrNull(tracker.locate(t.origin).first)?.ref
-                    val last = if (anywhere == null) targets.lastOrNull()?.ref else targets.getOrNull(tracker.locate((tracker.position - 1).coerceAtLeast(t.origin)).first)?.ref
-                    Diag.log("recite.session", "fadila" to fadilaId, "from" to first?.key, "to" to last?.key, "seconds" to pcm.size / 16_000f)
-                    // The name says what was recited and when: session-<passage>-<from>-<to>-<HHmmss>,
-                    // e.g. session-imran-opening-3_1-3_9-213243 (several in a run don't overwrite each other).
-                    val range = listOfNotNull(first, last).joinToString("-") { "${it.sura}_${it.aya}" }
-                    val time = java.text.SimpleDateFormat("HHmmss", java.util.Locale.ROOT).format(java.util.Date())
-                    // (A sūra's id, "sura:18", without its colon: a file's name.)
-                    Diag.attach("session-${fadilaId.replace(":", "")}-$range-$time", pcm, true)
-                } else null
+                val capture = capture()
                 // The recorder counts utterances from 0 each time it starts: they go on after this
                 // session's (the follower ignores ids it is done with).
                 val base = lastId + 1
@@ -572,13 +564,239 @@ class ReciteSession(
         }
     }
 
-    /** Stops listening after what is being said has been handed over. */
-    fun stop() = recorder.stop()
+    /** The owner's opt-in recordings: the whole session, to replay it on the bench. */
+    private fun capture(): ((FloatArray) -> Unit)? = if (recordings()) { pcm ->
+        // What was recited: the passage given; of a sūra found by what was said, from
+        // the āya it was found at to the one reached.
+        val first = if (anywhere == null) targets.firstOrNull()?.ref else targets.getOrNull(tracker.locate(t.origin).first)?.ref
+        val last = if (anywhere == null) targets.lastOrNull()?.ref else targets.getOrNull(tracker.locate((tracker.position - 1).coerceAtLeast(t.origin)).first)?.ref
+        Diag.log("recite.session", "fadila" to fadilaId, "from" to first?.key, "to" to last?.key, "seconds" to pcm.size / 16_000f)
+        // The name says what was recited and when: session-<passage>-<from>-<to>-<HHmmss>,
+        // e.g. session-imran-opening-3_1-3_9-213243 (several in a run don't overwrite each other).
+        val range = listOfNotNull(first, last).joinToString("-") { "${it.sura}_${it.aya}" }
+        val time = java.text.SimpleDateFormat("HHmmss", java.util.Locale.ROOT).format(java.util.Date())
+        // (A sūra's id, "sura:18", without its colon: a file's name.)
+        Diag.attach("session-${fadilaId.replace(":", "")}-$range-$time", pcm, true)
+    } else null
+
+    /** Tilawa's session while it listens ([ReciteEngine.TILAWA]). */
+    private var tilawa: TilawaSession? = null
+    /** When Tilawa began listening (for the diagnostics), and the word it hears being said (flat index; −1: none). */
+    private var tilawaFrom = 0L
+    private var tilawaAt = -1
+    /** That word, once a pause lit it (it stays lit while Tilawa still hears it). */
+    private var tilawaLit = -1
+
+    /**
+     * Listening with Tilawa ([ReciteEngine.TILAWA]): the microphone's sound goes to its engine as
+     * it is heard (a tenth of a second at a time, as its own microphone does), and the text
+     * follows where its tracker puts the reciter ([onTilawa]); our recogniser, follower and checks
+     * are not used. Its mistakes are those its checker confirms.
+     */
+    private fun startTilawa() {
+        _ui.value = _ui.value.copy(listening = true, error = null, loading = !TilawaModel.ready)
+        listenJob = scope.launch {
+            try {
+                val progress = launch { TilawaModel.download.collect { p -> if (p != _ui.value.download) _ui.value = _ui.value.copy(download = p) } }
+                val engine = TilawaModel.load()
+                progress.cancel()
+                _ui.value = _ui.value.copy(loading = false, download = null)
+                val session = try {
+                    engine ?: error("not loaded")
+                    val passage = passage()
+                    if (passage != null) engine.startMemorization(passage) else engine.startFreeRecitation()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Diag.error("tilawa.start", e)
+                    _ui.value = _ui.value.copy(error = ERROR_MODEL)
+                    return@launch
+                }
+                Diag.log("tilawa.start", "fadila" to fadilaId, "mode" to session.mode, "passage" to session.passage?.let { "${it.surah}:${it.fromAyah}-${it.toAyah}" })
+                tilawa = session
+                tilawaFrom = android.os.SystemClock.elapsedRealtime()
+                tilawaAt = -1
+                tilawaLit = -1
+                t.follower.waits = false
+                val audio = Channel<FloatArray>(Channel.UNLIMITED)
+                val feeder = launch { feedTilawa(session, audio) }
+                // (At a pause, the word being said is said.)
+                val pauses = launch { recorder.speaking.collect { if (!it) tilawaPaused() } }
+                try {
+                    recorder.utterances(capture(), headset(), frames = { audio.trySend(it) }).collect {}
+                    // (What was said last is followed to its end.)
+                    audio.close()
+                    feeder.join()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Diag.error("recite.mic", e)
+                    _ui.value = _ui.value.copy(error = ERROR_MIC)
+                } finally {
+                    audio.close()
+                    feeder.cancel()
+                    pauses.cancel()
+                    session.dispose()
+                    if (tilawa === session) tilawa = null
+                }
+            } finally {
+                _ui.value = _ui.value.copy(listening = false, loading = false, download = null)
+            }
+        }
+    }
+
+    /**
+     * The passage as Tilawa takes one (a sūra's āyāt from–to), when the text is one such stretch;
+     * else (reciting anywhere, or a passage of several sūras) null: it finds the place itself.
+     */
+    private fun passage(): dev.tilawa.Passage? {
+        if (anywhere != null || targets.isEmpty()) return null
+        val sura = targets.first().ref.sura
+        val ayat = targets.map { it.ref }
+        if (ayat.any { it.sura != sura } || ayat.zipWithNext().any { (a, b) -> b.aya != a.aya + 1 }) return null
+        return dev.tilawa.Passage(sura, ayat.first().aya, ayat.last().aya)
+    }
+
+    /** The microphone's frames to Tilawa's session, at least [TILAWA_PUSH] samples a push, then its end. */
+    private suspend fun feedTilawa(session: TilawaSession, audio: Channel<FloatArray>) {
+        val parts = ArrayList<FloatArray>()
+        var size = 0
+        suspend fun push() {
+            if (size == 0) return
+            val pcm = FloatArray(size)
+            var at = 0
+            for (p in parts) { p.copyInto(pcm, at); at += p.size }
+            parts.clear()
+            size = 0
+            session.pushAudio(pcm, Segmenter.RATE).forEach(::onTilawa)
+        }
+        try {
+            for (f in audio) {
+                parts += f
+                size += f.size
+                if (size < TILAWA_PUSH) continue
+                // (Behind: what is waiting goes in the same push.)
+                while (size < TILAWA_PUSH * 10) {
+                    val more = audio.tryReceive().getOrNull() ?: break
+                    parts += more
+                    size += more.size
+                }
+                push()
+            }
+            push()
+            session.end().forEach(::onTilawa)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Diag.error("tilawa.push", e)
+            _ui.value = _ui.value.copy(error = ERROR_MODEL)
+            recorder.stop()
+        }
+    }
+
+    /** Flat index in the text followed of Tilawa's word [r] (its āya's words from 1), or null if it isn't in it. */
+    private fun flatOf(r: dev.tilawa.WordRef): Int? {
+        val a = targets.indexOfFirst { it.ref.sura == r.surah && it.ref.aya == r.ayah }.takeIf { it >= 0 } ?: return null
+        val n = targets[a].words.size
+        if (n == 0) return null
+        return tracker.startOf(a) + (r.word - 1).coerceIn(0, n - 1)
+    }
+
+    /**
+     * What Tilawa says: where the reciter is, and the mistakes its checker confirms (marked, unless
+     * reciting freely; they count in the āya's result as ours do). The word it hears being said
+     * has the marker, and the words before it are lit from where the recitation was (a jump of
+     * more than [TILAWA_FILL] words leaves those between as not said); that word lights once the
+     * next one is heard, or at a pause ([tilawaPaused]), or at once when it is the text's last.
+     * Tilawa shows a word as it begins, at times a little before (0.1–0.5 s on the bench): lit, it
+     * would be a word not said yet. Reciting anywhere, its first sure place is the text's
+     * ([place]), and it may take the recitation to another sūra.
+     */
+    private fun onTilawa(e: TilawaEvent) {
+        when (e) {
+            is TilawaEvent.Position -> {
+                for (r in e.withdrawn) {
+                    val w = flatOf(r) ?: continue
+                    if (!wasRight[w]) tracker.status[w] = WordStatus.PENDING
+                    if (w < tracker.position) tracker.startAt(w)
+                }
+                val r = e.observed.firstOrNull()?.word
+                if (r == null) {
+                    if (e.withdrawn.isNotEmpty()) afterTilawa()
+                    return
+                }
+                var at = flatOf(r)
+                if (at == null || !placed) {
+                    // (Elsewhere than the text followed: only where Tilawa is sure, and only reciting anywhere.)
+                    if (anywhere == null || e.state != "locked") return
+                    place(AyahRef(r.surah, r.ayah), r.word - 1)
+                    borneOut = true
+                    t.follower.waits = false
+                    at = flatOf(r) ?: return
+                    tracker.startAt(at)
+                }
+                val from = tracker.position
+                if (at != tilawaAt) tilawaLit = -1
+                val through = if (at == tracker.size - 1 || at == tilawaLit) at else at - 1
+                if (e.relocated != null || at - from > TILAWA_FILL) tracker.startAt(at)
+                var lit = 0
+                for (w in tracker.position..through) if (tracker.status[w] == WordStatus.PENDING) { tracker.status[w] = WordStatus.OK; lit++ }
+                tracker.startAt(through + 1)
+                if (at != tilawaAt) Diag.log("tilawa.at", "ref" to "${r.surah}:${r.ayah}", "word" to r.word, "state" to e.state, "t" to (e.timeMs / 100) / 10f,
+                    "lag" to (android.os.SystemClock.elapsedRealtime() - tilawaFrom - e.timeMs), "from" to from, "to" to tracker.position)
+                tilawaAt = at
+                // (Nothing new: the screen stays as it is.)
+                if (lit > 0 || tracker.position != from || e.withdrawn.isNotEmpty()) afterTilawa()
+            }
+            is TilawaEvent.Checker -> {
+                Diag.log("tilawa.checker", "state" to e.state, "class" to e.errorClass, "ref" to "${e.location.surah}:${e.location.ayah}",
+                    "word" to e.location.word, "confidence" to e.confidence)
+                val w = flatOf(e.location) ?: return
+                when {
+                    e.state == "confirmed" && e.errorClass in TILAWA_WORD_MISTAKES -> {
+                        tracker.status[w] = if (e.errorClass == "wrong_word") WordStatus.WRONG else WordStatus.MISSED
+                        wasRight[w] = false
+                        confirmed[w] = false
+                        decided[w] = true
+                    }
+                    e.state == "resolved" && (tracker.status[w] == WordStatus.WRONG || tracker.status[w] == WordStatus.MISSED) -> tracker.status[w] = WordStatus.OK
+                    else -> return
+                }
+                _ui.value = snapshot(_ui.value)
+            }
+            else -> {}
+        }
+    }
+
+    /** The voice paused: the word Tilawa heard being said is said. */
+    private fun tilawaPaused() {
+        val w = tilawaAt
+        if (tilawa == null || w < 0 || w != tracker.position || w >= tracker.size) return
+        if (tracker.status[w] == WordStatus.PENDING) tracker.status[w] = WordStatus.OK
+        tracker.startAt(w + 1)
+        tilawaLit = w
+        afterTilawa()
+    }
+
+    /** After Tilawa moved the recitation: shown at once (it shows the word being said), and the āyāt finished recorded. */
+    private fun afterTilawa() {
+        reveal?.cancel()
+        afterProgress(null, final = true)
+        reveal?.cancel()
+        shown = tracker.position
+        _ui.value = snapshot(_ui.value)
+    }
+
+    /** Stops listening after what is being said has been handed over (or, while Tilawa still loads, at once). */
+    fun stop() {
+        recorder.stop()
+        if (tilawa == null && models().tilawa) listenJob?.cancel()
+    }
 
     /** Listens again, on the microphone now chosen (earbuds or phone). */
     fun restartListening() {
         val job = listenJob?.takeIf { it.isActive } ?: return
-        recorder.stop()
+        stop()
         scope.launch {
             job.join()
             start()
@@ -804,6 +1022,7 @@ class ReciteSession(
 
     fun close() {
         Diag.log("recite.close", "position" to tracker.position, "done" to tracker.done)
+        tilawa?.dispose()
         recordFinished()
         recorder.stop()
         reveal?.cancel()
@@ -938,6 +1157,12 @@ class ReciteSession(
         /** Places listed while none stands out, at most. */
         private const val MAX_PLACES = 5
         private const val SURAS = 114
+        /** Samples a push to Tilawa at least (a tenth of a second, as its own microphone reads). */
+        private const val TILAWA_PUSH = Segmenter.RATE / 10
+        /** Words Tilawa may move on by and the words between count as said; further, it found the reciter elsewhere. */
+        private const val TILAWA_FILL = 3
+        /** Its checker's mistakes that are about a word of the text (not one added, nor pronunciation). */
+        private val TILAWA_WORD_MISTAKES = setOf("wrong_word", "omitted_word", "skipped_passage")
 
 
         fun targets(refs: List<AyahRef>, text: (AyahRef) -> String?): List<ReciteTarget> =

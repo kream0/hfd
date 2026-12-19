@@ -147,7 +147,9 @@ fun ReciteScreen(onClose: () -> Unit) {
     val ctcModel by Graph.speechCtc.state.collectAsStateWithLifecycle()
     // The CTC model is the one to have unless the owner keeps to Whisper; Whisper reads until it is there.
     val best = settings.reciteEngine == ReciteEngine.BEST
-    val ready = whisperModel is ModelState.Ready || (best && ctcModel is ModelState.Ready)
+    // (Tilawa fetches its own model when it first listens: ReciteUi.download.)
+    val tilawa = settings.reciteEngine == ReciteEngine.TILAWA
+    val ready = tilawa || whisperModel is ModelState.Ready || (best && ctcModel is ModelState.Ready)
     val level by s.level.collectAsStateWithLifecycle()
     val speaking by s.speaking.collectAsStateWithLifecycle()
     val listeningWith by s.mic.collectAsStateWithLifecycle()
@@ -212,6 +214,7 @@ fun ReciteScreen(onClose: () -> Unit) {
         // (How far through a passage; a sūra recited from anywhere has no such end.)
         if (sura == null && !ui.locating) ProgressLine(ui, Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) else Spacer(Modifier.height(8.dp))
         when {
+            tilawa -> {}
             !best -> ModelCard(Graph.speech, whisperModel, R.string.recite_model_needed)
             whisperModel is ModelState.Ready -> ModelCard(Graph.speechCtc, ctcModel, R.string.recite_model_upgrade, keepOld = true)
             else -> ModelCard(Graph.speechCtc, ctcModel, R.string.recite_model_ctc_needed)
@@ -361,6 +364,7 @@ private fun NoticeLine(notice: Notice?) {
 private fun statusLine(ui: ReciteUi, s: ReciteSession): String {
     val next = ui.next
     return when {
+        ui.download != null -> stringResource(R.string.recite_downloading, (ui.download * 100).toInt())
         ui.loading -> stringResource(R.string.recite_loading)
         ui.locating && ui.listening && ui.heard != null -> stringResource(R.string.recite_locating)
         ui.locating && ui.listening -> stringResource(R.string.recite_listening_anywhere)

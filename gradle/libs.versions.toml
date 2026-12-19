@@ -21,6 +21,7 @@ qnn = "2.42.0"
 # from 1.29.0 its AAR brings a telemetry provider, an HTTP client and Microsoft's collector's
 # address. Check a newer AAR before moving (CLAUDE.md); smoke.yml refuses an APK that has them.
 onnxruntime = "1.28.0"
+tilawa = "2.5.1"
 junit = "4.13.2"
 robolectric = "4.14.1"
 androidxTestJunit = "1.2.1"
@@ -47,6 +48,7 @@ profileinstaller = { module = "androidx.profileinstaller:profileinstaller", vers
 qnn-runtime = { module = "com.qualcomm.qti:qnn-runtime", version.ref = "qnn" }
 onnxruntime-jvm = { module = "com.microsoft.onnxruntime:onnxruntime", version.ref = "onnxruntime" }
 onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
+tilawa-android = { module = "dev.tilawa:tilawa-android", version.ref = "tilawa" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }

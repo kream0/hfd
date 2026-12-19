@@ -281,6 +281,12 @@ class ScreenshotTest {
         val top = rule.onNodeWithText(rule.activity.getString(R.string.remind_reviews)).fetchSemanticsNode().positionInRoot.y
         rule.onNodeWithTag("settings").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, top - 300f) }
         both("reminders")
+        // The recogniser, Tilawa chosen (2.12.0): three choices in one row.
+        ui { Graph.settings.update { it.copy(reciteEngine = app.hfd.recite.ReciteEngine.TILAWA) } }
+        val engine = rule.onNodeWithText(rule.activity.getString(R.string.settings_recite_engine)).fetchSemanticsNode().positionInRoot.y
+        rule.onNodeWithTag("settings").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, engine - 300f) }
+        both("settings-recite")
+        ui { Graph.settings.update { it.copy(reciteEngine = app.hfd.recite.ReciteEngine.BEST) } }
         ui { vm.learn(content.fadila("ikhlas")!!) }
         both("learn")
         ui { vm.review() }

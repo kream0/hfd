@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.hfd.BuildConfig
 import app.hfd.diag.Diag
 import app.hfd.recite.ReciteEngine
+import app.hfd.recite.TilawaModel
 import app.hfd.recite.SpeechModel
 import app.hfd.Graph
 import app.hfd.R
@@ -142,11 +143,13 @@ fun SettingsScreen(onEditFadail: () -> Unit) {
         }
 
         SettingsSection(stringResource(R.string.settings_recite)) {
-            SettingBlock(stringResource(R.string.settings_recite_engine), stringResource(R.string.settings_recite_engine_body)) {
+            val sizes = arrayOf((SpeechModel.CTC.bytes / 1_000_000).toInt(), (SpeechModel.DEFAULT.bytes / 1_000_000).toInt(), TilawaModel.MB)
+            SettingBlock(stringResource(R.string.settings_recite_engine), stringResource(R.string.settings_recite_engine_body, *sizes)) {
                 Segmented(
                     options = listOf(
-                        stringResource(R.string.settings_recite_engine_new, (SpeechModel.CTC.bytes / 1_000_000).toInt()),
-                        stringResource(R.string.settings_recite_engine_whisper, (SpeechModel.DEFAULT.bytes / 1_000_000).toInt()),
+                        stringResource(R.string.settings_recite_engine_new),
+                        stringResource(R.string.settings_recite_engine_whisper),
+                        stringResource(R.string.settings_recite_engine_tilawa),
                     ),
                     selected = settings.reciteEngine.ordinal,
                     onSelect = { i -> Graph.settings.update { it.copy(reciteEngine = ReciteEngine.entries[i]) } },
