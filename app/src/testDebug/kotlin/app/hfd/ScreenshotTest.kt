@@ -279,6 +279,11 @@ class ScreenshotTest {
         rule.mainClock.advanceTimeBy(1_000)
         rule.onNodeWithText("Juzʾ 3 · Ḥizb 5 · page 42", substring = true).assertExists()
         both("sura-pages")
+        // The first page, set apart: al-Fātiḥa's lines in the middle, as they are.
+        ui { vm.openSura(1) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithText("Juzʾ 1 · Ḥizb 1 · page 1", substring = true).assertExists()
+        both("sura-pages-start")
         ui { vm.openSura(112) }
         rule.mainClock.advanceTimeBy(1_000)
         rule.onNodeWithText("page 604", substring = true).assertExists()

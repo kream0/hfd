@@ -500,25 +500,52 @@
   the accent, `ayaAt(offset)` for taps), `AyatParagraph` (justified; the āya lit as a path over its
   lines, the word recited, tajwīd colours), `PageSeparator`, `MushafPage`.
 - PAGES (`PagesReader`): a `HorizontalPager` over the 604 pages, RTL (the next page is to the left).
-  A page is fitted: the largest size (12–34 sp, lines 1.8×) at which it fits, never larger than
-  page 10's (`rememberPageCap`: 1,201 letters, the median of pages without a sūra's beginning;
-  p10 1,085, p90 1,320, most 1,503), so a sūra's first page keeps its neighbours' size; sizes
-  are kept per page and room. The sūra open follows the page (`onOpen`: kept if it is on the page,
-  else the page's first), and `AppRoot` keys the screen "pages" so turning doesn't rebuild it.
-  The bar names the page's first āya of that sūra. The recitation is followed from page to page
-  while its page was the one shown (`PlayingPill` leads back otherwise).
+  The sūra open follows the page (`onOpen`: kept if it is on the page, else the page's first), and
+  `AppRoot` keys the screen "pages" so turning doesn't rebuild it. The bar names the page's first
+  āya of that sūra. The recitation is followed from page to page while its page was the one shown
+  (`PlayingPill` leads back otherwise).
+- A page is set on the muṣḥaf's own lines (2.13.1, the owner: "too many gaps, and irregular; as
+  uniform as possible, filling the page, as in Tarteel"; 2.13.0 justified each sūra's part of a page
+  as one paragraph: Android only widens spaces, and a paragraph's last line isn't justified).
+  `assets/quran/lines.json`: per page its 15 lines (8 on the first two, set in the middle): "n<s>"
+  a sūra's name, "b<s>" its basmala, "<s>:<a>:<w>" text from word w (one past the āya's words: the
+  line begins with its end mark, as the muṣḥaf does 566 times). From quran.com's API (v4 verses
+  by page, the words' `line_number`; `tools/mushaf/fetch.py` then `lines.py`, run here: the API
+  answers). Asked with the words' `text_uthmani`, that API gives some words another edition's page
+  (87:11–15 on 592): the layout is asked without it, the text apart. Only the line breaks are
+  theirs; the words are Tanzil's. `lines.py` checks every page begins where Tanzil's does, every
+  word once in order (quran.com writes بَعْدَ مَا as one word three times, and دَآئِرَ ةٌۭ with a space
+  in 5:52), and puts the names and basmalas on the empty lines (21 sūras' names end the page
+  before). `:core` `Mushaf` (`page(p, words, ayas)` → `MushafLine.Name / Basmala / Text(pieces)`;
+  `Mushaf.words`: a token with a letter, the signs standing alone with it), `MushafTest`.
+- How a page is drawn (`components/Mushaf.kt` `MushafPage`): 15 rows of equal height filling the
+  room; one size for every page (`pageFontPx`: the column's width over `LINE_EM` 18.15 ems, the
+  P55 of the lines' natural widths in the app's font measured with HarfBuzz, `tools/mushaf/
+  measure.py`; or less if rows are under 1.6 sizes high, then a narrower column). Each line's
+  words placed right to left (`fitLine`): what it lacks or has too much goes to the spaces four
+  times as much as to the letters when short, twice when long (the letters scaled across with
+  `withTransform`), letters 0.84–1.20 and spaces 0.69–1.80 of a
+  space for 90 % of the lines; 170 lines (1.9 %) would need wider spaces than 2.5 and are
+  centred. The first two pages' lines as they are, centred.
+- **Android measures a word of several colours too narrow** (each colour's letters without the
+  others: يَٰٓأَيُّهَا with its madd red, 103 px for 115 plain), and a layout of that width sends its
+  last letter to a line that isn't shown (maxLines 1): وَلَٰكِنَّ, يَٰٓأَيُّهَا, ﴿٢٥٣﴾'s last ornament lost
+  their last letter. So each word is laid out in the column's width (`Constraints.fixedWidth`)
+  and placed by `getLineLeft/Right`. A lām-alif is never split between two colours either
+  (`wholeLamAlif`). A paragraph (`AyatParagraph`, `QuranText` filling the width) doesn't meet it.
 - FLOW: the sūra page by page, one paragraph each at the size chosen (`Type.quran`, justified), a
   fine line with the page number between (and the juzʾ beginning on it). `Follow.within`: an item
   holds several āyāt, so following, `inView` and `away` use the āya's line (`within` px from the
   item's top). The āya at the top is the first that begins in view (`topOfFlow`), as with an āya
   at a time. AYAT ↔ FLOW re-creates the reader (`key(quranLayout)`): it opens at the place read.
 - The bar's second line is now "Juzʾ · Ḥizb · page" in every layout.
-- `ScreenshotTest`: `sura-layout`, `sura-pages` (2:255 on page 42), `sura-pages-end` (604), a page
+- `ScreenshotTest`: `sura-layout`, `sura-pages` (2:255 on page 42), `sura-pages-start` (1),
+  `sura-pages-end` (604), a page
   turned back to 603 opens sūra 109, `sura-flow` (2:5, the line of page 3). The smoke tour turns six
   pages to the left (the page number must grow), scrolls the running text (a page's line in view),
   and comes back to an āya at a time; "pages turned" / "running text scrolled" frames.
-- Not measured yet: fitting a page on the phone (a few text measurements per page; the pager
-  composes one page ahead).
+- Not measured yet: a page on the phone (some 130 words measured per page; the pager composes one
+  page ahead).
 
 ## Tilawa as a choice (2.12.0, the owner, 19 Dec: "add Tilawa to the models offered so the user can choose; ours stays the default unless they switch")
 - `ReciteEngine.TILAWA` (the third choice in Settings → Reciting aloud; `BEST` stays the default),

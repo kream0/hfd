@@ -8,6 +8,8 @@ import app.hfd.core.fadail.Fadila
 import app.hfd.core.quran.AyahRef
 import app.hfd.core.quran.Parts
 import app.hfd.core.quran.PartsFile
+import app.hfd.core.quran.LinesFile
+import app.hfd.core.quran.Mushaf
 import app.hfd.core.quran.QuranSearch
 import app.hfd.core.quran.QuranText
 import app.hfd.core.quran.SuraFile
@@ -36,6 +38,8 @@ class Content(
     /** The muṣḥaf's ajzāʾ and aḥzāb (Tanzil's metadata). */
     val parts: Parts,
     search: QuranSearch? = null,
+    /** The muṣḥaf's lines, page by page (null if its file didn't read). */
+    val mushaf: Mushaf? = null,
 ) {
     /** Finding one's way in the whole text (built at its first use: [QuranSearch.prepare]). */
     val search: QuranSearch = search ?: QuranSearch(suras, quran, parts)
@@ -53,7 +57,7 @@ class Content(
      * hidden. An āya of a hidden passage that a shown one also holds (al-Kahf's last four) stays.
      */
     val shownAyat: Set<String>? = if (hidden.isEmpty()) null else fadail.flatMapTo(HashSet()) { f -> f.ayat.map { it.key } }
-    fun hiding(ids: Set<String>): Content = if (ids == hidden) this else Content(suras, quran, allFadail, ids, parts, search)
+    fun hiding(ids: Set<String>): Content = if (ids == hidden) this else Content(suras, quran, allFadail, ids, parts, search, mushaf)
     fun sura(index: Int): SuraMeta = suras[index - 1]
     fun text(ref: AyahRef): String = quran.text(ref).orEmpty()
 }
@@ -105,7 +109,9 @@ class ContentRepo(private val context: Context, scope: CoroutineScope, private v
         val quran = cached("quran/quran-uthmani.txt", "quran-uthmani", splitBasmala = true)
         val fadail = HfdJson.decodeFromString(FadailFile.serializer(), asset("fadail.json")).fadail
         val parts = Parts(HfdJson.decodeFromString(PartsFile.serializer(), asset("quran/parts.json")))
-        return Content(suras, quran, fadail, parts = parts)
+        val mushaf = runCatching { Mushaf(HfdJson.decodeFromString(LinesFile.serializer(), asset("quran/lines.json"))) }
+            .onFailure { Log.w("ContentRepo", "Couldn't read the muṣḥaf's lines", it) }.getOrNull()
+        return Content(suras, quran, fadail, parts = parts, mushaf = mushaf)
     }
 
     private fun asset(path: String): String = context.assets.open(path).use { it.readBytes().decodeToString() }

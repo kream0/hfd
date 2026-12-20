@@ -9,12 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,15 +30,25 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import app.hfd.core.fadail.AyahRange
 import app.hfd.core.quran.AyahRef
 import app.hfd.core.recite.Arabic
@@ -47,6 +56,9 @@ import app.hfd.data.Content
 import app.hfd.ui.ayahEnd
 import app.hfd.ui.theme.P
 import app.hfd.ui.theme.Type
+import kotlin.math.ceil
+import app.hfd.core.quran.MushafLine
+import app.hfd.core.quran.Mushaf
 
 /**
  * Consecutive āyāt of one sūra as one paragraph, as a muṣḥaf sets them: each āya, then its end
@@ -169,17 +181,14 @@ fun PageSeparator(label: String) {
     }
 }
 
-private val BANNER = 40.dp
-private val GAP = 6.dp
-
-/** A sūra's name where it begins on a page: the cartouche, at a fixed height (the page is fitted around it). */
+/** A sūra's name where it begins on a page: the cartouche, [height] high. */
 @Composable
-private fun PageBanner(name: String) {
+private fun PageBanner(name: String, height: Dp, size: TextUnit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(BANNER)
-            .clip(RoundedCornerShape(20.dp))
+            .height(height)
+            .clip(RoundedCornerShape(height / 2))
             .background(
                 Brush.horizontalGradient(
                     listOf(P.accent.copy(alpha = if (P.isDark) 0.10f else 0.12f), P.accent.copy(alpha = if (P.isDark) 0.20f else 0.22f), P.accent.copy(alpha = if (P.isDark) 0.10f else 0.12f)),
@@ -189,113 +198,285 @@ private fun PageBanner(name: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Star(Modifier.size(12.dp))
-        Text("سورة $name", style = Type.arabicTitle.copy(fontSize = 19.sp, lineHeight = 28.sp), color = P.text, textAlign = TextAlign.Center, modifier = Modifier.weight(1f), maxLines = 1)
+        // (The font's letters sit low in their line: raised to the cartouche's middle.)
+        Text("سورة $name", style = Type.arabicTitle.copy(fontSize = size, lineHeight = size * 1.5f), color = P.text, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).offset(y = -(size.value * 0.3f).dp), maxLines = 1)
         Star(Modifier.size(12.dp))
     }
 }
 
-/** The Qur'an's text on a page, at [size] sp: lines a little closer than in the running text, justified. */
-fun pageStyle(size: Float): TextStyle = Type.quran(28).copy(fontSize = size.sp, lineHeight = (size * PAGE_LINE).sp, textAlign = TextAlign.Justify)
+/** One word of a line of the muṣḥaf: characters [from]…[to] (exclusive) of āya [ref]'s text and end mark; [word] is its index among [Arabic.wordRanges], -1 for the mark alone. */
+class LineWord(val ref: AyahRef, val word: Int, val from: Int, val to: Int)
 
-private const val PAGE_LINE = 1.8f
-private const val MIN_SIZE = 12f
+/** A line of a page as shown. */
+sealed interface PageLine {
+    class Name(val sura: Int, val name: String) : PageLine
+    class Basmala(val sura: Int, val text: String) : PageLine
+    class Words(val words: List<LineWord>) : PageLine
+}
 
-/** What a page holds, sūra by sūra: its name and basmala where one begins, then its āyāt. */
-class PageText(val page: Int, val runs: List<AyatRun>, val names: Map<Int, String>, val basmalas: Map<Int, String>)
+/** What a page holds: its āyāt (sūra by sūra) and its lines as the muṣḥaf sets them. [texts]: each āya's text with its end mark. */
+class PageText(val page: Int, val ranges: List<AyahRange>, val lines: List<PageLine>, val texts: Map<AyahRef, String>) {
+    val ayat: List<AyahRef> = ranges.flatMap { it.ayat() }
+}
 
 fun pageText(content: Content, page: Int): PageText {
     val ranges = content.parts.page(page) { content.sura(it).ayas }
-    return PageText(
-        page,
-        ranges.map { ayatRun(content, it) },
-        ranges.filter { it.from == 1 }.associate { it.sura to content.sura(it.sura).name },
-        ranges.filter { it.from == 1 }.mapNotNull { r -> content.quran.basmalaOf(r.sura)?.let { r.sura to it } }.toMap(),
-    )
+    val mushaf = content.mushaf ?: return PageText(page, ranges, emptyList(), emptyMap())
+    val ayat = ranges.flatMap { it.ayat() }
+    val text = ayat.associateWith { content.text(it) }
+    val texts = ayat.associateWith { text.getValue(it) + ayahEnd(it.aya) }
+    val words = ayat.associateWith { Mushaf.words(text.getValue(it)) }
+    // Where each of the muṣḥaf's words begins among the words a recitation is timed by (they differ for a word without letters of its own, ءَا).
+    val timed = ayat.associateWith { Arabic.wordRanges(text.getValue(it)).map { r -> r.first } }
+    val lines = mushaf.page(page, { ref -> Mushaf.words(content.text(ref)).size }, { content.sura(it).ayas }).map { line ->
+        when (line) {
+            is MushafLine.Name -> PageLine.Name(line.sura, content.sura(line.sura).name)
+            is MushafLine.Basmala -> PageLine.Basmala(line.sura, content.quran.basmalaOf(line.sura).orEmpty())
+            is MushafLine.Text -> PageLine.Words(
+                line.pieces.flatMap { piece ->
+                    val ws = words.getValue(piece.ref)
+                    val end = texts.getValue(piece.ref).length
+                    val t = timed.getValue(piece.ref)
+                    if (piece.from >= ws.size) {
+                        // The line begins with the end mark of the āya before (as the muṣḥaf sometimes has it).
+                        listOf(LineWord(piece.ref, -1, text.getValue(piece.ref).length + 1, end))
+                    } else {
+                        (piece.from..minOf(piece.to, ws.size - 1)).map { i ->
+                            val r = ws[i]
+                            val last = i == ws.size - 1 && piece.ends
+                            LineWord(piece.ref, t.indexOfFirst { it in r }, r.first, if (last) end else r.last + 1)
+                        }
+                    }
+                },
+            )
+        }
+    }
+    return PageText(page, ranges, lines, texts)
 }
 
 /**
- * Page [page] of the muṣḥaf whole on the screen: its text at the largest size that fits (at the
- * smallest, the page scrolls), never larger than [cap] for its room (so that a page holding less,
- * a sūra's first, keeps the size of the pages around it). [sizes] keeps what was found.
+ * The size a page's text is set at for a column [width] px wide and lines [pitch] px apart: one
+ * size for every page, at which a line of median length fills the column ([LINE_EM]), unless
+ * the lines are too close for it.
+ */
+fun pageFontPx(width: Float, pitch: Float): Float = minOf(width / LINE_EM, pitch / MIN_PITCH)
+
+/**
+ * How the muṣḥaf's line [widths] (px, in reading order) fill [width] px: the words scaled across
+ * by [scale], [gap] px between them, the first (rightmost) ending at [start] px from the right.
+ * What a line has too much or too little is shared: the spaces take four times what the letters
+ * do when it is too short, twice when too long, within bounds; a line that would need more is
+ * centred (the muṣḥaf's lines are full only with its calligraphy's stretched letters).
+ */
+class LineFit(val scale: Float, val gap: Float, val start: Float)
+
+fun fitLine(widths: List<Float>, width: Float, space: Float): LineFit {
+    val words = widths.sum()
+    val n = widths.size
+    if (n <= 1) {
+        val k = if (words > width) width / words else 1f
+        return LineFit(k, 0f, (width - words * k) / 2)
+    }
+    val gaps = (n - 1) * space
+    val d = width - (words + gaps)
+    if (d >= 0) {
+        val k = minOf(1 + d / (words + STRETCH_GAPS * gaps), MAX_STRETCH)
+        val g = minOf((width - words * k) / (n - 1), MAX_GAP * space)
+        return LineFit(k, g, (width - words * k - (n - 1) * g) / 2)
+    }
+    var k = 1 + d / (words + SHRINK_GAPS * gaps)
+    var f = 1 + SHRINK_GAPS * (k - 1)
+    if (f < MIN_GAP) {
+        f = MIN_GAP
+        k = (width - (n - 1) * space * f) / words
+    }
+    return LineFit(k, space * f, 0f)
+}
+
+private fun isSign(c: Char): Boolean = c in '\u064B'..'\u065F' || c == '\u0670' || c in '\u06D6'..'\u06ED'
+
+/**
+ * [spans] with no colour beginning or ending between a lām and the alif after it: drawn alone, a
+ * word whose lām-alif is split between two colours lost one of them (لَآ drawn لَ, its madd's
+ * colour on the alif). The colour of either goes over both, as a paragraph draws it.
+ */
+fun wholeLamAlif(text: String, spans: List<AnnotatedString.Range<SpanStyle>>): List<AnnotatedString.Range<SpanStyle>> {
+    val pairs = ArrayList<IntRange>()
+    for (i in text.indices) {
+        if (text[i] != '\u0644') continue
+        var j = i + 1
+        while (j < text.length && isSign(text[j])) j++
+        if (j < text.length && text[j] in "\u0627\u0622\u0623\u0625\u0671") {
+            var e = j + 1
+            while (e < text.length && isSign(text[e])) e++
+            pairs += i until e
+        }
+    }
+    if (pairs.isEmpty()) return spans
+    return spans.map { r ->
+        var a = r.start
+        var b = r.end
+        for (p in pairs) if (a < p.last + 1 && b > p.first && (a > p.first || b < p.last + 1)) {
+            a = minOf(a, p.first)
+            b = maxOf(b, p.last + 1)
+        }
+        if (a == r.start && b == r.end) r else AnnotatedString.Range(r.item, a, b)
+    }
+}
+
+/** [widths] as they are, a space apart, in the middle of [width]. */
+fun centred(widths: List<Float>, width: Float, space: Float): LineFit =
+    LineFit(1f, space, (width - widths.sum() - (widths.size - 1) * space) / 2)
+
+/**
+ * Page [page] of the muṣḥaf whole on the screen, as the muṣḥaf sets it: its 15 lines (the first
+ * two pages' 8, in the middle) evenly down the page, each filling the width ([fitLine]), at one
+ * size for every page ([pageFontPx]). The āya [current] is lit, the word recited marked; a tap
+ * names the āya touched.
  */
 @Composable
 fun MushafPage(
     page: PageText,
-    cap: (w: Int, h: Int) -> Float,
     current: AyahRef?,
     playing: PlayingWord?,
-    sizes: MutableMap<Triple<Int, Int, Int>, Float>,
     onTap: (AyahRef) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 6.dp)) {
-        val measurer = rememberTextMeasurer(cacheSize = 0)
+    BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 2.dp)) {
         val density = LocalDensity.current
-        val w = constraints.maxWidth
-        val h = constraints.maxHeight
-        val size = remember(page.page, w, h, density) {
-            sizes[Triple(page.page, w, h)] ?: run {
-                val gap = with(density) { GAP.roundToPx() }
-                val banner = with(density) { BANNER.roundToPx() } + gap
-                fun height(f: Float): Int = page.runs.sumOf { run ->
-                    val s = run.range.sura
-                    (if (s in page.names) banner else 0) +
-                        (page.basmalas[s]?.let { measurer.measure(it, pageStyle(f).copy(textAlign = TextAlign.Center), constraints = Constraints(maxWidth = w)).size.height + gap } ?: 0) +
-                        measurer.measure(run.text, pageStyle(f), constraints = Constraints(maxWidth = w)).size.height + gap
-                }
-                val f = fitted(MIN_SIZE, cap(w, h)) { height(it) <= h }
-                sizes[Triple(page.page, w, h)] = f
-                f
+        val w = constraints.maxWidth.toFloat()
+        val pitch = constraints.maxHeight.toFloat() / LINES
+        val px = pageFontPx(w, pitch)
+        val column = minOf(w, px * LINE_EM)
+        val ink = P.text
+        val style = remember(px, density, ink) {
+            with(density) { Type.quran(28).copy(fontSize = px.toSp(), lineHeight = TextUnit.Unspecified, textAlign = TextAlign.Start, color = ink) }
+        }
+        val measurer = rememberTextMeasurer(cacheSize = 320)
+        val space = px * SPACE_EM
+        // The first two pages are set apart, their short lines in the middle as they are.
+        val justify = page.page > 2
+        // The word recited, by āya (every āya of the page asked, so that the calls stay the same).
+        val recited = if (playing != null) page.ayat.map { playing.at(it) } else null
+        val mark = P.wordMark
+        val accent = P.accent
+        val tajweed = LocalTajweed.current
+        val shown = remember(page, recited, mark, accent, tajweed) {
+            page.ayat.withIndex().associate { (i, ref) ->
+                val full = page.texts.getValue(ref)
+                val markAt = full.length - ayahEnd(ref.aya).length
+                val spans = ArrayList<AnnotatedString.Range<SpanStyle>>()
+                tajweed?.spans(full.substring(0, markAt))?.let { spans += it }
+                recited?.get(i)?.let { word -> Arabic.wordRanges(full.substring(0, markAt)).getOrNull(word)?.let { (a, b) -> spans += AnnotatedString.Range(SpanStyle(color = mark), a, b) } }
+                spans += AnnotatedString.Range(SpanStyle(color = accent), markAt + 1, full.length)
+                ref to AnnotatedString(full, wholeLamAlif(full, spans))
             }
         }
-        val style = remember(size) { pageStyle(size) }
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(GAP, Alignment.CenterVertically),
-        ) {
-            for (run in page.runs) {
-                val s = run.range.sura
-                page.names[s]?.let { PageBanner(it) }
-                page.basmalas[s]?.let { b ->
-                    QuranText(b, playing?.atBasmala(s), style = style.copy(textAlign = TextAlign.Center), color = P.text, modifier = Modifier.fillMaxWidth())
+        val pitchDp = with(density) { pitch.toDp() }
+        val lit = P.selected.copy(alpha = if (P.isDark) 0.55f else 0.6f)
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            for (line in page.lines) {
+                Box(Modifier.width(with(density) { column.toDp() }).height(pitchDp), contentAlignment = Alignment.Center) {
+                    when (line) {
+                        is PageLine.Name -> PageBanner(line.name, minOf(pitchDp * 0.86f, 44.dp), with(density) { (px * 0.9f).toSp() })
+                        is PageLine.Basmala -> QuranText(line.text, playing?.atBasmala(line.sura), style = style.copy(textAlign = TextAlign.Center), color = P.text, modifier = Modifier.fillMaxWidth())
+                        is PageLine.Words -> {
+                            // Each word laid out in the column's width, its letters where the line says they are: measured
+                            // at its own width, a word of several colours came out narrower than it is (each colour's
+                            // letters measured without the others) and its last letter went to a line not shown.
+                            val box = Constraints.fixedWidth(ceil(column).toInt())
+                            val layouts = line.words.map { measurer.measure(shown.getValue(it.ref).subSequence(it.from, it.to), style, overflow = TextOverflow.Visible, softWrap = false, maxLines = 1, constraints = box) }
+                            val widths = layouts.map { it.getLineRight(0) - it.getLineLeft(0) }
+                            val said = remember(line) { line.words.joinToString(" ") { page.texts.getValue(it.ref).substring(it.from, it.to) } }
+                            WordsLine(line, said, layouts, if (justify) fitLine(widths, column, space) else centred(widths, column, space), current, recited?.let { r -> page.ayat.withIndex().associate { (i, ref) -> ref to r[i] } }, lit, mark, onTap)
+                        }
+                    }
                 }
-                AyatParagraph(run, style, current, playing, Modifier.fillMaxWidth(), onTap = onTap)
             }
         }
     }
 }
+
+/** A line's words placed right to left as [fit] says, the āya [current] lit behind them, the word recited marked. */
+@Composable
+private fun WordsLine(
+    line: PageLine.Words,
+    said: String,
+    layouts: List<TextLayoutResult>,
+    fit: LineFit,
+    current: AyahRef?,
+    recited: Map<AyahRef, Int?>?,
+    lit: Color,
+    mark: Color,
+    onTap: (AyahRef) -> Unit,
+) {
+    // Each word's left and right edges, from the line's right.
+    val edges = remember(layouts, fit) {
+        var right = 0f
+        layouts.map { l ->
+            val wd = (l.getLineRight(0) - l.getLineLeft(0)) * fit.scale
+            val e = Triple(right, right + wd, l)
+            right += wd + fit.gap
+            e
+        }
+    }
+    Spacer(
+        Modifier
+            .fillMaxSize()
+            .semantics { contentDescription = said }
+            .pointerInput(line, edges) {
+                detectTapGestures { pos ->
+                    val fromRight = size.width - fit.start - pos.x
+                    val i = edges.indexOfFirst { (a, b, _) -> fromRight <= b + fit.gap / 2 }.let { if (it < 0) edges.size - 1 else it }
+                    line.words.getOrNull(i)?.let { onTap(it.ref) }
+                }
+            }
+            .drawBehind {
+                val right = size.width - fit.start
+                val pad = fit.gap / 2
+                // The āya lit: one band over its words on this line.
+                if (current != null) {
+                    val on = line.words.indices.filter { line.words[it].ref == current }
+                    if (on.isNotEmpty()) {
+                        val a = edges[on.first()].first - (if (on.first() == 0) 0f else pad)
+                        val b = edges[on.last()].second + (if (on.last() == edges.size - 1) 0f else pad)
+                        val band = size.height * 0.86f
+                        drawRoundRect(lit, Offset(right - b, (size.height - band) / 2), Size(b - a, band), CornerRadius(band * 0.3f))
+                    }
+                }
+                for ((i, w) in line.words.withIndex()) {
+                    val (a, b, l) = edges[i]
+                    val top = (size.height - l.size.height) / 2
+                    if (recited != null && w.word >= 0 && recited[w.ref] == w.word) {
+                        val h = size.height * 0.7f
+                        drawRoundRect(mark.copy(alpha = 0.16f), Offset(right - b - 4.dp.toPx(), (size.height - h) / 2), Size(b - a + 8.dp.toPx(), h), CornerRadius(10.dp.toPx()))
+                    }
+                    withTransform({
+                        translate(right - b - l.getLineLeft(0) * fit.scale, top)
+                        scale(fit.scale, 1f, pivot = Offset.Zero)
+                    }) { drawText(l) }
+                }
+            },
+    )
+}
+
+/** Lines on a page of the muṣḥaf (its first two pages have 8, set in the middle). */
+const val LINES = 15
 
 /**
- * The largest size in [min]…[max] for which [fits] holds (to a quarter of a point), else [min].
- * A page's height grows with the square of its size, so the first guess is close.
+ * A line of median length, in ems of the app's Qur'an font with its end marks (8,807 lines
+ * measured with HarfBuzz, tools/mushaf/measure.py: P5 14.2, P25 16.3, P50 17.9, P55 18.15, P75
+ * 19.4, P95 22.0). At P55, the letters of half the lines are scaled across by 0.94–1.08 and the
+ * spaces of 90 % of them are 0.7–1.8 times a space; 170 lines (1.9 %, the last pages' short āyāt
+ * mostly) would need wider spaces than [MAX_GAP] and are centred.
  */
-fun fitted(min: Float, max: Float, fits: (Float) -> Boolean): Float {
-    if (fits(max)) return max
-    if (!fits(min)) return min
-    var lo = min
-    var hi = max
-    while (hi - lo > 0.25f) {
-        val mid = (lo + hi) / 2
-        if (fits(mid)) lo = mid else hi = mid
-    }
-    return lo
-}
-
-/** The size page [typical] (a page of median length, none of a sūra's first) fits at: no page is set larger. */
-@Composable
-fun rememberPageCap(content: Content, typical: Int = TYPICAL_PAGE, max: Float = MAX_SIZE): (w: Int, h: Int) -> Float {
-    val measurer = rememberTextMeasurer(cacheSize = 0)
-    val density = LocalDensity.current
-    val cache = remember(density) { HashMap<Pair<Int, Int>, Float>() }
-    val page = remember(content) { pageText(content, typical) }
-    return { w, h ->
-        cache.getOrPut(w to h) {
-            val gap = with(density) { GAP.roundToPx() }
-            fitted(MIN_SIZE, max) { f -> page.runs.sumOf { measurer.measure(it.text, pageStyle(f), constraints = Constraints(maxWidth = w)).size.height + gap } <= h }
-        }
-    }
-}
-
-/** Page 10 holds 1,201 letters, the median of the pages without a sūra's beginning (p10 1,085, p90 1,320, most 1,503). */
-const val TYPICAL_PAGE = 10
-private const val MAX_SIZE = 34f
+private const val LINE_EM = 18.15f
+/** The font's space, in ems (HarfBuzz). */
+private const val SPACE_EM = 0.292f
+/** Lines at least this many sizes apart, or the size is smaller. */
+private const val MIN_PITCH = 1.6f
+private const val STRETCH_GAPS = 4f
+private const val SHRINK_GAPS = 2f
+private const val MAX_STRETCH = 1.2f
+private const val MAX_GAP = 2.5f
+private const val MIN_GAP = 0.5f

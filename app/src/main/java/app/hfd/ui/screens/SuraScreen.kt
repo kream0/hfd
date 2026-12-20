@@ -97,7 +97,6 @@ import app.hfd.ui.components.pageText
 import app.hfd.ui.components.readingIndex
 import app.hfd.ui.components.readingItems
 import app.hfd.ui.components.rememberFollow
-import app.hfd.ui.components.rememberPageCap
 import app.hfd.ui.components.rememberPlayingWord
 import app.hfd.ui.theme.P
 import app.hfd.ui.theme.Type
@@ -142,7 +141,7 @@ fun SuraScreen(
         Box(Modifier.fillMaxSize().background(P.background)) { Loader(Modifier.align(Alignment.Center)) }
         return
     }
-    if (settings.quranLayout == QuranLayout.PAGES && c.parts.pages.size == Parts.PAGES) {
+    if (settings.quranLayout == QuranLayout.PAGES && c.parts.pages.size == Parts.PAGES && c.mushaf != null) {
         PagesReader(c, meta, target, onTargetShown, onOpen, onGo, onRecite, onBack)
     } else {
         // (Another layout, another list: it opens where the text was read.)
@@ -347,7 +346,7 @@ private fun PagesReader(
     val ayas = { s: Int -> c.sura(s).ayas }
     val texts = remember(c) { HashMap<Int, PageText>() }
     fun textOf(page: Int) = texts.getOrPut(page) { pageText(c, page) }
-    fun surasOn(page: Int) = textOf(page).runs.map { it.range.sura }
+    fun surasOn(page: Int) = textOf(page).ranges.map { it.sura }
 
     val opensAt = remember {
         val read = Graph.reading.of(sura)
@@ -371,13 +370,13 @@ private fun PagesReader(
     val open by rememberUpdatedState(sura)
     LaunchedEffect(pager) {
         snapshotFlow { pager.settledPage + 1 }.collect { p ->
-            val on = textOf(p).runs
-            val run = on.firstOrNull { it.range.sura == open } ?: on.first()
-            if (run.range.sura != open) onSura(run.range.sura)
-            Graph.reading.set(AyahRef(run.range.sura, run.range.from))
+            val on = textOf(p).ranges
+            val range = on.firstOrNull { it.sura == open } ?: on.first()
+            if (range.sura != open) onSura(range.sura)
+            Graph.reading.set(AyahRef(range.sura, range.from))
         }
     }
-    val top = textOf(page).runs.firstOrNull { it.range.sura == sura }?.range?.from ?: 1
+    val top = textOf(page).ranges.firstOrNull { it.sura == sura }?.from ?: 1
 
     // Following the recitation: the page goes on with it while it was on the page shown.
     val playingPage = current?.let { c.parts.pageOf(it) }
@@ -391,13 +390,11 @@ private fun PagesReader(
     }
     LaunchedEffect(followed, current != null) { Graph.reading.following = current != null && followed }
 
-    val cap = rememberPageCap(c)
-    val sizes = remember { HashMap<Triple<Int, Int, Int>, Float>() }
     ReaderFrame(c, meta, top, QuranLayout.PAGES, onGo, onBack, page = page) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             HorizontalPager(pager, Modifier.fillMaxSize().testTag("pages"), beyondViewportPageCount = 1, key = { it }) { i ->
                 MushafPage(
-                    textOf(i + 1), cap, current ?: shown, playing, sizes,
+                    textOf(i + 1), current ?: shown, playing,
                     onTap = { ref ->
                         sheets(ayaSheet(context, c, ref, ref in marked, onListen = { shown = null; Graph.playSura(ref.sura, ref) }, onRecite = { onRecite(ref) }))
                     },
