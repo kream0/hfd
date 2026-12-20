@@ -483,9 +483,19 @@ def reading_layouts():
             sh(f"input swipe {W // 2} {int(H * 0.72)} {W // 2} {int(H * 0.28)} 220")
             time.sleep(0.5)
         frames("running text scrolled")
-        if not find(starts("Page ")):
-            failures.append("running text: no page's line in view after scrolling")
         shot("flow-scrolled")
+        # A page of running text is about two screens long: its line passes by while scrolling on.
+        line = None
+        for _ in range(8):
+            line = find(starts("Page "))
+            if line:
+                break
+            sh(f"input swipe {W // 2} {int(H * 0.72)} {W // 2} {int(H * 0.38)} 220")
+            time.sleep(0.6)
+        if line:
+            shot("flow-page-line")
+        else:
+            failures.append("running text: no page's line in view in 16 swipes")
     if not (step("layout-3", starts("Affichage : "), is_("Verset par verset")) and step("ayat", is_("Verset par verset"), starts("Affichage : Verset"))):
         failures.append("layout: couldn't come back to an āya at a time")
 
