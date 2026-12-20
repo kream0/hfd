@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.13.1
+The muṣḥaf pages now look like a muṣḥaf: the 15 lines of each page, every line filling the width with even spacing.
+- **Line by line, as printed.** Each page is laid out on the lines of the Madani muṣḥaf: the same words on the same line, each sūra's name and basmala where the muṣḥaf has them, an āya's number at the start of a line where the muṣḥaf puts it there.
+- **Even spacing.** Every line fills the width: what a line lacks or has too much is shared between the spaces and a slight widening or narrowing of the letters, instead of wide holes in some lines. One text size for all pages, so turning a page doesn't change it.
+- **Fixed: words missing their last letter.** On a page, some words coloured for tajwīd lost their last letter (« يَٰٓأَيُّهَا », « وَلَٰكِنَّ », an āya number's closing ornament).
+
 ## 2.13.0
 Read the Qur'an page by page as in a muṣḥaf, or as running text: choose with the button beside the bar over a sūra.
 - **Muṣḥaf pages.** The 604 pages of the Madani muṣḥaf, one whole page at a time, fitted to your screen. Turn them as in a muṣḥaf: the next page is to the left. The bar names the sūra and the page you are on, and the pages follow the recitation.
