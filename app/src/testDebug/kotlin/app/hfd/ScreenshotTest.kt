@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.hfd.core.progress.Event
 import app.hfd.core.progress.Mode
@@ -268,6 +270,34 @@ class ScreenshotTest {
         recited(48)
         at(48)
         ui { Graph.playingPreview.value = null }
+        // How the text is laid out, chosen from the bar: an āya at a time, the muṣḥaf's pages, the text running on.
+        rule.onNodeWithTag("layout").performSemanticsAction(SemanticsActions.OnClick)
+        both("sura-layout")
+        rule.onNodeWithText(rule.activity.getString(R.string.layout_pages)).performSemanticsAction(SemanticsActions.OnClick)
+        // The pages, each whole on the screen: Āyat al-Kursī's (the āya asked for lit); the last, three sūras on it.
+        ui { vm.openSura(2, 255) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithText("Juzʾ 3 · Ḥizb 5 · page 42", substring = true).assertExists()
+        both("sura-pages")
+        ui { vm.openSura(112) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithText("page 604", substring = true).assertExists()
+        both("sura-pages-end")
+        // Turning back a page (the next is to the left, as in a muṣḥaf): page 603 has no al-Ikhlāṣ, so the sūra open is its first.
+        rule.onNodeWithTag("pages").performTouchInput { swipeLeft() }
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.waitForIdle()
+        rule.onNodeWithText("page 603", substring = true).assertExists()
+        org.junit.Assert.assertEquals("sura:109", vm.fadila)
+        // The text running on, at the size chosen, its pages marked by a fine line; opened at an āya, it is at the top.
+        ui { Graph.settings.update { it.copy(quranLayout = app.hfd.data.QuranLayout.FLOW) } }
+        ui { vm.openSura(2, 5) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithText("Al-Baqara · 5", substring = true).assertExists()
+        both("sura-flow")
+        ui { vm.openSura(18, 40) }
+        at(40)
+        ui { Graph.settings.update { it.copy(quranLayout = app.hfd.data.QuranLayout.AYAT) } }
         ui {
             vm.fadila = null
             vm.selectTab(Tab.STATS)

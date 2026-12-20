@@ -118,7 +118,7 @@ fun LazyListScope.readingItems(
 
 /** A sūra's heading as a muṣḥaf sets it: its name on a gold-tinted cartouche, a star at each end (no line around it). */
 @Composable
-private fun SuraHeader(arabic: String, caption: String) {
+internal fun SuraHeader(arabic: String, caption: String) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 14.dp, bottom = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -157,7 +157,7 @@ private fun PartHeading(text: String) {
 }
 
 @Composable
-private fun Basmala(text: String, arabicSize: Int, word: Int?) {
+internal fun Basmala(text: String, arabicSize: Int, word: Int?) {
     QuranText(
         text,
         word,
@@ -244,16 +244,44 @@ class Follow internal constructor(private val state: LazyListState, private val 
     var index by mutableStateOf<Int?>(null)
         internal set
 
+    /**
+     * Where in its item the āya recited begins (pixels from the item's top), when an item holds
+     * several āyāt (a page of the running text); null: the item is the āya.
+     */
+    var within by mutableStateOf<Int?>(null)
+        internal set
+
     /** Where the āya recited is from what is shown: −1 above, 1 below, 0 in view (or nothing recited). */
     val away: Int
         get() {
             val i = index ?: return 0
-            val shown = state.layoutInfo.visibleItemsInfo
-            if (shown.isEmpty() || shown.any { it.index == i }) return 0
+            val info = state.layoutInfo
+            val shown = info.visibleItemsInfo
+            if (shown.isEmpty()) return 0
+            val item = shown.firstOrNull { it.index == i }
+            if (item != null) {
+                val top = item.offset + (within ?: return 0)
+                return when {
+                    top < info.viewportStartOffset -> -1
+                    top > info.viewportEndOffset - lowest(info.viewportEndOffset - info.viewportStartOffset) -> 1
+                    else -> 0
+                }
+            }
             return if (i < shown.first().index) -1 else 1
         }
 
-    internal fun inView(i: Int) = state.layoutInfo.visibleItemsInfo.any { it.index == i }
+    /** (Within an item: the āya's first line is in view above the screen's last eighth.) */
+    private fun lowest(height: Int) = height / 8
+
+    internal fun inView(i: Int): Boolean {
+        val info = state.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.index == i } ?: return false
+        val top = item.offset + (within ?: return true)
+        return top >= info.viewportStartOffset && top <= info.viewportEndOffset - lowest(info.viewportEndOffset - info.viewportStartOffset)
+    }
+
+    /** What to scroll to for item [i]: its top, or the āya's line a little under the screen's top. */
+    internal fun offsetIn(): Int = within?.let { (it - TOP_ROOM).coerceAtLeast(0) } ?: 0
 
     /** Whether the text, where it rests, follows item [i]: it is in view (or the text is still at its very start, [fromStart]). */
     internal fun rests(i: Int) = inView(i) || (fromStart && state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0)
@@ -262,7 +290,11 @@ class Follow internal constructor(private val state: LazyListState, private val 
     suspend fun resume() {
         val i = index ?: return
         on = true
-        state.animateScrollToItem(i)
+        state.animateScrollToItem(i, offsetIn())
+    }
+
+    private companion object {
+        const val TOP_ROOM = 24
     }
 }
 
@@ -271,9 +303,10 @@ class Follow internal constructor(private val state: LazyListState, private val 
  * recited from there; a sūra, opened where it is read, only what is in view.
  */
 @Composable
-fun rememberFollow(state: LazyListState, index: Int?, fromStart: Boolean = false): Follow {
+fun rememberFollow(state: LazyListState, index: Int?, fromStart: Boolean = false, within: Int? = null): Follow {
     val follow = remember(state) { Follow(state, fromStart) }
     follow.index = index
+    follow.within = within
     // Whenever the text has come to rest somewhere (after the reader's scroll, or a jump to another place):
     // following is what is in view. (A jump may begin and end within a frame: the place itself is watched.)
     LaunchedEffect(state) {
@@ -283,7 +316,7 @@ fun rememberFollow(state: LazyListState, index: Int?, fromStart: Boolean = false
         }
     }
     // The recitation moves on: into view if followed; and followed from the moment it is in view.
-    LaunchedEffect(index) {
+    LaunchedEffect(index, within) {
         // (Nothing recited: nothing followed. What is recited next is followed if it is in view.)
         val i = index ?: run { follow.on = false; return@LaunchedEffect }
         snapshotFlow { state.layoutInfo.visibleItemsInfo.isNotEmpty() }.first { it }
@@ -291,8 +324,10 @@ fun rememberFollow(state: LazyListState, index: Int?, fromStart: Boolean = false
         if (!follow.on) return@LaunchedEffect
         val info = state.layoutInfo
         val item = info.visibleItemsInfo.firstOrNull { it.index == i }
-        if (item != null && item.offset >= info.viewportStartOffset && item.offset + item.size <= info.viewportEndOffset) return@LaunchedEffect
-        state.animateScrollToItem(i)
+        if (within != null) {
+            if (follow.inView(i)) return@LaunchedEffect
+        } else if (item != null && item.offset >= info.viewportStartOffset && item.offset + item.size <= info.viewportEndOffset) return@LaunchedEffect
+        state.animateScrollToItem(i, follow.offsetIn())
     }
     return follow
 }
@@ -302,8 +337,14 @@ fun rememberFollow(state: LazyListState, index: Int?, fromStart: Boolean = false
 fun PlayingChip(follow: Follow, playing: Boolean, label: String, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val away by remember(follow) { derivedStateOf { follow.away } }
+    PlayingPill(playing && away != 0 && !follow.on, if (away < 0) "↑" else "↓", label, modifier) { scope.launch { follow.resume() } }
+}
+
+/** The pill that leads back to what is recited: [arrow] says which way it is. */
+@Composable
+fun PlayingPill(visible: Boolean, arrow: String, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     androidx.compose.animation.AnimatedVisibility(
-        visible = playing && away != 0 && !follow.on,
+        visible = visible,
         modifier = modifier,
         enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 2 },
         exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it / 2 },
@@ -313,11 +354,11 @@ fun PlayingChip(follow: Follow, playing: Boolean, label: String, modifier: Modif
                 .padding(bottom = 10.dp)
                 .clip(CircleShape)
                 .background(P.surfaceHighest)
-                .clickable { scope.launch { follow.resume() } }
+                .clickable(onClick = onClick)
                 .padding(start = 12.dp, end = 16.dp, top = 9.dp, bottom = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(if (away < 0) "↑" else "↓", style = Type.title, color = P.wordMark)
+            Text(arrow, style = Type.title, color = P.wordMark)
             Spacer(Modifier.width(8.dp))
             Text(label, style = Type.labelBold, color = P.text, maxLines = 1)
         }

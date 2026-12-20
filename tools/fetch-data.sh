@@ -68,8 +68,8 @@ json.dump({'schema': 1, 'source': 'Tanzil quran-data.xml', 'suras': suras},
 print('suras.json written')
 PY
 
-# parts.json: where each juzʾ (30) and each quarter of a ḥizb (240; a ḥizb is four) begins, as
-# [sūra, āya], from the same metadata.
+# parts.json: where each juzʾ (30), each quarter of a ḥizb (240; a ḥizb is four) and each page of
+# the Madani muṣḥaf (604) begins, as [sūra, āya], from the same metadata.
 python3 - "$TMP/quran-data.xml" "$OUT/parts.json" <<'PY'
 import sys, json, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
@@ -77,11 +77,12 @@ def starts(tag):
     rows = sorted(root.iter(tag), key=lambda e: int(e.get('index')))
     assert [int(e.get('index')) for e in rows] == list(range(1, len(rows) + 1)), tag
     return [[int(e.get('sura')), int(e.get('aya'))] for e in rows]
-juz, quarters = starts('juz'), starts('quarter')
+juz, quarters, pages = starts('juz'), starts('quarter'), starts('page')
 assert len(juz) == 30 and len(quarters) == 240 and juz == quarters[::8], (len(juz), len(quarters))
+assert len(pages) == 604 and pages == sorted(pages) and pages[0] == [1, 1], len(pages)
 with open(sys.argv[2], 'w', encoding='utf-8') as f:
-    f.write('{\n "schema": 1,\n "source": "Tanzil quran-data.xml",\n "juz": %s,\n "quarters": %s\n}\n'
-            % (json.dumps(juz, separators=(',', ':')), json.dumps(quarters, separators=(',', ':'))))
+    f.write('{\n "schema": 1,\n "source": "Tanzil quran-data.xml",\n "juz": %s,\n "quarters": %s,\n "pages": %s\n}\n'
+            % tuple(json.dumps(x, separators=(',', ':')) for x in (juz, quarters, pages)))
 print('parts.json written')
 PY
 

@@ -453,7 +453,15 @@
     <string name="quran_go_title">Aller à…</string>
     <string name="reader_go">Chercher, aller ailleurs dans le Coran</string>
     <string name="reader_place">%1$s · %2$d</string>
-    <string name="reader_parts">Juzʾ %1$d · Ḥizb %2$d · āya %3$d sur %4$d</string>
+    <string name="reader_parts">Juzʾ %1$d · Ḥizb %2$d · page %3$d</string>
+    <string name="reader_layout">Affichage</string>
+    <string name="reader_layout_now">Affichage : %1$s</string>
+    <string name="reader_layout_body">Pages : une page du muṣḥaf à la fois, ajustée à l\'écran ; on tourne les pages. Texte continu : le texte à la taille choisie dans les réglages, les pages séparées d\'un trait fin.</string>
+    <string name="layout_ayat">Verset par verset</string>
+    <string name="layout_pages">Pages du muṣḥaf</string>
+    <string name="layout_flow">Texte continu</string>
+    <string name="reader_page">Page %1$d</string>
+    <string name="reader_page_juz">Page %1$d · Juzʾ %2$d</string>
     <string name="reader_playing_at">Revenir à l\'āya %1$d, en cours</string>
     <string name="player_from_aya">Écouter depuis l\'āya %1$d</string>
     <string name="passage_playing_at">Revenir à %1$s, en cours</string>

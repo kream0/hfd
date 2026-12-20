@@ -451,6 +451,45 @@ def one_player(when):
 
 
 sh("settings put secure show_ime_with_hard_keyboard 1")
+def page_shown():
+    """The page the bar over the text names ("Juzʾ 1 · Ḥizb 1 · page 3")."""
+    for text, _, _ in nodes():
+        m = re.search(r"· page (\d+)$", text)
+        if m:
+            return int(m.group(1))
+    return None
+
+
+def reading_layouts():
+    """How a sūra is laid out (2.13.0): the muṣḥaf's pages, turned to the left; the text running on; back to an āya at a time."""
+    if not (step("layout", starts("Affichage : "), is_("Pages du muṣḥaf")) and step("pages", is_("Pages du muṣḥaf"), starts("Affichage : Pages"))):
+        return
+    before = page_shown()
+    sh(f"dumpsys gfxinfo {PKG} reset")
+    for _ in range(6):
+        # (The next page is to the left, as in a muṣḥaf: the finger goes right.)
+        sh(f"input swipe {int(W * 0.15)} {H // 2} {int(W * 0.85)} {H // 2} 180")
+        time.sleep(0.9)
+    frames("pages turned")
+    after = page_shown()
+    report["pages turned"] = [before, after]
+    print(f"SMOKE pages: from page {before} to {after} after six turns", flush=True)
+    if not before or not after or after <= before:
+        failures.append(f"pages: turning to the left went from page {before} to {after}")
+    shot("pages-turned")
+    if step("layout-2", starts("Affichage : "), is_("Texte continu")) and step("flow", is_("Texte continu"), starts("Affichage : Texte")):
+        sh(f"dumpsys gfxinfo {PKG} reset")
+        for _ in range(8):
+            sh(f"input swipe {W // 2} {int(H * 0.72)} {W // 2} {int(H * 0.28)} 220")
+            time.sleep(0.5)
+        frames("running text scrolled")
+        if not find(starts("Page ")):
+            failures.append("running text: no page's line in view after scrolling")
+        shot("flow-scrolled")
+    if not (step("layout-3", starts("Affichage : "), is_("Verset par verset")) and step("ayat", is_("Verset par verset"), starts("Affichage : Verset"))):
+        failures.append("layout: couldn't come back to an āya at a time")
+
+
 if step("quran", is_("Coran"), starts("Al-Baqara")):
     search_and_favourite()
     if step("sura", starts("Al-Baqara"), is_("Chercher, aller ailleurs dans le Coran"), seconds=40):
@@ -507,6 +546,7 @@ if step("quran", is_("Coran"), starts("Al-Baqara")):
             time.sleep(0.5)
         frames("sura scrolled")
         shot("sura-scrolled")
+        reading_layouts()
     sh("input keyevent 4")
     time.sleep(1.0)
     sh(f"dumpsys gfxinfo {PKG} reset")

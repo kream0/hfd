@@ -24,6 +24,14 @@ enum class AppLanguage(val tag: String) { FR("fr"), EN("en"), SYSTEM("") }
 @Serializable
 enum class ThemeMode { SYSTEM, DARK, PAPER }
 
+/**
+ * How a sūra of the Qur'an section is laid out: an āya at a time (with its translation), the
+ * muṣḥaf's pages one at a time (each fitted to the screen), or the text running on at the size
+ * chosen, its pages marked by a fine line.
+ */
+@Serializable
+enum class QuranLayout { AYAT, PAGES, FLOW }
+
 /** Which translation of meanings shows under each āya. AUTO follows the app language. */
 @Serializable
 enum class TranslationChoice { AUTO, FR, EN }
@@ -38,6 +46,8 @@ data class AppSettings(
     val translation: TranslationChoice = TranslationChoice.AUTO,
     /** Qur'an text size, in sp. */
     val arabicSize: Int = 28,
+    /** How the Qur'an section lays a sūra out. */
+    val quranLayout: QuranLayout = QuranLayout.AYAT,
     /** everyayah.com recitation (see [Reciters]). */
     val reciter: String = Reciters.DEFAULT.id,
     /** The Qur'an section's reciter; null: the passages' one ([QuranListening.choice]). */
@@ -147,6 +157,7 @@ class Settings(context: Context) {
             theme = enumOr(prefs.getString("theme", null), d.theme),
             language = enumOr(prefs.getString("language", null), d.language),
             arabicSize = prefs.getInt("arabicSize", d.arabicSize).coerceIn(AppSettings.ARABIC_SIZES),
+            quranLayout = enumOr(prefs.getString("quranLayout", null), d.quranLayout),
             reciter = Reciters.byId(prefs.getString("reciter", null)).id
                 // Until 1.3.1 Alafasy was the default (saved with every other setting): move to the new one.
                 .takeUnless { prefs.getInt("defaults", 0) < 2 && it == "alafasy" } ?: d.reciter,
@@ -187,6 +198,7 @@ class Settings(context: Context) {
             .putString("theme", s.theme.name)
             .putString("language", s.language.name)
             .putInt("arabicSize", s.arabicSize)
+            .putString("quranLayout", s.quranLayout.name)
             .putString("reciter", s.reciter)
             .putString("quranReciter", s.quranReciter)
             .putInt("repeatEach", s.repeatEach)

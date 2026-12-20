@@ -2,6 +2,7 @@ package app.hfd.core.quran
 
 import app.hfd.core.Assets
 import app.hfd.core.HfdJson
+import app.hfd.core.fadail.AyahRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,6 +19,32 @@ class PartsTest {
         assertEquals(known, parts.juz.map { it.key })
         assertEquals(60, parts.hizb.size)
         assertEquals(240, parts.quarters.size)
+    }
+
+    /** The Madani muṣḥaf's pages: every āya on one page, once, in order; its well-known pages where they are. */
+    @Test
+    fun thePagesHoldTheWholeTextOnce() {
+        val counts = Assets.suras.associate { it.index to it.ayas }
+        val ayas = { s: Int -> counts.getValue(s) }
+        assertEquals(604, parts.pages.size)
+        val all = (1..604).flatMap { p -> parts.page(p, ayas).flatMap { it.ayat() } }
+        assertEquals(Assets.suras.flatMap { s -> (1..s.ayas).map { AyahRef(s.index, it) } }, all)
+        assertEquals("1:1–7", parts.page(1, ayas).single().toString())
+        assertEquals("2:1–5", parts.page(2, ayas).single().toString())
+        assertEquals(listOf("112:1–4", "113:1–5", "114:1–6"), parts.page(604, ayas).map { it.toString() })
+        assertEquals(50, parts.pageOf(AyahRef(3, 1)))
+        assertEquals(582, parts.pageOf(AyahRef(78, 1)))
+        assertEquals(42, parts.pageOf(AyahRef(2, 255)))
+        // Each juzʾ on the page the muṣḥaf has it on; four begin inside one.
+        assertEquals(
+            listOf(1, 22, 42, 62, 82, 102, 121, 142, 162, 182, 201, 222, 242, 262, 282, 302, 322, 342, 362, 382, 402, 422, 442, 462, 482, 502, 522, 542, 562, 582),
+            parts.juz.map { parts.pageOf(it) },
+        )
+        assertEquals(listOf(AyahRef(3, 93), AyahRef(5, 82), AyahRef(9, 93), AyahRef(46, 1)), parts.juz.filter { it !in parts.pages })
+        val baqara = parts.pagesOf(2, ayas)
+        assertEquals(2 to AyahRange(2, 1, 5), baqara.first())
+        assertEquals(49, baqara.last().first)
+        assertEquals(286, baqara.last().second.to)
     }
 
     @Test

@@ -72,6 +72,7 @@ import app.hfd.ui.screens.ReciteScreen
 import app.hfd.ui.screens.ReviewScreen
 import app.hfd.ui.screens.StatsScreen
 import app.hfd.ui.screens.SuraScreen
+import app.hfd.data.QuranLayout
 import app.hfd.ui.screens.SettingsScreen
 import app.hfd.ui.theme.P
 import app.hfd.ui.theme.Type
@@ -201,15 +202,17 @@ private fun FadilaOverlay(app: AppViewModel) {
     ) {
         last?.let { id ->
             val sura = QuranListening.suraOf(id)
+            val pages = Graph.settings.state.collectAsStateWithLifecycle().value.quranLayout == QuranLayout.PAGES
             // Each sūra with its own state (scroll position, what was playing): they follow one another here.
-            if (sura != null) key(sura) {
+            // (The muṣḥaf's pages are one for every sūra: turning them changes the sūra open, not the screen.)
+            if (sura != null) key(if (pages) "pages" else sura) {
                 SuraScreen(
                     sura,
                     target = app.suraTarget?.takeIf { it.sura == sura },
                     onTargetShown = { app.suraTarget = null },
                     onOpen = { n -> app.openSura(n) },
                     onGo = { s, a -> app.openSura(s, a) },
-                    onRecite = { from -> app.reciteAnywhere(start = AyahRef(sura, from)) },
+                    onRecite = { from -> app.reciteAnywhere(start = from) },
                     onBack = { app.fadila = null },
                 )
             }

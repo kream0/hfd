@@ -488,6 +488,38 @@
 - Not adopted: it lights a word that wasn't said, which the owner ruled out (2.10.0). Worth
   taking from it: finding the start inside a declared passage, and not holding the text.
 
+## Pages and running text (2.13.0, the owner, 20 Dec: "display the Qur'an by pages or by text fitted to the screen; the page mode shows a whole page at a time, the other the text at the font size selected, with subtle page separators, as in Tarteel")
+- `AppSettings.quranLayout` (`QuranLayout`: AYAT, the default and the old view, the only one with
+  translations; PAGES; FLOW), chosen from the button beside the bar over a sūra (tag `layout`,
+  description "Affichage : …", `layoutSheet`); not in Settings (one place).
+- The pages: Tanzil's quran-data.xml `<page>` (604, the Madani muṣḥaf), in `parts.json` "pages"
+  (`tools/fetch-data.sh`; the file fetched here has the lock's checksum). `Parts.pageOf`,
+  `page(p)` (its āyāt sūra by sūra), `pagesOf(sura)`; `PartsTest`: every āya once, 2:255 on 42,
+  each juzʾ on the muṣḥaf's page. Four ajzāʾ begin inside a page (3:93, 5:82, 9:93, 46:1).
+- `components/Mushaf.kt`: `AyatRun` (consecutive āyāt as one paragraph, each with its end mark in
+  the accent, `ayaAt(offset)` for taps), `AyatParagraph` (justified; the āya lit as a path over its
+  lines, the word recited, tajwīd colours), `PageSeparator`, `MushafPage`.
+- PAGES (`PagesReader`): a `HorizontalPager` over the 604 pages, RTL (the next page is to the left).
+  A page is fitted: the largest size (12–34 sp, lines 1.8×) at which it fits, never larger than
+  page 10's (`rememberPageCap`: 1,201 letters, the median of pages without a sūra's beginning;
+  p10 1,085, p90 1,320, most 1,503), so a sūra's first page keeps its neighbours' size; sizes
+  are kept per page and room. The sūra open follows the page (`onOpen`: kept if it is on the page,
+  else the page's first), and `AppRoot` keys the screen "pages" so turning doesn't rebuild it.
+  The bar names the page's first āya of that sūra. The recitation is followed from page to page
+  while its page was the one shown (`PlayingPill` leads back otherwise).
+- FLOW: the sūra page by page, one paragraph each at the size chosen (`Type.quran`, justified), a
+  fine line with the page number between (and the juzʾ beginning on it). `Follow.within`: an item
+  holds several āyāt, so following, `inView` and `away` use the āya's line (`within` px from the
+  item's top). The āya at the top is the first that begins in view (`topOfFlow`), as with an āya
+  at a time. AYAT ↔ FLOW re-creates the reader (`key(quranLayout)`): it opens at the place read.
+- The bar's second line is now "Juzʾ · Ḥizb · page" in every layout.
+- `ScreenshotTest`: `sura-layout`, `sura-pages` (2:255 on page 42), `sura-pages-end` (604), a page
+  turned back to 603 opens sūra 109, `sura-flow` (2:5, the line of page 3). The smoke tour turns six
+  pages to the left (the page number must grow), scrolls the running text (a page's line in view),
+  and comes back to an āya at a time; "pages turned" / "running text scrolled" frames.
+- Not measured yet: fitting a page on the phone (a few text measurements per page; the pager
+  composes one page ahead).
+
 ## Tilawa as a choice (2.12.0, the owner, 19 Dec: "add Tilawa to the models offered so the user can choose; ours stays the default unless they switch")
 - `ReciteEngine.TILAWA` (the third choice in Settings → Reciting aloud; `BEST` stays the default),
   `ReciteModels.tilawa`. `dev.tilawa:tilawa-android:2.5.1` with its ONNX Runtime excluded: it asks
