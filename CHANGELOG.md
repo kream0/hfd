@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.13.0
+Read the Qur'an page by page as in a muṣḥaf, or as running text: choose with the button beside the bar over a sūra.
+- **Muṣḥaf pages.** The 604 pages of the Madani muṣḥaf, one whole page at a time, fitted to your screen. Turn them as in a muṣḥaf: the next page is to the left. The bar names the sūra and the page you are on, and the pages follow the recitation.
+- **Running text.** The text runs on at the size chosen in Settings, āya after āya with their numbers, and a fine line with the page number marks where each page of the muṣḥaf begins.
+- **Āya by āya** stays the default, and the only layout with the translation.
+- The bar over the text now also says the page.
+
 ## 2.12.0
 Tilawa can now be chosen to follow your recitation, in Settings → Reciting aloud. The app's own engine stays the default.
 - **Three recognition models to choose from.** New (the default), Tarteel, and now Tilawa (by yazinsai, open source). Tilawa follows your voice without ever stopping the text and finds your place inside the passage, but it may let a word said differently pass: on the test recordings it flagged none of 5 deliberately wrong words (the default catches 4).
