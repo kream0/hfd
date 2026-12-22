@@ -7,6 +7,8 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Waraqa (HFD until 3.0.0). The code is app.waraqa; the application id stays app.hfd, for ever: another
+// id is another app to Android, without the learner's progress nor updates (smoke.yml's "upgrade").
 // Release builds get their version from the tag (v1.2.3 -> versionCode 1002003); test builds
 // from branch pushes are "0.dev.<run>" with a small versionCode, so any release updates them.
 val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
