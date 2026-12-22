@@ -389,6 +389,10 @@ again**, but not the website's.
   are in the class set (2,476 library classes are); to fix or drop.
 - dl.google.com/android/maven2 answers from this sandbox since 10 Nov (group-index.xml, AARs):
   a library's bytecode can be read here (`javap`) before changing its version.
+- "Waraqa isn't responding" on a **first** start of 3.0.0, twice (22 Dec, before any touch, an emulator that had just
+  booted, load 20–37 on its machine); not once in three fresh starts each of 3.0.0 and 2.13.1 made to see it
+  (3.0.0 fully drawn 5.8–9.5 s, 2.13.1 5.4–6.1). Cause unknown: `frozen()` in the tour prints the reason and
+  the threads' stacks if it comes back.
 - Found there: the first start after an install showed in the phone's language (fixed:
   `AppLocale.wrap` on every Android version).
 
