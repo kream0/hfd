@@ -1,6 +1,7 @@
 package app.waraqa.ui
 
 import android.app.Activity
+import android.content.Context
 import android.os.Build
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.AnimatedContent
@@ -17,13 +18,16 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,13 +46,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -98,6 +105,7 @@ import app.waraqa.ui.theme.Type
 import app.waraqa.update.UpdateState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun AppRoot(app: AppViewModel) {
@@ -108,9 +116,13 @@ fun AppRoot(app: AppViewModel) {
     val update by Graph.updater.state.collectAsStateWithLifecycle()
     val activity = LocalContext.current as? Activity
     val context = LocalContext.current
+    // Whether the app may send diagnostics, asked at the first start: once the text is there, before
+    // anything else is offered. Closed without an answer, nothing is sent and the next start asks again.
+    var asking by rememberSaveable { mutableStateOf(!Graph.settings.current.diagnosticsAsked) }
     LaunchedEffect(update) {
         val ready = update as? UpdateState.Ready ?: return@LaunchedEffect
         if (Graph.updater.dismissedVersion == ready.remote.versionCode || activity == null) return@LaunchedEffect
+        snapshotFlow { asking }.first { !it }
         Graph.updater.dismissedVersion = ready.remote.versionCode
         sheet = SheetSpec(
             title = context.getString(R.string.update_ready_title, ready.remote.versionName),
@@ -125,6 +137,9 @@ fun AppRoot(app: AppViewModel) {
     // The app is "fully drawn" once the text is loaded: what a start is timed to (smoke.yml).
     val loaded by Graph.content.content.collectAsStateWithLifecycle()
     ReportDrawnWhen { loaded != null }
+    LaunchedEffect(asking, loaded != null, app.flow == null) {
+        if (asking && loaded != null && app.flow == null && sheet == null) sheet = diagnosticsQuestion(context)
+    }
 
     // What the frames being drawn are of, for the diagnostics.
     val layout = Graph.settings.state.collectAsStateWithLifecycle().value.quranLayout
@@ -171,11 +186,34 @@ fun AppRoot(app: AppViewModel) {
                     ToastHost(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp))
                 }
                 CompositionLocalProvider(LocalBackdrop provides underSheet) {
-                    SheetHost(sheet, sheetUp, onShow = { sheet = it }) { sheet = null }
+                    SheetHost(sheet, sheetUp, onShow = { sheet = it }) {
+                        sheet = null
+                        asking = false
+                    }
                 }
             }
         }
     }
+}
+
+/** May the app tell the developer what goes wrong? What is sent and who could read it; yes and no alike. */
+private fun diagnosticsQuestion(context: Context): SheetSpec {
+    fun answer(yes: Boolean) = Graph.settings.update { it.copy(sendDiagnostics = yes, diagnosticsAsked = true) }
+    return SheetSpec(
+        title = context.getString(R.string.diagnostics_ask),
+        content = {
+            Column(Modifier.padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(R.string.diagnostics_ask_what, R.string.diagnostics_ask_never, R.string.diagnostics_ask_who).forEach {
+                    Text(stringResource(it), style = Type.body, color = P.textDim)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        },
+        actions = listOf(
+            SheetAction(context.getString(R.string.diagnostics_yes), Ic.Check) { answer(true) },
+            SheetAction(context.getString(R.string.diagnostics_no), Ic.Close) { answer(false) },
+        ),
+    )
 }
 
 /** Whether what comes over the screen is there, whole, its entrance over. */

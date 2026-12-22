@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.3
+The app now asks before sending anything to the developer: at the first start, you say yes or no to the diagnostics.
+- **Your choice.** Until now the diagnostics (the phone's model, errors, the words Recite recognises; never the sound) were on unless switched off. Everyone is asked once, also after this update, and nothing is sent before the answer. It can be changed in Settings → Reciting aloud.
+- The question says plainly that this log goes through public services, where other people could read it.
+- Reading a backup no longer changes this choice.
+
 ## 3.0.2
 Waraqa now installs on phones with a 32-bit Android too, such as many budget Xiaomi phones (Redmi 9A, 9C…), which refused it until now.
 - **More phones.** One APK for all ARM phones on Android 8.0 or newer. It is about 10 MB larger. On a 32-bit phone the old recognition model (Tarteel) isn't offered; the default one and Tilawa are.

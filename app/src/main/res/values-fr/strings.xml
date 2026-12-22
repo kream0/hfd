@@ -8,9 +8,15 @@
 
     <string name="settings_updates">Mises à jour</string>
     <string name="settings_diagnostics">Envoyer les diagnostics</string>
-    <string name="settings_diagnostics_body">Ce que Réciter entend et fait, et les erreurs de lecture, partent au développeur pour corriger les problèmes. Jamais le son ni la position. Session %1$s</string>
+    <string name="settings_diagnostics_body">Le modèle du téléphone, les erreurs et les mots que Réciter reconnaît partent au développeur pour corriger les problèmes. Jamais le son ni la position. Ce journal passe par des services publics, d\'autres personnes pourraient le lire. Session %1$s</string>
+    <string name="diagnostics_ask">Aider à corriger les problèmes ?</string>
+    <string name="diagnostics_ask_what">Waraqa peut envoyer au développeur un journal technique : le modèle du téléphone, les erreurs et les plantages, et les mots que l\'app reconnaît quand vous récitez.</string>
+    <string name="diagnostics_ask_never">Jamais le son, ni votre position, ni votre nom.</string>
+    <string name="diagnostics_ask_who">Ce journal passe par des services publics (ntfy.sh et GitHub) : d\'autres personnes pourraient le lire. Il n\'est envoyé que si vous êtes d\'accord, et vous pouvez changer d\'avis dans Réglages, Récitation à voix haute.</string>
+    <string name="diagnostics_yes">D\'accord, envoyer</string>
+    <string name="diagnostics_no">Non, ne rien envoyer</string>
     <string name="settings_recordings">Envoyer des enregistrements</string>
-    <string name="settings_recordings_body">Les premières récitations de chaque lancement partent au développeur en audio, seulement pour corriger Réciter.</string>
+    <string name="settings_recordings_body">Les premières récitations de chaque lancement partent au développeur en audio, seulement pour corriger Réciter. Elles passent par un service public (ntfy.sh).</string>
 
     <string name="update_test_build">version de test n°%1$d</string>
     <string name="update_unreachable">GitHub injoignable</string>

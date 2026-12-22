@@ -1154,6 +1154,13 @@ and git; paths below as `/home/user/hfd` are the clone's folder, whatever it is 
   `tools/fonts/make.py`. The ornament is the eight-pointed star.
 
 ## Debugging on the owner's phone
+- **Only from those who said yes** (3.0.3, the owner, 22 Dec: "oui, demande l'accord au premier lancement"; until
+  3.0.2 it was on for everyone): `AppSettings.diagnosticsAsked` / `sendDiagnostics`, the question in `AppRoot`
+  (`diagnosticsQuestion`; everyone is asked, those who had the app before too; closed without an answer, the next
+  start asks again; the update's sheet waits for it). `Diag.agreed` is null until then: lines wait in memory, nothing
+  is posted (`ConsentTest`). A backup read back doesn't answer. So no news from a phone may mean "no". The question
+  says the log is public (ntfy's topic is in the code, the Diagnostics runs' logs are GitHub's): keep it true if what
+  is sent changes. The smoke tour answers no (`asked()`).
 - The app posts diagnostics (`app/src/main/java/app/waraqa/diag/Diag.kt`: `Diag.log(event, …)`) to
   a ntfy.sh topic, kept 12 h. The sandbox can't reach ntfy.sh: write the time into
   `.github/diag.trigger` and push; `.github/workflows/diag.yml` prints the last 12 h (read it with

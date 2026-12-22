@@ -23,7 +23,8 @@ import java.util.UUID
  * JSON lines, posted every ten seconds to a ntfy.sh topic and read back through
  * .github/workflows/diag.yml. What the Recite mode hears and does, the model and native library,
  * playback and download errors, crashes, and how the run before ended ([LastRun]). Never audio,
- * location or progress. Settings → About → Send diagnostics.
+ * location or progress. Sent only once the person agreed, asked at the first start (the owner, 22
+ * Dec) and changed in Settings → Reciting aloud: until they answer, lines wait in memory.
  */
 object Diag {
     const val URL = "https://ntfy.sh/hfd-diag-6641caac476110c0b784"
@@ -44,14 +45,15 @@ object Diag {
     val session: String = UUID.randomUUID().toString().take(6)
     private val lines = ArrayList<String>()
     @Volatile private var http: OkHttpClient? = null
-    @Volatile private var enabled: () -> Boolean = { false }
+    /** Whether they agreed; null: not answered yet. */
+    @Volatile private var agreed: () -> Boolean? = { false }
 
     /** What a run that crashed hadn't sent, kept for the next one. */
     @Volatile private var unsent: File? = null
 
-    fun start(app: Application, client: OkHttpClient, scope: CoroutineScope, isEnabled: () -> Boolean) {
+    fun start(app: Application, client: OkHttpClient, scope: CoroutineScope, agreed: () -> Boolean?) {
         http = client
-        enabled = isEnabled
+        this.agreed = agreed
         // First of all: a crash in what follows is told too.
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, e ->
@@ -93,9 +95,10 @@ object Diag {
     /** What the run before kept and couldn't send, ahead of this one's. */
     private fun recover() {
         val file = unsent?.takeIf { it.isFile } ?: return
+        val ok = agreed() ?: return  // not answered yet: it waits on the phone
         val kept = file.readLines().filter { it.isNotBlank() }
         file.delete()
-        if (enabled()) synchronized(lines) { lines.addAll(0, kept) }
+        if (ok) synchronized(lines) { lines.addAll(0, kept) }
     }
 
     /**
@@ -119,7 +122,7 @@ object Diag {
 
     fun log(event: String, vararg fields: Pair<String, Any?>) {
         Log.d(TAG, event + " " + fields.joinToString(" ") { "${it.first}=${it.second}" })
-        if (!enabled()) return
+        if (agreed() == false) return
         val line = buildJsonObject {
             put("t", System.currentTimeMillis())
             put("s", session)
@@ -149,7 +152,7 @@ object Diag {
         "at" to e.stackTrace.take(8).joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" },
     )
 
-    /** Recordings sent this run (Settings → About → Send recordings, off by default). */
+    /** Recordings sent this run (Settings → Reciting aloud → Send recordings, off by default). */
     private var attached = 0
 
     /**
@@ -159,7 +162,7 @@ object Diag {
      */
     fun attach(name: String, pcm: FloatArray, allowed: Boolean) {
         val client = http ?: return
-        if (!allowed || !enabled() || attached >= MAX_RECORDINGS) return
+        if (!allowed || agreed() != true || attached >= MAX_RECORDINGS) return
         attached++
         val parts = (pcm.size + PART_SAMPLES - 1) / PART_SAMPLES
         for (i in 0 until parts) {
@@ -196,6 +199,11 @@ object Diag {
     /** Posts what's waiting (blocking; call off the main thread). */
     fun flush() {
         val client = http ?: return
+        when (agreed()) {
+            true -> Unit
+            false -> return synchronized(lines) { lines.clear(); dropped = 0 }
+            null -> return
+        }
         val lost = synchronized(lines) { dropped.also { dropped = 0 } }
         if (lost > 0) log("diag.dropped", "lines" to lost)
         val batch = synchronized(lines) { lines.toList().also { lines.clear() } }

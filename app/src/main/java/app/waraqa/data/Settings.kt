@@ -66,8 +66,10 @@ data class AppSettings(
     val learnRepeats: Int = 3,
     /** The order Home offers the passages to learn in. */
     val learnOrder: LearnOrder = LearnOrder.SHORTEST,
-    /** Send diagnostics to the developer ([app.waraqa.diag.Diag]). */
-    val sendDiagnostics: Boolean = true,
+    /** Send diagnostics to the developer ([app.waraqa.diag.Diag]): only once the person said yes. */
+    val sendDiagnostics: Boolean = false,
+    /** They answered that question, asked at the first start (3.0.3). Until then nothing leaves the phone. */
+    val diagnosticsAsked: Boolean = false,
     /** Also a few Recite recordings, to debug recognition (off; the owner switches it on). */
     val sendRecordings: Boolean = false,
     /** Recite shows the text (words light up as they are recited); off, it stays hidden until recited. */
@@ -141,10 +143,12 @@ class Settings(context: Context) {
 
     /**
      * Settings from outside (a backup file read back) in place of the current ones, each value
-     * checked as when they are read at start: one out of range falls back to its default.
+     * checked as when they are read at start: one out of range falls back to its default. What may
+     * be sent to the developer stays as answered on this phone: the file may be someone else's.
      */
     fun restore(s: AppSettings) {
-        save(s)
+        val here = current
+        save(s.copy(sendDiagnostics = here.sendDiagnostics, diagnosticsAsked = here.diagnosticsAsked, sendRecordings = here.sendRecordings))
         _state.value = load()
     }
 
@@ -172,7 +176,9 @@ class Settings(context: Context) {
             dailyGoalMin = prefs.getInt("dailyGoalMin", d.dailyGoalMin).takeIf { it in AppSettings.GOALS } ?: d.dailyGoalMin,
             learnRepeats = prefs.getInt("learnRepeats", d.learnRepeats).takeIf { it in AppSettings.LEARN_REPEATS } ?: d.learnRepeats,
             learnOrder = enumOr(prefs.getString("learnOrder", null), d.learnOrder),
-            sendDiagnostics = prefs.getBoolean("sendDiagnostics", d.sendDiagnostics),
+            // (Until 3.0.2 it was on without a word, and saved so with every other setting: an answer only counts once asked for.)
+            sendDiagnostics = prefs.getBoolean("diagnosticsAsked", false) && prefs.getBoolean("sendDiagnostics", d.sendDiagnostics),
+            diagnosticsAsked = prefs.getBoolean("diagnosticsAsked", d.diagnosticsAsked),
             sendRecordings = prefs.getBoolean("sendRecordings", d.sendRecordings),
             reciteShowText = prefs.getBoolean("reciteShowText", d.reciteShowText),
             reciteHeadset = prefs.getBoolean("reciteHeadset", d.reciteHeadset),
@@ -210,6 +216,7 @@ class Settings(context: Context) {
             .putInt("learnRepeats", s.learnRepeats)
             .putString("learnOrder", s.learnOrder.name)
             .putBoolean("sendDiagnostics", s.sendDiagnostics)
+            .putBoolean("diagnosticsAsked", s.diagnosticsAsked)
             .putBoolean("sendRecordings", s.sendRecordings)
             .putBoolean("reciteShowText", s.reciteShowText)
             .putBoolean("reciteHeadset", s.reciteHeadset)

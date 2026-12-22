@@ -104,6 +104,18 @@ def frozen():
     return True
 
 
+def asked(seconds=20):
+    """Since 3.0.3 the first start asks whether diagnostics may be sent: no, from an emulator. True if it asked."""
+    no = wait(is_("Non, ne rien envoyer"), seconds)
+    if no:
+        time.sleep(1)  # (risen)
+        shot("question")
+        tap(find(is_("Non, ne rien envoyer")) or no)
+        if find(is_("Non, ne rien envoyer")):
+            failures.append("question: answered, it is still there")
+    return bool(no)
+
+
 def step(name, want, then=None, seconds=25):
     """Taps the node [want] finds, waits for [then], takes the screen's picture."""
     later = find(is_("Plus tard"))  # the update sheet, should a newer release be out
@@ -320,6 +332,7 @@ if len(sys.argv) > 4 and sys.argv[4] == "update":
     # A build older than the latest release: the updater finds it, downloads it and checks it
     # (version.json read, the APK's checksum), then offers it. Not installed here.
     cold_start()
+    asked(40)  # (before anything else is offered)
     offered = wait(starts("Mise à jour prête"), 240)
     shot("update")
     print(f"SMOKE update offered: {bool(offered)}", flush=True)
@@ -345,7 +358,7 @@ if len(sys.argv) > 5 and sys.argv[4] == "upgrade":
     time.sleep(20)
     frozen()
     cold_start()
-    before = launcher()
+    before, told_before = launcher(), asked(15)
     if step("before-quran", is_("Coran"), starts("Sourate, 2:255")):
         tap(find(starts("Sourate, 2:255")))
         sh("input text 2:255")
@@ -363,6 +376,8 @@ if len(sys.argv) > 5 and sys.argv[4] == "upgrade":
         failures.append(f"upgrade: the launcher's entry changed: {before} then {launcher()}")
     # Started as the home screen's icon does: by the name it kept.
     cold_start()
+    if asked(40) == told_before:
+        failures.append("after: asked twice about diagnostics" if told_before else "after: not asked about diagnostics")
     if not wait(is_("Al-Baqara 255"), 40):
         failures.append("after: it didn't reopen at the āya it was left at")
     shot("after")
@@ -387,6 +402,7 @@ if len(sys.argv) > 5 and sys.argv[4] == "upgrade":
 
 if starts_only:
     cold_start()
+    asked(8)
     time.sleep(8)  # ProfileInstaller writes the profile a few seconds into the first run
     compile_with_profile()
     starts_report("compiled with its profile, again", n=9)
@@ -394,6 +410,7 @@ if starts_only:
 
 if len(sys.argv) > 4 and sys.argv[4] == "recite":
     cold_start()
+    asked(10)
     if step("passages", is_("Faḍāʾil"), is_("Āyat al-Kursī")) and step("passage", is_("Āyat al-Kursī"), is_("Réciter")):
         if step("recite", is_("Réciter"), lambda t: t.startswith("Télécharger") or t.startswith("Commencer") or t == "Arrêter"):
             recite()
@@ -438,6 +455,7 @@ if len(sys.argv) > 4 and sys.argv[4] == "first":
 if len(sys.argv) > 4 and sys.argv[4] == "names":
     # Only the muṣḥaf's pages where a sūra's name stands: Āl ʿImrān's (50), and the pages around it.
     cold_start()
+    asked(10)
     time.sleep(5)
     size = re.search(r"(\d+)x(\d+)", sh("wm size"))
     W, H = (int(size.group(1)), int(size.group(2))) if size else (1080, 2400)
@@ -476,6 +494,7 @@ if len(sys.argv) > 4 and sys.argv[4] == "frames":
             print(f"SMOKE frame {name}: due at {(f['IntendedVsync'] - zero) // 1_000_000} {at}", flush=True)
 
     cold_start()
+    asked(8)
     time.sleep(8)
     compile_with_profile()
     starts_report("compiled", n=7)
@@ -506,6 +525,11 @@ if not wait(is_("Accueil"), 40):
     failures.append("home: the app's first screen didn't come")
     frozen()
 shot("home")
+if not asked(40):
+    failures.append("question: the first start doesn't ask about diagnostics")
+elif cold_start() and asked(6):
+    failures.append("question: asked again at the next start")
+print(f"SMOKE asked about diagnostics once: {not any(f.startswith('question') for f in failures)}", flush=True)
 starts_report("as installed")
 
 # ------------------------------------------------------------------ the screens

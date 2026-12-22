@@ -5,7 +5,7 @@
 
 A personal, sideloaded Android app: listen, repeat, test yourself and track progress per āya.
 Offline-first, no accounts, no ads. English and French UI. Diagnostics for the developer (see
-below) can be turned off in *Settings → Reciting aloud*. *Waraqa* is a leaf, a page (it was
+below) are only sent by those who agree at the first start (*Settings → Reciting aloud* to change it). *Waraqa* is a leaf, a page (it was
 called HFD until 3.0.0; its application id, `app.hfd`, keeps that name, or phones would take it for another app). The look is a
 lamp behind glass (24:35) in the colours of Iznik's tiles: a window of forty eight-pointed stars,
 one per passage, lit as they are learnt; bars, cards and menus of frosted glass over it; the
@@ -219,11 +219,12 @@ that the app updates itself from new releases. Android 8.0 or newer.
   allow Waraqa to install apps). *Settings → Updates* has the version, *Check* and an
   auto-download switch. Pre-releases and test builds are never offered.
 - **Never lose progress:** settings and progress are included in Android's Auto Backup.
-- **Diagnostics** (*Settings → Reciting aloud → Send diagnostics*, on while the app has a single user who
-  asked for them): what the Recite mode hears and does (microphone levels, recognised text, the
+- **Diagnostics** (*Settings → Reciting aloud → Send diagnostics*, off unless one says yes to the question
+  asked at the first start; nothing leaves the phone before the answer): what the Recite mode hears and does (microphone levels, recognised text, the
   model and native library), playback and download errors and crashes, as JSON lines posted
   every ten seconds to a ntfy.sh topic (`diag/Diag.kt`); `.github/workflows/diag.yml` prints them.
-  Never audio, location or progress.
+  Both are public: anyone who looks for them can read these lines. Never audio (but for those who
+  also switch *Send recordings* on), location or progress.
 
 Later: word-by-word highlighting while listening (Quran.com / QUL timings).
 

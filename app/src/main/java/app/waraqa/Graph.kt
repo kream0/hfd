@@ -245,7 +245,7 @@ object Graph {
         app = application
         Whisper.libraryDir = application.applicationInfo.nativeLibraryDir
         LastRun.begin(application)
-        Diag.start(application, http, scope) { settings.current.sendDiagnostics }
+        Diag.start(application, http, scope) { settings.current.run { if (diagnosticsAsked) sendDiagnostics else null } }
         ReciteSession.recordings = { settings.current.sendRecordings }
         ReciteSession.level = { settings.current.reciteLevel }
         ReciteSession.audioManager = { application.getSystemService(AudioManager::class.java) }

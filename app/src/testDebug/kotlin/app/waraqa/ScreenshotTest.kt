@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assert
@@ -148,6 +149,14 @@ class ScreenshotTest {
             rule.waitForIdle()
         }
         val content = Graph.content.content.value!!
+
+        // The first start asks whether diagnostics may be sent; nothing is until then, and "no" is kept.
+        org.junit.Assert.assertFalse(Graph.settings.current.run { diagnosticsAsked || sendDiagnostics })
+        both("question")
+        rule.onNode(androidx.compose.ui.test.hasText("Non, ne rien envoyer")).performClick()
+        ui {}
+        org.junit.Assert.assertTrue(Graph.settings.current.run { diagnosticsAsked && !sendDiagnostics })
+        repeat(4) { ui {} }
 
         // A little history so progress rings, strength marks and stats have something to show.
         ui {

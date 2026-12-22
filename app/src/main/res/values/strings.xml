@@ -9,9 +9,15 @@
 
     <string name="settings_updates">Updates</string>
     <string name="settings_diagnostics">Send diagnostics</string>
-    <string name="settings_diagnostics_body">What Recite hears and does, and playback errors, go to the developer to fix problems. Never the sound nor your position. Session %1$s</string>
+    <string name="settings_diagnostics_body">The phone\'s model, errors and the words Recite recognises go to the developer to fix problems. Never the sound nor your position. This log goes through public services, other people could read it. Session %1$s</string>
+    <string name="diagnostics_ask">Help fix problems?</string>
+    <string name="diagnostics_ask_what">Waraqa can send the developer a technical log: the phone\'s model, errors and crashes, and the words the app recognises when you recite.</string>
+    <string name="diagnostics_ask_never">Never the sound, nor your position, nor your name.</string>
+    <string name="diagnostics_ask_who">This log goes through public services (ntfy.sh and GitHub): other people could read it. It is only sent if you agree, and you can change your mind in Settings, Reciting aloud.</string>
+    <string name="diagnostics_yes">Yes, send it</string>
+    <string name="diagnostics_no">No, send nothing</string>
     <string name="settings_recordings">Send recordings</string>
-    <string name="settings_recordings_body">The first recitations of each start of the app go to the developer as sound, only to fix Recite.</string>
+    <string name="settings_recordings_body">The first recitations of each start of the app go to the developer as sound, only to fix Recite. They go through a public service (ntfy.sh).</string>
 
     <string name="update_test_build">test build #%1$d</string>
     <string name="update_unreachable">Couldn\'t reach GitHub</string>

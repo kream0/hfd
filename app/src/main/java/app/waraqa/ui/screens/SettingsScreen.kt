@@ -219,7 +219,7 @@ private fun RecitePage(settings: AppSettings) = Pages {
     }
     Group {
         SettingLine(stringResource(R.string.settings_diagnostics), stringResource(R.string.settings_diagnostics_body, Diag.session)) {
-            Toggle(settings.sendDiagnostics, { on -> Graph.settings.update { it.copy(sendDiagnostics = on) } })
+            Toggle(settings.sendDiagnostics, { on -> Graph.settings.update { it.copy(sendDiagnostics = on, diagnosticsAsked = true) } })
         }
         if (settings.sendDiagnostics) {
             SettingLine(stringResource(R.string.settings_recordings), stringResource(R.string.settings_recordings_body)) {
