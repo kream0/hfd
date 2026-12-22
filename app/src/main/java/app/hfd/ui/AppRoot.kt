@@ -137,7 +137,7 @@ fun AppRoot(app: AppViewModel) {
         else app.reciteAnywhere(near = Graph.reading.place.value)
     }
     // What the sheets are looked at through: everything under them, kept only while one is up.
-    val underSheet = rememberBackdrop()
+    val underSheet = rememberBackdrop(blur = 30.dp)
     val sheetUp = remember { MutableTransitionState(false) }
     // A practice or the settings, once they cover the tabs and the text.
     val flowUp = remember { MutableTransitionState(false) }

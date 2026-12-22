@@ -2,7 +2,7 @@ name: Glass
 
 # What the glass costs: the app's frame times where it scrolls, beside the published release's on
 # the same emulator (a software GPU, two cores: only the ratio between the two says something), for
-# the glass as it is, as it was drawn before (frosted at the screen's size) and only tinted. Read
+# the app as it is, its glass only tinted, without the window of stars and without its shadows. Read
 # the "SMOKE" lines of each job's log.
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        glass: [now, whole, tinted]
+        glass: [now, tinted, nowindow, noshadow]
     env:
       GLASS: ${{ matrix.glass }}
       HFD_VERSION_NAME: 0.smoke
@@ -64,8 +64,9 @@ jobs:
           set -o pipefail
           mkdir -p dist
           f=app/src/main/java/app/hfd/ui/components/Glass.kt
-          if [ $GLASS = whole ]; then sed -i 's/^private const val FROST = .*/private const val FROST = 1f/' $f; fi
           if [ $GLASS = tinted ]; then sed -i 's/^private val frosts = .*/private val frosts = false/' $f; fi
+          if [ $GLASS = noshadow ]; then sed -i 's/if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return/if (Build.VERSION.SDK_INT < 99) return/' $f; fi
+          if [ $GLASS = nowindow ]; then sed -i 's/^    val lit = remember(lights) {/    if (lights.size >= 0) return\n&/' app/src/main/java/app/hfd/ui/components/Vitrail.kt; fi
           git diff --stat
           ./gradlew --no-daemon :app:assembleRelease 2>&1 | tail -5
           cp app/build/outputs/apk/release/app-release.apk dist/this.apk

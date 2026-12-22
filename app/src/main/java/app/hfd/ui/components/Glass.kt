@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.RadialGradientShader
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -53,7 +55,6 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.hfd.ui.theme.P
@@ -75,18 +76,40 @@ private val frosts = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2
 /** How many times smaller than the screen what lies behind the glass is drawn to be frosted. */
 private const val FROST = 4f
 
-/** What some glass is looked through at: the content behind it, kept as it is drawn. */
-class Backdrop internal constructor(internal val layer: GraphicsLayer) {
+/**
+ * What some glass is looked through at: the content behind it, kept as it is drawn, and the same
+ * frosted, once for all the glass over it (a blur is several passes of the GPU: one for each pane
+ * took a third more time a frame than none, on the smoke test's emulator).
+ */
+class Backdrop internal constructor(internal val layer: GraphicsLayer, internal val frost: GraphicsLayer, private val blur: Dp) {
     internal var origin by mutableStateOf(Offset.Zero)
+    internal var ground by mutableStateOf(Color.Unspecified)
+    private var radius = 0f
+
+    /** Draws [content] into both. (The frosted one small, to be enlarged: no detail is left to lose.) */
+    internal fun keep(scope: ContentDrawScope) = with(scope) {
+        layer.record { this@with.drawContent() }
+        val px = blur.toPx() / FROST
+        if (px != radius) {
+            radius = px
+            frost.renderEffect = frosted(px)
+        }
+        frost.record(IntSize(ceil(size.width / FROST).toInt(), ceil(size.height / FROST).toInt())) {
+            drawRect(ground)
+            scale(1f / FROST, pivot = Offset.Zero) { drawLayer(layer) }
+        }
+    }
 }
 
 /** What lies behind the glass drawn here; null: nothing but the plain ground. */
 val LocalBackdrop = compositionLocalOf<Backdrop?> { null }
 
 @Composable
-fun rememberBackdrop(): Backdrop {
+fun rememberBackdrop(blur: Dp = 18.dp): Backdrop {
     val layer = rememberGraphicsLayer()
-    return remember(layer) { Backdrop(layer) }
+    val frost = rememberGraphicsLayer()
+    val ground = P.background
+    return remember(layer, frost) { Backdrop(layer, frost, blur) }.also { SideEffect { it.ground = ground } }
 }
 
 /** Keeps this content, as it is drawn, for the glass over it. Not kept (nor drawn twice) while [active] is false. */
@@ -96,7 +119,7 @@ fun Modifier.behindGlass(b: Backdrop, active: () -> Boolean = { true }): Modifie
             if (!frosts || !active()) {
                 drawContent()
             } else {
-                b.layer.record { this@drawWithContent.drawContent() }
+                b.keep(this)
                 drawLayer(b.layer)
             }
         }
@@ -120,9 +143,7 @@ fun UnderGlass(modifier: Modifier = Modifier, content: @Composable BoxScope.() -
 fun Modifier.glass(radius: Dp = 999.dp, sheet: Boolean = false, shadow: Boolean = true): Modifier {
     val p = P
     val behind = LocalBackdrop.current
-    val frost = if (frosts && behind != null) rememberGraphicsLayer() else null
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val blur = if (sheet) 30.dp else 18.dp
     return this
         .onGloballyPositioned { origin = it.positionInRoot() }
         .drawWithCache {
@@ -130,25 +151,14 @@ fun Modifier.glass(radius: Dp = 999.dp, sheet: Boolean = false, shadow: Boolean 
             val sheen = if (sheet) null else slanted(155f, size, 0f to p.glassTop, 0.62f to p.glassEnd)
             val rim = rim(p, size)
             val cast = Cast(shape, p.shadow, 14.dp.toPx(), 34.dp.toPx())
-            val reach = ceil(blur.toPx() / FROST).toInt()
-            val effect = if (frost != null) frosted(blur.toPx() / FROST) else null
             onDrawBehind {
                 if (shadow) cast.draw(this)
-                if (behind != null && frost != null) {
-                    // (Wider than the glass, so that its edges are frosted by what is beside it; and
-                    // drawn small, then enlarged: frosted, no detail is left to lose, and it is drawn
-                    // again at every frame of what scrolls behind.)
-                    frost.renderEffect = effect
-                    frost.topLeft = IntOffset(-reach, -reach)
-                    frost.record(IntSize(ceil(size.width / FROST).toInt() + 2 * reach, ceil(size.height / FROST).toInt() + 2 * reach)) {
-                        drawRect(p.background)
-                        translate(reach.toFloat(), reach.toFloat()) {
-                            scale(1f / FROST, pivot = Offset.Zero) {
-                                translate(behind.origin.x - origin.x, behind.origin.y - origin.y) { drawLayer(behind.layer) }
-                            }
+                if (behind != null && frosts) {
+                    clipPath(shape.path) {
+                        translate(behind.origin.x - origin.x, behind.origin.y - origin.y) {
+                            scale(FROST, pivot = Offset.Zero) { drawLayer(behind.frost) }
                         }
                     }
-                    clipPath(shape.path) { scale(FROST, pivot = Offset.Zero) { drawLayer(frost) } }
                 } else if (behind != null) {
                     drawPath(shape.path, p.background.copy(alpha = if (sheet) 0.6f else 0.86f))
                 }

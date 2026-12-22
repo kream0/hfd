@@ -313,10 +313,40 @@ if len(sys.argv) > 4 and sys.argv[4] == "frames":
             time.sleep(rest)
         frames(name)
 
+    def laid_out(name, what):
+        """Another way to lay the text out, chosen in its sheet (which stays open on a choice since 3.0.0)."""
+        if not step(name + "-sheet", starts("Affichage : "), is_(what)):
+            return False
+        tap(find(is_(what)))
+        if find(is_("Texte continu")) and find(is_("Verset par verset")):
+            sh("input keyevent 4")
+        if not wait(starts("Affichage : " + what[:5])):
+            failures.append(f"{name}: the text isn't laid out so")
+            shot(name + "-missing")
+            return False
+        return True
+
+    def longest(name, n=3):
+        """The start's longest frames: when each step of theirs began, in ms from when they were due."""
+        rows, head = [], None
+        for line in sh(f"dumpsys gfxinfo {PKG} framestats").splitlines():
+            cells = line.strip().rstrip(",").split(",")
+            if cells[0] == "Flags":
+                head = cells
+            elif head and len(cells) == len(head) and cells[0].isdigit():
+                rows.append({k: int(v) for k, v in zip(head, cells)})
+        steps = ("AnimationStart", "PerformTraversalsStart", "DrawStart", "SyncStart", "IssueDrawCommandsStart", "SwapBuffers", "FrameCompleted", "GpuCompleted")
+        zero = rows[0]["IntendedVsync"] if rows else 0
+        for f in sorted(rows, key=lambda f: f["IntendedVsync"] - f["FrameCompleted"])[:n]:
+            at = {k: (f[k] - f["IntendedVsync"]) // 1_000_000 for k in steps if 0 < f.get(k, 0) < 1 << 62}
+            print(f"SMOKE frame {name}: due at {(f['IntendedVsync'] - zero) // 1_000_000} {at}", flush=True)
+
     cold_start()
     time.sleep(8)
     compile_with_profile()
-    starts_report("compiled", n=5)
+    starts_report("compiled", n=7)
+    time.sleep(3)
+    longest("of the start")
     size = re.search(r"(\d+)x(\d+)", sh("wm size"))
     W, H = (int(size.group(1)), int(size.group(2))) if size else (1080, 2400)
     up = (W // 2, int(H * 0.72), W // 2, int(H * 0.28))
@@ -324,16 +354,10 @@ if len(sys.argv) > 4 and sys.argv[4] == "frames":
         scrolled("passages scrolled", 8, *up)
     if step("quran", is_("Coran"), starts("Al-Baqara")) and step("sura", starts("Al-Baqara"), is_(GO), seconds=40):
         scrolled("sura scrolled", 12, *up)
-        if step("layout", starts("Affichage : "), is_("Pages du muṣḥaf")) and step("pages", is_("Pages du muṣḥaf"), starts("Affichage : Pages")):
-            if find(is_("Texte continu")):  # (the sheet stays open on a choice since 3.0.0)
-                sh("input keyevent 4")
-                time.sleep(1.0)
+        if laid_out("pages", "Pages du muṣḥaf"):
             scrolled("pages turned", 12, int(W * 0.15), H // 2, int(W * 0.85), H // 2, 180, 0.9)
             shot("pages-turned")
-        if step("layout-2", starts("Affichage : "), is_("Texte continu")) and step("flow", is_("Texte continu"), starts("Affichage : Texte")):
-            if find(is_("Verset par verset")):
-                sh("input keyevent 4")
-                time.sleep(1.0)
+        if laid_out("flow", "Texte continu"):
             scrolled("running text scrolled", 10, *up)
             shot("flow-scrolled")
     if failures:
