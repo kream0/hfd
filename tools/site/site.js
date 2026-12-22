@@ -9,25 +9,43 @@
   const readTheme = () => {
     T = {
       bg: css("--bg"), surface: css("--surface"), fg: css("--fg"), dim: css("--dim"), faint: css("--faint"),
-      off: css("--track"), accent: css("--accent"), red: css("--s-red"), orange: css("--s-orange"), yellow: css("--s-yellow"),
-      green: css("--s-green"), qrFg: css("--qr-fg"), qrBg: css("--qr-bg"),
+      off: css("--track"), accent: css("--accent"), star: css("--star"), starOff: css("--star-off"), lamp: css("--lamp-flat"),
+      qrFg: css("--qr-fg"), qrBg: css("--qr-bg"),
     };
   };
   readTheme();
 
-  // ---------------------------------------------------------------- colour helpers
-  const hex = h => { h = h.replace("#", ""); if (h.length === 3) h = [...h].map(c => c + c).join(""); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-  const mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",")})`; };
-  // The app's scale, for downloads and for an āya's strength: red → orange → yellow → green.
-  const scaleColor = p => p < 1 / 3 ? mix(T.red, T.orange, p * 3) : p < 2 / 3 ? mix(T.orange, T.yellow, (p - 1 / 3) * 3) : mix(T.yellow, T.green, (p - 2 / 3) * 3);
+  // ---------------------------------------------------------------- the app's star: it fills with light from its foot
+  const starPath = (ctx, c, r) => {
+    const inner = r * Math.cos(Math.PI / 4) / Math.cos(Math.PI / 8);
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8, k = i % 2 ? inner : r;
+      ctx.lineTo(c + k * Math.cos(a), c + k * Math.sin(a));
+    }
+    ctx.closePath();
+  };
+  const drawStar = (canvas, p) => {
+    const ctx = canvas.getContext("2d"), W = canvas.width, r = W * 0.475;
+    ctx.clearRect(0, 0, W, W);
+    starPath(ctx, W / 2, r);
+    ctx.fillStyle = T.starOff; ctx.fill();
+    if (p <= 0) return;
+    if (p < 1) {
+      const level = W * 0.03 + W * 0.94 * (1 - p), soft = W * 0.09, g = ctx.createLinearGradient(0, level - soft, 0, level + soft);
+      g.addColorStop(0, T.star + "00"); g.addColorStop(1, T.star);
+      ctx.fillStyle = g;
+    } else ctx.fillStyle = T.star;
+    ctx.fill();
+  };
 
   // ---------------------------------------------------------------- the plan: each āya ×3, a pause after each
   // As the player builds it: āya, pause as long as the āya (to say it again), ×3, next āya. Each
-  // āya's strength ring moves a step towards green every time its three repetitions are done.
+  // āya's strength star fills a step more every time its three repetitions are done.
   const memo = (() => {
     const bar = document.getElementById("plan"), chip = document.getElementById("plan-chip");
     const rows = [...document.querySelectorAll("#ayat li")];
-    const rings = rows.map(li => li.querySelector("canvas"));
+    const stars = rows.map(li => li.querySelector("canvas"));
     const REPS = 3, CYCLE = 15000;
     const segs = [];
     AYAT.forEach((words, a) => {
@@ -41,16 +59,8 @@
     const START = [0.5, 0.25, 0, 0];
     let strength = START.slice(), pass = -1, lastSeg = null, start = null;
 
-    const ring = (canvas, s) => {
-      const ctx = canvas.getContext("2d"), W = canvas.width, c = W / 2, lw = W * 0.13, rad = c - lw;
-      ctx.clearRect(0, 0, W, W);
-      ctx.lineWidth = lw; ctx.lineCap = "round";
-      ctx.strokeStyle = T.off; ctx.beginPath(); ctx.arc(c, c, rad, 0, 7); ctx.stroke();
-      ctx.strokeStyle = scaleColor(s); ctx.beginPath(); ctx.arc(c, c, rad, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.max(s, 0.04)); ctx.stroke();
-    };
-
     const drawBar = f => {
-      // A stroke per step: thick for a recitation, thin for the pause after it; the head in gold.
+      // A stroke per step: thick for a recitation, thin for the pause after it; the head lit.
       const ctx = bar.getContext("2d"), W = bar.width, H = bar.height, pad = H * 0.3, span = W - 2 * pad, gap = 7;
       const pill = (x, w, h) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, (H - h) / 2, w, h, h / 2) : ctx.rect(x, (H - h) / 2, w, h); ctx.fill(); };
       ctx.clearRect(0, 0, W, H);
@@ -73,7 +83,7 @@
       lastSeg = s;
       drawBar(f);
       rows.forEach((li, i) => li.classList.toggle("on", i === s.a));
-      rings.forEach((c, i) => ring(c, strength[i]));
+      stars.forEach((c, i) => drawStar(c, strength[i]));
       const label = s.rec ? `Écoute ${s.r}/${REPS}` : `À vous ${s.r}/${REPS}`;
       if (chip.textContent !== label) chip.textContent = label;
       chip.style.color = s.rec ? T.fg : T.accent;
@@ -83,7 +93,7 @@
       if (start === null) start = now - 0.07 * CYCLE;
       const k = Math.floor((now - start) / CYCLE);
       if (k !== pass) {
-        // Each pass round the plan; once every āya is green, the next pass starts over.
+        // Each pass round the plan; once every star is full, the next pass starts over.
         if (pass >= 0 && strength[strength.length - 1] >= 1 && strength.every(v => v >= 1)) strength = START.slice();
         if (pass >= 0 && lastSeg) strength[lastSeg.a] = Math.min(1, strength[lastSeg.a] + 0.25);
         pass = k; lastSeg = null;
@@ -117,6 +127,7 @@
   // ---------------------------------------------------------------- paint + loop
   const paintStatic = () => {
     drawQR();
+    document.querySelectorAll(".scale canvas").forEach(c => drawStar(c, +c.dataset.p));
   };
   paintStatic();
   memo.still();
@@ -143,7 +154,7 @@
     const current = root.dataset.theme || (dark.matches ? "dark" : "light");
     modeButtons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === current)));
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = current === "dark" ? "#0D1614" : "#F4EEDF";
+    if (meta) meta.content = current === "dark" ? "#04151E" : "#EBF2F4";
   };
   try { const saved = localStorage.getItem("hfd-theme"); if (saved === "dark" || saved === "light") root.dataset.theme = saved; } catch (e) {}
   modeButtons.forEach(b => b.addEventListener("click", () => {

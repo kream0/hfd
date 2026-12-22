@@ -6,11 +6,12 @@ that the app already holds:
   - Qur'an text: app/src/main/assets/quran/quran-uthmani.txt (Tanzil, verbatim; a sūra's first
     āya without the basmala, which Tanzil's text file prefixes to it and its XML sets apart);
   - virtues: app/src/main/assets/fadail.json (the verified dataset), with their sources;
-  - the reciters' count: core/.../playback/Reciters.kt; the star: the launcher icon's;
+  - the reciters' count: core/.../playback/Reciters.kt; the logo: tools/logo (make.py draws it);
   - the screenshots: docs/screenshots (tools/screenshots/normalise.py).
-Needs Pillow and segno. Usage: python3 tools/site/build.py
+Needs Pillow, segno and resvg-py (the logo as an image). Usage: python3 tools/site/build.py
 """
 import html
+import io
 import json
 import math
 import os
@@ -18,6 +19,7 @@ import re
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
+import resvg_py
 import segno
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -67,19 +69,35 @@ def fr(text):
 
 
 # ------------------------------------------------------------------ pieces
-STAR = (54, 54, 25)  # the launcher icon's star (res/drawable/ic_launcher_foreground.xml): centre, radius
+def star_path(cx, cy, r):
+    """The app's eight-pointed star (tools/logo/make.py's)."""
+    inner = r * math.cos(math.pi / 4) / math.cos(math.pi / 8)
+    pts = [(cx + (inner if i % 2 else r) * math.cos(i * math.pi / 8), cy + (inner if i % 2 else r) * math.sin(i * math.pi / 8)) for i in range(16)]
+    return "M" + "L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + "z"
 
 
-def star_points(cx, cy, r):
-    """The eight-pointed star's two squares, one turned an eighth: their corners."""
-    h = r * math.cos(math.pi / 4)
-    return [(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)], [(cx - h, cy - h), (cx + h, cy - h), (cx + h, cy + h), (cx - h, cy + h)]
+def mark(cls):
+    """The logo without its tile, its star in the page's own light."""
+    svg = read("tools", "logo", "mark.svg").strip()
+    svg = re.sub(r'width="72" height="72" viewBox="0 0 72 72"', f'class="{cls}" viewBox="4 6 64 54" aria-hidden="true"', svg)
+    assert svg.count('fill="#138a84"/></svg>') == 1
+    return svg.replace('fill="#138a84"/></svg>', 'style="fill:var(--mark-star)"/></svg>')
 
 
-def draw_star(d, cx, cy, r, width, colour, dot):
-    for square in star_points(cx, cy, r):
-        d.line(square + [square[0], square[1]], fill=colour, width=width, joint="curve")
-    d.ellipse((cx - dot, cy - dot, cx + dot, cy + dot), fill=colour)
+# The window behind the page: stars whose points touch, in the five glazes, as the app tiles them.
+PANES = "1 3 2 4 1 5 3 1 2 1 5 3 1 4 2 3 1 2 1 5".split()
+
+
+def window():
+    c, cols, rows = 96, 5, 4
+    stars = "".join(
+        f'<path d="{star_path((i % cols + .5) * c, (i // cols + .5) * c, c * .485)}" style="fill:var(--pane-{p})"/>'
+        for i, p in enumerate(PANES)
+    )
+    return (
+        f'<svg><defs><pattern id="stars" width="{cols * c}" height="{rows * c}" patternUnits="userSpaceOnUse">{stars}</pattern></defs>'
+        f'<rect width="100%" height="100%" fill="url(#stars)"/></svg>'
+    )
 
 
 def qr_rows():
@@ -95,38 +113,35 @@ def reciter_count():
 # The screens shown, in order: (file, label, caption, alt). Captions say what the feature does.
 SHOTS = [
     ("home", "Accueil",
-     "L'objectif du jour, les āyāt à réviser, puis la suite de ce que vous apprenez.",
-     "Accueil de HFD : la carte du jour (objectif de 15 minutes, la semaine, 4 āyāt à réviser), puis Al-Ikhlāṣ et Āyat al-Kursī à continuer, Al-Kawthar et Al-ʿAṣr à apprendre ensuite."),
+     "Les āyāt à réviser aujourd'hui, la semaine, puis la suite de ce que vous apprenez. La fenêtre s'allume passage après passage.",
+     "Accueil de Waraqa : 4 āyāt à réviser avec le bouton Réviser, la semaine en étoiles, Al-Ikhlāṣ et Āyat al-Kursī à continuer, puis les passages à apprendre ensuite ; en bas, la barre d'onglets et le bouton du micro."),
     ("fadail", "Les 40 passages",
-     "Ceux de l'app de référence, dans son ordre, chacun avec son anneau de progression. «&nbsp;Tout écouter&nbsp;» les enchaîne.",
-     "Onglet Faḍāʾil : 40 passages, d'al-Fātiḥa à la fin d'at-Tawba, avec leur titre arabe et le bouton Tout écouter."),
-    ("kursi-text", "Lecture",
-     "Le texte de Tanzil en grand, la traduction dessous, l'āya jouée mise en avant. En bas, un seul bouton&nbsp;: réciter ou écouter, au choix d'un appui long.",
-     "Āyat al-Kursī en lecture : sourate al-Baqara, 2:255 en texte uthmani ; en bas, la barre avec son bouton rond."),
+     "Ceux de l'app de référence, dans son ordre, chacun avec son étoile qui s'emplit. Un bouton les enchaîne tous.",
+     "Onglet Faḍāʾil : 40 passages, d'al-Fātiḥa à la fin d'at-Tawba, chacun avec une étoile et son titre arabe."),
+    ("sura-pages", "Pages du muṣḥaf",
+     "Les 604 pages du muṣḥaf de Médine, ligne pour ligne. On peut aussi lire verset par verset avec la traduction, ou en texte continu.",
+     "Page 42 du muṣḥaf : quinze lignes pleines d'al-Baqara, l'āya 255 mise en avant."),
     ("quran", "Tout le Coran",
-     "Les 114 sourates à lire et à écouter, par sourate, juzʾ ou ḥizb. La recherche trouve un verset par sa référence, un mot, ou quelques mots récités.",
-     "Onglet Coran : champ de recherche, choix Sourates, Juzʾ, Ḥizb ou Favoris, puis les sourates d'al-Fātiḥa à al-Anfāl avec leur nom arabe."),
-    ("sura", "Une sourate",
-     "En haut, toujours là&nbsp;: où vous êtes (sourate, āya, juzʾ, ḥizb). Un appui ouvre la recherche pour aller ailleurs. La sourate se rouvre où vous l'avez laissée.",
-     "Sourate al-Kahf : en haut, la barre «&nbsp;Al-Kahf · 1, Juzʾ 15 · Ḥizb 30&nbsp;» avec une loupe ; le titre encadré, la basmala, les āyāt 18:1 et 18:2 avec leur traduction ; en bas, la barre avec son bouton rond."),
+     "Les 114 sourates, les juzʾ, les ḥizb et vos favoris. La recherche trouve un verset par sa référence ou par un mot.",
+     "Onglet Coran : champ de recherche, choix Sourates, Juzʾ, Ḥizb ou Favoris, puis les sourates d'al-Fātiḥa à at-Tawba avec leur nom arabe."),
     ("tajweed", "Tajwīd",
      "Les lettres prennent la couleur de leur règle, comme dans les muṣḥafs de tajwīd&nbsp;; chaque couleur se choisit.",
      "Légende du tajwīd : un verset d'al-Baqara aux lettres colorées, puis les couleurs des madd de 6, de 4 ou 5, de 2-4-6 et de 2 temps, de la ghunna et de la qalqala, chacune avec son interrupteur."),
     ("learn", "Apprendre",
      "Écouter avec le texte, répéter dans les pauses, le premier mot seul, puis de mémoire.",
      "Apprendre Al-Ikhlāṣ, āya 4 sur 4 : étape Écouter, le texte de 112:4 et sa traduction, boutons Réécouter, Passer et Suivant."),
-    ("recite", "Réciter",
-     "Touchez le micro et récitez n'importe quel passage&nbsp;: l'app le retrouve et vous suit. Les mots s'allument un à un, le mot sauté est barré en rouge.",
-     "Réciter Al-Ikhlāṣ : les trois premières āyāt reconnues, « wa-lam » barré en rouge, la quatrième encore en attente, bouton micro."),
+    ("recite-listening", "Réciter",
+     "Touchez le micro et récitez&nbsp;: les mots s'allument un à un. Si vous en sautez un, l'app vous attend là.",
+     "Réciter Al-Ikhlāṣ : 8 mots sur 15 allumés, le repère sur « wa-lam », « Reprenez au mot marqué » et le bouton du micro qui réagit à la voix."),
+    ("recite-done", "Le bilan",
+     "Les mots justes, et ce qui reste à travailler&nbsp;: une lettre mal entendue, un madd trop court (mode Tajwīd).",
+     "Bilan d'une récitation d'al-Fātiḥa : 19 mots justes sur 19, avec deux points à travailler, une prononciation et un madd obligatoire tenu trop court."),
     ("review", "Réviser",
-     "Ce qui est dû aujourd'hui, texte caché&nbsp;: réciter de mémoire, dévoiler, noter.",
-     "Révision : Al-Baqara 2:255, texte caché, boutons Indice et Dévoiler."),
+     "Ce qui est dû aujourd'hui, derrière un verre dépoli&nbsp;: réciter de mémoire, dévoiler, noter.",
+     "Révision : Al-Baqara 255, texte flouté derrière le verre, boutons Indice et Dévoiler."),
     ("stats", "Progrès",
-     "Série, āyāt mémorisées, récitations, temps d'écoute, et vingt semaines de pratique.",
-     "Stats : série, record, āyāt mémorisées, temps d'écoute, calendrier de vingt semaines, progrès par faḍīla."),
-    ("reminders", "Réglages",
-     "Le rappel de révision, la langue, le thème nuit ou papier, la taille du texte.",
-     "Réglages : rappel Āyāt à réviser à 19 h, langue Français, English ou Système, thème Système, Nuit ou Papier, taille du texte coranique."),
+     "La série, vingt semaines de pratique, les āyāt mémorisées et le temps d'écoute.",
+     "Progrès : calendrier de vingt semaines en étoiles, āyāt mémorisées, temps d'écoute, récitations de mémoire, puis le progrès par passage."),
 ]
 
 
@@ -178,7 +193,7 @@ def virtues():
             for s in v["sources"]
         )
         cards.append(
-            f'        <article class="virtue">\n'
+            f'        <article class="virtue glass">\n'
             f'          <p class="ar" lang="ar">{html.escape(f["title"]["ar"])}</p>\n'
             f'          <h3>{html.escape(f["title"]["fr"])}<small>{ranges}</small></h3>\n'
             f'          <blockquote>{fr(v["text"]["fr"])}</blockquote>\n'
@@ -188,51 +203,52 @@ def virtues():
     return "\n".join(cards)
 
 
-def brand_svg():
-    cx, cy, r = STAR
-    squares = "".join(
-        '        <path d="M' + "L".join(f"{x:.2f},{y:.2f}" for x, y in square) + 'z" fill="none" stroke="#DDB869" stroke-width="3.2" stroke-linejoin="round"/>\n'
-        for square in star_points(cx, cy, r)
-    )
-    return squares + f'        <circle cx="{cx}" cy="{cy}" r="5.2" fill="#DDB869"/>'
-
-
 # ------------------------------------------------------------------ images
+def rendered(svg, width):
+    """An SVG of ours as an image [width] px wide."""
+    return Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg, width=width)))).convert("RGBA")
+
+
 def icon_png(size=432):
-    k = 4  # drawn larger, then reduced: smooth edges
-    s = size * k / 72  # viewBox 18 18 72 72
-    im = Image.new("RGBA", (size * k, size * k), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.ellipse((0, 0, size * k - 1, size * k - 1), fill="#10201B", outline="#2B3E37", width=k)
-    cx, cy, r = STAR
-    draw_star(d, (cx - 18) * s, (cy - 18) * s, r * s, round(3.2 * s), "#DDB869", 5.2 * s)
-    im.resize((size, size), Image.LANCZOS).save(os.path.join(DOCS, "icon.png"))
+    rendered(read("tools", "logo", "logo.svg"), size).save(os.path.join(DOCS, "icon.png"), optimize=True)
+
+
+GLAZES = {"1": "#1EA79F", "2": "#3AD3CF", "3": "#3271E6", "4": "#EA6146", "5": "#DFE9EA"}
 
 
 def og_png():
-    W, H = 1200, 630
-    im = Image.new("RGB", (W, H), "#0D1614")
+    W, H, c = 1200, 630, 90
+    stars = "".join(
+        f'<path d="{star_path((x + .5) * c, (y + .5) * c, c * .485)}" fill="{GLAZES[PANES[(x % 5) + 5 * (y % 4)]]}"/>'
+        for y in range(7) for x in range(14)
+    )
+    ground = rendered(
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}"><defs>'
+        '<radialGradient id="l" cx=".8" cy="0" r=".9"><stop offset="0" stop-color="#0E4A64"/><stop offset="1" stop-color="#04151E" stop-opacity="0"/></radialGradient>'
+        '<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".85" stop-color="#000"/></linearGradient>'
+        f'<mask id="m"><rect width="{W}" height="{H}" fill="url(#f)"/></mask></defs>'
+        f'<rect width="{W}" height="{H}" fill="#04151E"/><rect width="{W}" height="{H}" fill="url(#l)"/><g opacity=".26" mask="url(#m)">{stars}</g></svg>', W)
+    im = ground.convert("RGB")
     d = ImageDraw.Draw(im)
-    serif = ImageFont.truetype(os.path.join(FONTS, "serif_semibold.ttf"), 170)
+    serif = ImageFont.truetype(os.path.join(FONTS, "serif_semibold.ttf"), 128)
     text = ImageFont.truetype(os.path.join(FONTS, "serif_regular.ttf"), 40)
-    small = ImageFont.truetype(os.path.join(FONTS, "sans_semibold.ttf"), 22)
-    draw_star(d, 104, 96, 44, 6, "#DDB869", 9)
-    d.text((58, 150), "HFD", font=serif, fill="#F2ECDD")
-    d.multiline_text((62, 368), "Apprendre par cœur les passages\ndu Coran aux vertus établies,\nà l'oreille, āya par āya.", font=text, fill="#F2ECDD", spacing=10)
-    d.text((64, 548), "ANDROID 8+  ·  SANS COMPTE  ·  HORS LIGNE", font=small, fill="#A5B4AB")
-    # the home screen in a phone frame
-    shot = Image.open(os.path.join(DOCS, "screenshots", "home.webp")).convert("RGB")
-    pw = 300
-    ph = round(pw * shot.height / shot.width)
-    shot = shot.resize((pw, ph), Image.LANCZOS)
-    x0, y0 = 820, 60
-    frame = Image.new("RGBA", (pw + 24, ph + 24), (0, 0, 0, 0))
-    fd = ImageDraw.Draw(frame)
-    fd.rounded_rectangle((0, 0, pw + 23, ph + 23), radius=46, fill="#1C2D27", outline="#2B3E37", width=2)
-    mask = Image.new("L", (pw, ph), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, pw - 1, ph - 1), radius=36, fill=255)
-    frame.paste(shot, (12, 12), mask)
-    im.paste(frame, (x0, y0), frame)
+    small = ImageFont.truetype(os.path.join(FONTS, "sans_semibold.ttf"), 26)
+    logo = rendered(read("tools", "logo", "mark.svg").replace('fill="#138a84"/></svg>', 'fill="#fff"/></svg>'), 190)
+    im.paste(logo, (40, 22), logo)
+    d.text((62, 176), "Waraqa", font=serif, fill="#F1F6F4")
+    d.multiline_text((64, 356), "Le Coran par cœur,\npage après page.", font=text, fill="#F1F6F4", spacing=12)
+    d.text((64, 520), "Android 8+, sans compte, hors ligne", font=small, fill="#ADC4CA")
+    # two of its screens, one in front of the other
+    for name, pw, x0, y0 in (("sura-pages", 270, 610, 96), ("home", 300, 830, 40)):
+        shot = Image.open(os.path.join(DOCS, "screenshots", name + ".webp")).convert("RGB")
+        ph = round(pw * shot.height / shot.width)
+        shot = shot.resize((pw, ph), Image.LANCZOS)
+        frame = Image.new("RGBA", (pw + 16, ph + 16), (0, 0, 0, 0))
+        ImageDraw.Draw(frame).rounded_rectangle((0, 0, pw + 15, ph + 15), radius=44, fill="#05080A", outline="#363B3F", width=2)
+        mask = Image.new("L", (pw, ph), 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, pw - 1, ph - 1), radius=36, fill=255)
+        frame.paste(shot, (8, 8), mask)
+        im.paste(frame, (x0, y0), frame)
     im.save(os.path.join(DOCS, "og.png"), optimize=True)
 
 
@@ -244,11 +260,11 @@ def main():
     script = script.replace("{{QR_JSON}}", json.dumps(qr_rows())).replace("{{AYAT_JSON}}", json.dumps(counts))
     page = open(os.path.join(SITE, "template.html"), encoding="utf-8").read()
     fills = {
-        "BRAND_STAR": brand_svg(),
+        "MARK": mark("mark"), "MARK_BIG": mark("mark big"), "WINDOW": window(),
         "SHOT_W": str(w), "SHOT_H": str(h),
         "SHOTS": shot_html(w, h),
         "ALT_HOME": html.escape(alt["home"]),
-        "ALT_KURSI_TEXT": html.escape(alt["kursi-text"]),
+        "ALT_PAGES": html.escape(alt["sura-pages"]),
         "IKHLAS": rows,
         "VIRTUES": virtues(),
         "RECITER_COUNT": str(reciter_count()),

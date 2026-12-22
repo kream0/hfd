@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>HFD</title>
-<meta name="theme-color" content="#0D1614">
+<title>Waraqa</title>
+<meta name="theme-color" content="#04151E">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="HFD">
+<meta property="og:title" content="Waraqa">
 <meta property="og:description" content="Apprendre par cœur les sourates et versets aux vertus établies, à l'oreille et āya par āya. Pour Android, hors ligne et sans compte.">
 <meta property="og:url" content="https://kream0.github.io/hfd/">
 <meta property="og:image" content="https://kream0.github.io/hfd/og.png">
@@ -16,41 +16,47 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var t=localStorage.getItem("hfd-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
-<meta name="description" content="HFD, l'app Android pour apprendre par cœur les passages du Coran aux vertus établies : écouter, répéter, réciter de mémoire, suivre chaque āya. Hors ligne, sans compte.">
+<meta name="description" content="Waraqa, l'app Android pour apprendre par cœur les passages du Coran aux vertus établies : écouter, répéter, réciter de mémoire, suivre chaque āya. Hors ligne, sans compte.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Source+Sans+3:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <style>
-/* The app's own look (ui/theme/Theme.kt): a deep green night or warm paper, cream or ink, gold
-   for what is lit, red for mistakes alone. The app's screens anchor the hero, and follow. */
+/* The app's own look (ui/theme/Theme.kt), in Iznik's colours: a lamp behind glass. By night a deep
+   blue lit with turquoise, by day white glaze and cobalt; red for mistakes alone. Panels are glass
+   over the window's stars (no outlines: a rim of light); the app's screens anchor the hero. */
 :root {
-  --bg: #0D1614;
-  --surface: #14211D;
-  --surface-2: #1C2D27;
-  --line: #2B3E37;
-  --fg: #F2ECDD;
-  --dim: #A5B4AB;
-  --faint: #66776E;
-  --track: #24352F;
-  --accent: #DDB869;
-  --on-accent: #1B1608;
-  --primary: #DDB869;
-  --on-primary: #1B1608;
-  --glow: rgba(221, 184, 105, 0.2);
-  --s-red: #EF6B57;
-  --s-orange: #EE9A4D;
-  --s-yellow: #E3C15A;
-  --s-green: #55C993;
-  --shadow: rgba(0, 0, 0, 0.5);
+  --bg: #04151E;
+  --ground: radial-gradient(90% 60% at 78% -8%, #0B3A50 0%, rgba(11, 58, 80, 0) 70%), radial-gradient(70% 50% at 0% 40%, #072A3B 0%, rgba(7, 42, 59, 0) 75%);
+  --glass: linear-gradient(165deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .045));
+  --glass-2: rgba(208, 244, 255, .10);
+  --rim: inset 0 1px 0 rgba(255, 255, 255, .34), inset 0 0 0 1px rgba(255, 255, 255, .055);
+  --pool: radial-gradient(70% 60% at 50% 115%, rgba(102, 226, 216, .16), rgba(102, 226, 216, 0) 70%);
+  --hair: rgba(208, 244, 255, .10);
+  --fg: #F1F6F4;
+  --dim: #ADC4CA;
+  --faint: #7F9AA2;
+  --track: #143240;
+  --accent: #66E2D8;
+  --selected: rgba(102, 226, 216, .26);
+  --on-selected: #BDFBF3;
+  --lamp: radial-gradient(120% 140% at 32% 8%, #DBFFF9 0%, #57D6CB 46%, #1C938B 100%);
+  --lamp-flat: #57D6CB;
+  --on-primary: #03231F;
+  --glow: rgba(87, 214, 203, .30);
+  --star: #66E2D8; --mark-star: #FFFFFF;
+  --star-off: #123F49;
+  --word: #FFD573;
+  --shadow: rgba(0, 0, 0, .45);
+  --pane-1: #1EA79F; --pane-2: #3AD3CF; --pane-3: #3271E6; --pane-4: #EA6146; --pane-5: #DFE9EA;
+  --pane-op: .30; --lead: #04151E;
   /* The phone frames: defined once, the same in both themes, like a real phone. */
-  --device: #0A0A0A;
-  --frame: #1B1B1C;
-  --frame-edge: #3A3A3C;
-  --grain: none;
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .12 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --qr-bg: #FBF7EC;
-  --qr-fg: #0D1614;
+  --device: #05080A;
+  --frame: #16191B;
+  --frame-edge: #363B3F;
+  --qr-bg: #F4FDFF;
+  --qr-fg: #06202C;
 
+  --octo: polygon(50% 0, 64.6% 14.6%, 85.4% 14.6%, 85.4% 35.4%, 100% 50%, 85.4% 64.6%, 85.4% 85.4%, 64.6% 85.4%, 50% 100%, 35.4% 85.4%, 14.6% 85.4%, 14.6% 64.6%, 0 50%, 14.6% 35.4%, 14.6% 14.6%, 35.4% 14.6%);
   --gutter: clamp(16px, 4vw, 44px);
   --f-serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
   --f-sans: "Source Sans 3", "Source Sans Pro", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -60,25 +66,41 @@
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #F4EEDF; --surface: #FBF7EC; --surface-2: #E9E1CD; --line: #D5CBB3;
-    --fg: #1D2924; --dim: #5E6A61; --faint: #9AA091; --track: #DDD4BE;
-    --accent: #A6771F; --on-accent: #FBF7EC; --primary: #1F5B4A; --on-primary: #FBF7EC;
-    --glow: rgba(31, 91, 74, 0.22);
-    --s-red: #B93A2B; --s-orange: #C2651A; --s-yellow: #A6771F; --s-green: #237F5A;
-    --shadow: rgba(70, 52, 20, 0.16);
-    --grain: var(--paper-grain);
+    --bg: #EBF2F4;
+    --ground: radial-gradient(90% 60% at 78% -8%, #FFFFFF 0%, rgba(255, 255, 255, 0) 70%), radial-gradient(70% 50% at 0% 40%, #DCEBF0 0%, rgba(220, 235, 240, 0) 75%);
+    --glass: linear-gradient(165deg, rgba(255, 255, 255, .86), rgba(255, 255, 255, .52));
+    --glass-2: rgba(20, 98, 143, .09);
+    --rim: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(255, 255, 255, .55), 0 14px 34px rgba(14, 50, 70, .09);
+    --pool: radial-gradient(70% 60% at 50% 115%, rgba(20, 98, 143, .10), rgba(20, 98, 143, 0) 70%);
+    --hair: rgba(12, 37, 51, .10);
+    --fg: #0C2533; --dim: #3F5966; --faint: #577079; --track: #CFDDE2;
+    --accent: #0A6A70; --selected: rgba(20, 98, 143, .19); --on-selected: #0B4A72;
+    --lamp: radial-gradient(120% 140% at 32% 8%, #2F8FC0 0%, #125A86 50%, #093C5C 100%);
+    --lamp-flat: #125A86; --on-primary: #F4FDFF; --glow: rgba(18, 90, 134, .24);
+    --star: #17989A; --mark-star: #138A84; --star-off: #C3DEE1; --word: #8A5400;
+    --shadow: rgba(14, 50, 70, .20);
+    --pane-1: #159A94; --pane-2: #2BB9B6; --pane-3: #2766D4; --pane-4: #DF5A40; --pane-5: #7FA9C4;
+    --pane-op: .24; --lead: #EBF2F4;
     color-scheme: light;
   }
 }
 :root[data-theme="light"] {
-  --bg: #F4EEDF; --surface: #FBF7EC; --surface-2: #E9E1CD; --line: #D5CBB3;
-  --fg: #1D2924; --dim: #5E6A61; --faint: #9AA091; --track: #DDD4BE;
-  --accent: #A6771F; --on-accent: #FBF7EC; --primary: #1F5B4A; --on-primary: #FBF7EC;
-  --glow: rgba(31, 91, 74, 0.22);
-  --s-red: #B93A2B; --s-orange: #C2651A; --s-yellow: #A6771F; --s-green: #237F5A;
-  --shadow: rgba(70, 52, 20, 0.16);
-  --grain: var(--paper-grain);
-  color-scheme: light;
+    --bg: #EBF2F4;
+    --ground: radial-gradient(90% 60% at 78% -8%, #FFFFFF 0%, rgba(255, 255, 255, 0) 70%), radial-gradient(70% 50% at 0% 40%, #DCEBF0 0%, rgba(220, 235, 240, 0) 75%);
+    --glass: linear-gradient(165deg, rgba(255, 255, 255, .86), rgba(255, 255, 255, .52));
+    --glass-2: rgba(20, 98, 143, .09);
+    --rim: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(255, 255, 255, .55), 0 14px 34px rgba(14, 50, 70, .09);
+    --pool: radial-gradient(70% 60% at 50% 115%, rgba(20, 98, 143, .10), rgba(20, 98, 143, 0) 70%);
+    --hair: rgba(12, 37, 51, .10);
+    --fg: #0C2533; --dim: #3F5966; --faint: #577079; --track: #CFDDE2;
+    --accent: #0A6A70; --selected: rgba(20, 98, 143, .19); --on-selected: #0B4A72;
+    --lamp: radial-gradient(120% 140% at 32% 8%, #2F8FC0 0%, #125A86 50%, #093C5C 100%);
+    --lamp-flat: #125A86; --on-primary: #F4FDFF; --glow: rgba(18, 90, 134, .24);
+    --star: #17989A; --mark-star: #138A84; --star-off: #C3DEE1; --word: #8A5400;
+    --shadow: rgba(14, 50, 70, .20);
+    --pane-1: #159A94; --pane-2: #2BB9B6; --pane-3: #2766D4; --pane-4: #DF5A40; --pane-5: #7FA9C4;
+    --pane-op: .24; --lead: #EBF2F4;
+    color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -87,7 +109,8 @@ html, body { margin: 0; }
 img { max-width: 100%; }
 [hidden] { display: none !important; }
 body {
-  background: var(--grain), var(--bg);
+  position: relative;
+  background: var(--ground), var(--bg); background-attachment: fixed;
   color: var(--fg);
   font-family: var(--f-sans);
   font-size: 17px;
@@ -101,13 +124,23 @@ a { color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 .wrap { max-width: 1180px; margin-inline: auto; }
 
+/* ---------- the window: the app's tiling of eight-pointed stars, some lit ---------- */
+.window {
+  position: absolute; inset: 0 0 auto 0; height: 760px; z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 0%, rgba(0, 0, 0, .4) 42%, transparent 92%);
+  mask-image: linear-gradient(#000 0%, rgba(0, 0, 0, .4) 42%, transparent 92%);
+}
+.window svg { width: 100%; height: 100%; display: block; opacity: var(--pane-op); }
+.glass {
+  background: var(--pool), var(--glass); box-shadow: var(--rim);
+  -webkit-backdrop-filter: blur(22px) saturate(1.25); backdrop-filter: blur(22px) saturate(1.25);
+}
+
 /* ---------- type ---------- */
 .label {
   font-family: var(--f-sans);
   font-weight: 600;
-  font-size: 12.5px;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: 15px;
   color: var(--dim);
 }
 .label.lit { color: var(--accent); }
@@ -115,7 +148,7 @@ a { color: inherit; }
 .label.lit::before {
   content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 10px; vertical-align: -0.08em;
   background: var(--accent);
-  clip-path: polygon(50% 0, 64.6% 14.6%, 85.4% 14.6%, 85.4% 35.4%, 100% 50%, 85.4% 64.6%, 85.4% 85.4%, 64.6% 85.4%, 50% 100%, 35.4% 85.4%, 14.6% 85.4%, 14.6% 64.6%, 0 50%, 14.6% 35.4%, 14.6% 14.6%, 35.4% 14.6%);
+  clip-path: var(--octo);
 }
 h1, h2, h3 { margin: 0; text-wrap: balance; }
 h2 {
@@ -136,21 +169,21 @@ p { margin: 0; }
   padding-block: 22px;
 }
 .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-.brand svg { width: 34px; height: 34px; }
-.brand b { font-family: var(--f-serif); font-weight: 600; font-size: 25px; letter-spacing: 0.04em; }
+.brand svg { width: 46px; height: auto; margin: -8px 0; }
+.brand b { font-family: var(--f-serif); font-weight: 600; font-size: 25px; }
 .top nav { display: flex; align-items: center; gap: 22px; }
 .top nav a { text-decoration: none; }
 .top nav a:hover { color: var(--fg); }
 .top nav .label { transition: color .2s; }
 .mode {
-  display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 99px;
+  display: inline-flex; padding: 4px; gap: 2px; border-radius: 99px;
 }
 .mode button {
-  font-family: var(--f-sans); font-size: 12px; letter-spacing: .08em; font-weight: 600;
-  border: 0; border-radius: 99px; padding: 7px 13px; cursor: pointer;
+  font-family: var(--f-sans); font-size: 14px; font-weight: 600;
+  border: 0; border-radius: 99px; padding: 8px 16px; cursor: pointer;
   background: transparent; color: var(--dim);
 }
-.mode button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.mode button[aria-pressed="true"] { background: var(--selected); color: var(--on-selected); }
 
 /* ---------- hero ---------- */
 .hero {
@@ -165,19 +198,16 @@ p { margin: 0; }
 .hero h1 {
   font-family: var(--f-serif);
   font-weight: 600;
-  font-size: clamp(88px, 14vw, 176px);
-  line-height: 0.9;
-  letter-spacing: 0.01em;
+  font-size: clamp(68px, 10.4vw, 134px);
+  line-height: 0.95;
+  letter-spacing: -0.025em;
   margin-left: -0.03em;
   position: relative;
   width: fit-content;
 }
-.hero h1 .star {
-  position: absolute; left: calc(100% + 0.1em); top: 0.06em;
-  width: 0.24em; height: 0.24em; color: var(--accent);
-  animation: star 5s ease-in-out infinite;
-}
-@keyframes star { 50% { opacity: .45; } }
+.hero .mark.big { width: clamp(96px, 11vw, 136px); height: auto; margin: 0 0 -22px -14px; filter: drop-shadow(0 18px 34px var(--shadow)); }
+.hero .means { color: var(--dim); font-size: 17px; }
+.hero .means .ar { color: var(--fg); font-size: 1.5em; line-height: 1; margin-right: .3em; vertical-align: -.06em; }
 .hero .claim {
   font-family: var(--f-serif);
   font-size: clamp(22px, 2.4vw, 29px);
@@ -196,22 +226,21 @@ p { margin: 0; }
   transition: transform .15s ease, background .2s, box-shadow .2s;
 }
 .btn:active { transform: scale(0.97); }
-.btn-dl { background: var(--primary); color: var(--on-primary); box-shadow: 0 10px 34px var(--glow); }
+.btn-dl { background: var(--lamp); color: var(--on-primary); box-shadow: 0 10px 34px var(--glow), inset 0 1px 0 rgba(255, 255, 255, .45); }
 .btn-dl:hover { box-shadow: 0 12px 44px var(--glow), 0 0 0 4px var(--glow); }
-.btn-dl .play { width: 30px; height: 30px; border-radius: 50%; background: var(--on-primary); display: grid; place-items: center; }
-.btn-dl .play svg { width: 13px; height: 13px; margin-left: 2px; }
-.btn-dl small { font-family: var(--f-sans); font-weight: 600; font-size: 11.5px; letter-spacing: .09em; opacity: .75; }
-.btn-ghost { border: 1px solid var(--line); color: var(--fg); padding: 0 22px; font-size: 15.5px; }
-.btn-ghost:hover { border-color: var(--dim); }
+.btn-dl svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn-dl small { font-family: var(--f-sans); font-weight: 600; font-size: 14px; opacity: .72; }
+.btn-ghost { color: var(--fg); padding: 0 24px; font-size: 16px; }
+.btn-ghost:hover { color: var(--accent); }
 .specs { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 0; margin: 0; list-style: none; }
 .specs li { display: flex; align-items: center; gap: 8px; }
-.specs li::before { content: ""; width: 5px; height: 5px; transform: rotate(45deg); background: var(--accent); }
+.specs li::before { content: ""; width: 10px; height: 10px; background: var(--accent); clip-path: var(--octo); }
 
 .stage { display: grid; justify-items: center; gap: 18px; min-width: 0; }
 .stage .label { text-align: center; max-width: 56ch; line-height: 1.7; text-wrap: balance; }
 
 /* ---------- sections ---------- */
-section { padding-block: clamp(56px, 9vw, 120px); border-top: 1px solid var(--line); }
+section { padding-block: clamp(48px, 7.5vw, 104px); }
 .head { display: grid; gap: 16px; margin-bottom: clamp(32px, 5vw, 56px); }
 .head.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 24px 48px; }
 .swipe { display: none; align-items: center; gap: 10px; margin-top: -8px; }
@@ -235,15 +264,14 @@ figure { margin: 0; }
   aspect-ratio: {{SHOT_W}} / {{SHOT_H}};
   border-radius: 26px;
   background: var(--device);
-  border: 1px solid var(--line);
-  box-shadow: 0 0 0 5px var(--surface), 0 0 0 6px var(--line), 0 28px 60px var(--shadow);
+  box-shadow: 0 0 0 5px var(--device), 0 0 0 6px var(--frame-edge), 0 28px 60px var(--shadow);
   overflow: hidden;
   transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s;
 }
 .phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .6s ease; }
-/* the same screen in the paper theme, lined up pixel for pixel: it fades in over the dark one */
+/* the same screen in the day theme, lined up pixel for pixel: it fades in over the dark one */
 .phone img.paper { opacity: 0; }
-.shot:hover .phone { transform: translateY(-6px); box-shadow: 0 0 0 5px var(--surface), 0 0 0 6px var(--dim), 0 38px 70px var(--shadow); }
+.shot:hover .phone { transform: translateY(-6px); box-shadow: 0 0 0 5px var(--device), 0 0 0 6px var(--frame-edge), 0 38px 70px var(--shadow), 0 0 60px var(--glow); }
 /* ---------- hero pair: two of the app's screens, one in front of the other ---------- */
 .duo { position: relative; width: min(540px, 100%); aspect-ratio: 1 / 1.48; }
 .duo .phone { position: absolute; width: 54%; border-radius: 34px; }
@@ -254,7 +282,7 @@ figure { margin: 0; }
 .memo { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
 .memo .copy { display: grid; gap: 20px; }
 .panel {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 28px;
+  border-radius: 34px;
   padding: clamp(22px, 3.2vw, 36px); display: grid; gap: 22px; min-width: 0;
 }
 .panel .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -263,7 +291,7 @@ figure { margin: 0; }
 .plan { width: 100%; height: 34px; display: block; }
 .big-chip {
   font-family: var(--f-sans); font-size: 13.5px; font-weight: 600;
-  padding: 7px 16px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap;
+  padding: 8px 16px; border-radius: 99px; background: var(--glass-2); white-space: nowrap;
   transition: color .3s; font-variant-numeric: tabular-nums;
 }
 .ayat { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
@@ -271,23 +299,23 @@ figure { margin: 0; }
   display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 14px;
   padding: 6px 12px; border-radius: 16px; transition: background .3s;
 }
-.ayat li.on { background: var(--surface-2); }
+.ayat li.on { background: var(--glass-2); }
 .ayat canvas { width: 30px; height: 30px; display: block; }
 .ayat .ar { font-size: clamp(22px, 2.4vw, 28px); line-height: 1.9; color: var(--dim); text-align: right; transition: color .3s; }
 .ayat li.on .ar { color: var(--fg); }
 .ayat .ref { font-size: 13px; font-variant-numeric: tabular-nums lining-nums; color: var(--faint); }
 .scale { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 0; margin: 0; list-style: none; }
 .scale li { display: grid; gap: 8px; }
-.scale li i { height: 6px; border-radius: 99px; }
+.scale li canvas { width: 34px; height: 34px; display: block; }
 .scale li span { font-size: 13.5px; color: var(--dim); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chips span { font-size: 14px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim); font-variant-numeric: lining-nums; }
+.chips span { font-size: 14px; padding: 6px 14px; border-radius: 99px; background: var(--glass-2); color: var(--dim); font-variant-numeric: lining-nums; }
 
 /* ---------- virtues ---------- */
 .virtues { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 28px); }
 .virtue {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 24px;
-  padding: 24px; display: grid; gap: 14px; align-content: start; min-width: 0;
+  border-radius: 30px;
+  padding: 26px; display: grid; gap: 14px; align-content: start; min-width: 0;
 }
 .virtue .ar { font-size: 30px; line-height: 1.6; text-align: right; }
 .virtue h3 { font-size: 21px; }
@@ -299,10 +327,10 @@ figure { margin: 0; }
 
 /* ---------- features ---------- */
 .feats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(28px, 5vw, 72px); }
-.feat { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 18px; padding-block: 26px; border-top: 1px solid var(--line); }
+.feat { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 18px; padding-block: 24px; }
 .feat .ic {
-  width: 52px; height: 52px; padding: 13px; border-radius: 16px;
-  background: var(--surface); border: 1px solid var(--line); color: var(--accent);
+  width: 52px; height: 52px; padding: 14px; border-radius: 50%;
+  background: var(--glass); box-shadow: var(--rim); color: var(--accent);
   fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
 }
 .feat h3 { font-size: 21px; line-height: 1.25; margin-bottom: 8px; }
@@ -312,32 +340,31 @@ figure { margin: 0; }
 /* ---------- install ---------- */
 .install { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
 .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
-.steps li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; padding-block: 22px; border-top: 1px solid var(--line); }
-.steps li:last-child { border-bottom: 1px solid var(--line); }
-.steps .num { font-family: var(--f-serif); font-weight: 600; font-size: 58px; line-height: .9; color: var(--accent); font-variant-numeric: lining-nums; }
+.steps li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; padding-block: 18px; align-items: center; }
+.steps .num { width: 64px; height: 64px; display: grid; place-items: center; background: var(--lamp); color: var(--on-primary); clip-path: var(--octo); font-family: var(--f-serif); font-weight: 600; font-size: 24px; line-height: 1; font-variant-numeric: lining-nums; }
 .steps h3 { font-size: 21px; margin-bottom: 6px; }
 .steps p { color: var(--dim); font-size: 16px; }
 .qr-card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: 28px;
+  border-radius: 34px;
   padding: 28px; display: grid; gap: 18px; justify-items: center; text-align: center; min-width: 0;
 }
 .qr-tile { background: var(--qr-bg); border-radius: 20px; padding: 16px; width: min(260px, 100%); }
 .qr-tile canvas { width: 100%; aspect-ratio: 1; display: block; }
-.link-row { display: flex; align-items: stretch; width: 100%; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.link-row { display: flex; align-items: stretch; width: 100%; background: var(--glass-2); border-radius: 99px; overflow: hidden; }
 .link-row code {
-  flex: 1; min-width: 0; font-family: var(--f-code); font-size: 12px; padding: 12px 14px; text-align: left;
+  flex: 1; min-width: 0; font-family: var(--f-code); font-size: 12px; padding: 14px 6px 14px 20px; text-align: left;
   overflow-x: auto; white-space: nowrap; user-select: all; color: var(--dim);
 }
 .link-row button {
   font-family: var(--f-sans); font-size: 13.5px; font-weight: 600;
-  border: 0; border-left: 1px solid var(--line); background: var(--surface-2); color: var(--fg);
-  padding: 0 16px; cursor: pointer; min-width: 88px;
+  border: 0; border-radius: 99px; background: var(--glass-2); color: var(--fg);
+  padding: 0 18px; cursor: pointer; min-width: 88px;
 }
 .link-row button:hover { color: var(--accent); }
 .install .cta { margin-top: 28px; }
 
 /* ---------- footer ---------- */
-footer { border-top: 1px solid var(--line); padding-block: 40px 56px; display: grid; gap: 20px; }
+footer { padding-block: 40px 56px; display: grid; gap: 20px; }
 footer .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: center; }
 footer p { color: var(--faint); font-size: 14px; max-width: 76ch; }
 footer a { color: var(--dim); }
@@ -372,10 +399,10 @@ footer a { color: var(--dim); }
   .brand b { font-size: 20px; }
   .phone { border-radius: 22px; }
   .duo .phone { border-radius: 22px; }
-  .qr-card .qr-tile { display: none; }
+  .qr-card .qr-tile, .qr-card .label { display: none; }
   .scale { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .steps li { grid-template-columns: 52px minmax(0, 1fr); }
-  .steps .num { font-size: 44px; }
+  .steps .num { width: 50px; height: 50px; font-size: 19px; }
   .btn { width: 100%; justify-content: center; }
   .btn-dl small { display: none; }
   .ayat li { grid-template-columns: 26px minmax(0, 1fr); padding-inline: 8px; }
@@ -407,22 +434,20 @@ footer a { color: var(--dim); }
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5"/></symbol>
   <symbol id="i-update" viewBox="0 0 24 24"><path d="M12 20V9.5M7.5 13.5 12 9l4.5 4.5M5 4h14"/></symbol>
 </svg>
+<div class="window" aria-hidden="true">{{WINDOW}}</div>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="#top" aria-label="HFD">
-      <svg viewBox="18 18 72 72" aria-hidden="true">
-        <circle cx="54" cy="54" r="35.5" fill="#10201B" stroke="#2B3E37" stroke-width=".8"/>
-{{BRAND_STAR}}
-      </svg>
-      <b>HFD</b>
+    <a class="brand" href="#top" aria-label="Waraqa">
+      {{MARK}}
+      <b>Waraqa</b>
     </a>
     <nav>
       <a class="label hide-s" href="#ecrans">Écrans</a>
       <a class="label hide-s" href="#installer">Installer</a>
       <a class="label hide-s" href="https://github.com/kream0/hfd" target="_blank" rel="noopener">GitHub ↗</a>
-      <div class="mode" role="group" aria-label="Thème">
-        <button type="button" data-mode="dark" aria-pressed="false">NUIT</button>
-        <button type="button" data-mode="light" aria-pressed="false">PAPIER</button>
+      <div class="mode glass" role="group" aria-label="Thème">
+        <button type="button" data-mode="dark" aria-pressed="false">Nuit</button>
+        <button type="button" data-mode="light" aria-pressed="false">Jour</button>
       </div>
     </nav>
   </header>
@@ -430,16 +455,17 @@ footer a { color: var(--dim); }
   <main id="top">
     <div class="hero">
       <div class="hero-copy">
-        <p class="label lit">Apprendre le Coran par cœur, sur Android</p>
-        <h1>HFD<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 23 12 12 23 1 12zM4.22 4.22h15.56v15.56H4.22z" fill="currentColor"/></svg></h1>
-        <p class="claim">Les sourates et les versets aux vertus établies, appris à l'oreille. <em>Écouter, répéter, réciter de mémoire, āya par āya.</em></p>
+        {{MARK_BIG}}
+        <h1>Waraqa</h1>
+        <p class="means"><span class="ar" lang="ar">ورقة</span> la feuille, la page</p>
+        <p class="claim">Le Coran par cœur, page après page. <em>Écouter, répéter, réciter de mémoire&nbsp;: l'app vous écoute et suit chaque mot.</em></p>
         <div class="cta">
           <a class="btn btn-dl" href="https://github.com/kream0/hfd/releases/latest/download/hfd.apk" target="_blank" rel="noopener">
-            <span class="play"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0 10 6 0 12z" fill="var(--primary)"/></svg></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.5M7.5 10.5l4.5 4.5 4.5-4.5M5 20h14"/></svg>
             Télécharger l'APK
-            <small>ANDROID 8+</small>
+            <small>Android 8+</small>
           </a>
-          <a class="btn btn-ghost" href="https://github.com/kream0/hfd/releases/latest" target="_blank" rel="noopener">Notes de version ↗</a>
+          <a class="btn btn-ghost glass" href="https://github.com/kream0/hfd/releases/latest" target="_blank" rel="noopener">Notes de version ↗</a>
         </div>
         <ul class="specs label">
           <li>Android 8+</li>
@@ -452,13 +478,13 @@ footer a { color: var(--dim); }
       <div class="stage">
         <div class="duo">
           <div class="phone back">
-            <img src="screenshots/kursi-text.webp" width="{{SHOT_W}}" height="{{SHOT_H}}" alt="{{ALT_KURSI_TEXT}}"><img class="paper" src="screenshots/kursi-text-paper.webp" width="{{SHOT_W}}" height="{{SHOT_H}}" alt="" aria-hidden="true">
+            <img src="screenshots/sura-pages.webp" width="{{SHOT_W}}" height="{{SHOT_H}}" alt="{{ALT_PAGES}}"><img class="paper" src="screenshots/sura-pages-paper.webp" width="{{SHOT_W}}" height="{{SHOT_H}}" alt="" aria-hidden="true">
           </div>
           <div class="phone front">
             <img src="screenshots/home.webp" width="{{SHOT_W}}" height="{{SHOT_H}}" alt="{{ALT_HOME}}"><img class="paper" src="screenshots/home-paper.webp" width="{{SHOT_W}}" height="{{SHOT_H}}" alt="" aria-hidden="true">
           </div>
         </div>
-        <p class="label">Accueil et lecture d'Āyat al&#8209;Kursī. Nuit ou papier&nbsp;: essayez le bouton en haut de la page.</p>
+        <p class="label">L'accueil et une page du muṣḥaf. Nuit ou jour&nbsp;: essayez le bouton en haut de la page.</p>
       </div>
     </div>
 
@@ -466,9 +492,9 @@ footer a { color: var(--dim); }
       <div class="head split">
         <div style="display:grid;gap:16px">
           <p class="label lit">À l'écran</p>
-          <h2>Nuit ou papier, place au texte.</h2>
+          <h2>Une lampe derrière le verre.</h2>
         </div>
-        <p class="lede">Un vert profond la nuit, un papier chaud le jour, l'or pour ce qui est allumé, le rouge pour les seules erreurs. Le texte uthmani de Tanzil en Amiri Quran, avec ses ḥarakāt et ses signes de pause, et la traduction de Hamidullah en dessous.</p>
+        <p class="lede">Les quarante étoiles de la fenêtre sont les quarante passages&nbsp;: chacun s'allume à mesure que vous l'apprenez. Ce qu'il faut dire de mémoire attend derrière un verre dépoli. Le texte, lui, reste sur un fond uni.</p>
       </div>
 
       <div class="shots">
@@ -481,13 +507,13 @@ footer a { color: var(--dim); }
       <div class="memo">
         <div class="copy">
           <p class="label lit">Mémoriser</p>
-          <h2>Chaque āya, du rouge au vert.</h2>
-          <p class="lede">Le lecteur suit un plan&nbsp;: l'āya, une pause pour la redire à voix haute, l'āya encore, puis la suivante. Chaque āya a sa force de mémorisation, recalculée par FSRS à chaque révision et affichée en anneau, du rouge au vert.</p>
+          <h2>Chaque āya, une étoile qui s'allume.</h2>
+          <p class="lede">Le lecteur suit un plan&nbsp;: l'āya, une pause pour la redire à voix haute, l'āya encore, puis la suivante. Chaque āya a sa force de mémorisation, recalculée par FSRS à chaque révision&nbsp;: une étoile qui s'emplit de lumière.</p>
           <div class="chips" aria-label="Réglages du lecteur">
             <span>Āya ×1 à ×∞</span><span>Passage ×1 à ×∞</span><span>Pause ½× 1× 1½×</span><span>Vitesse 0,75–1,25×</span>
           </div>
         </div>
-        <div class="panel">
+        <div class="panel glass">
           <div class="row">
             <div class="passage"><strong>Al-Ikhlāṣ</strong><small>112:1–4 · chaque āya ×3</small></div>
             <span class="big-chip" id="plan-chip" aria-live="off">Écoute 1/3</span>
@@ -497,10 +523,10 @@ footer a { color: var(--dim); }
 {{IKHLAS}}
           </ol>
           <ul class="scale">
-            <li><i style="background:var(--s-red)"></i><span>À apprendre</span></li>
-            <li><i style="background:var(--s-orange)"></i><span>Fragile</span></li>
-            <li><i style="background:var(--s-yellow)"></i><span>En progrès</span></li>
-            <li><i style="background:var(--s-green)"></i><span>Retenue</span></li>
+            <li><canvas width="68" height="68" data-p="0" aria-hidden="true"></canvas><span>À apprendre</span></li>
+            <li><canvas width="68" height="68" data-p=".33" aria-hidden="true"></canvas><span>Fragile</span></li>
+            <li><canvas width="68" height="68" data-p=".66" aria-hidden="true"></canvas><span>Plus solide</span></li>
+            <li><canvas width="68" height="68" data-p="1" aria-hidden="true"></canvas><span>Sue</span></li>
           </ul>
         </div>
       </div>
@@ -512,7 +538,7 @@ footer a { color: var(--dim); }
           <p class="label lit">Des vertus établies</p>
           <h2>Pourquoi ces passages.</h2>
         </div>
-        <p class="lede">HFD reprend les 40&nbsp;passages de l'app <span class="ar">سور وآيات فاضلة</span>, dans son ordre. Leurs vertus sont rapportées dans les recueils de hadiths&nbsp;; en voici trois, vérifiées sur le texte source.</p>
+        <p class="lede">Waraqa reprend les 40&nbsp;passages de l'app <span class="ar">سور وآيات فاضلة</span>, dans son ordre. Leurs vertus sont rapportées dans les recueils de hadiths&nbsp;; en voici trois, vérifiées sur le texte source.</p>
       </div>
       <div class="virtues">
 {{VIRTUES}}
@@ -521,7 +547,7 @@ footer a { color: var(--dim); }
 
     <section id="fonctions">
       <div class="head">
-        <p class="label lit">Ce que fait HFD</p>
+        <p class="label lit">Ce que fait Waraqa</p>
         <h2>Écouter, répéter, retenir.</h2>
       </div>
       <div class="feats">
@@ -539,7 +565,7 @@ footer a { color: var(--dim); }
           <p>Māhir al-Muʿayqilī par défaut, Mishary Alafasy, al-Ḥuṣarī et son muʿallim, al-Minshāwī, ʿAbd al-Bāsiṭ, Badr at-Turkī et d'autres.</p></div></article>
         <article class="feat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-quran"/></svg><div>
           <h3>Tout le Coran, à lire et à écouter</h3>
-          <p>Les 114&nbsp;sourates avec leur texte et leur traduction, par sourate, juzʾ ou ḥizb. On retrouve un verset par sa référence, un mot, ou simplement en le récitant&nbsp;; on garde ses favoris. L'app retient l'āya où vous vous êtes arrêté, et reprend là.</p></div></article>
+          <p>Les 114&nbsp;sourates avec leur traduction, verset par verset, par pages du muṣḥaf ou en texte continu. On retrouve un verset par sa référence, un mot, ou simplement en le récitant&nbsp;; on garde ses favoris. L'app retient l'āya où vous vous êtes arrêté, et reprend là.</p></div></article>
         <article class="feat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-learn"/></svg><div>
           <h3>Apprendre, āya par āya</h3>
           <p>Écouter avec le texte, répéter dans les pauses, le premier mot seul, réciter de mémoire, révéler et noter. Après chaque nouvelle āya, on reprend depuis le début.</p></div></article>
@@ -548,10 +574,10 @@ footer a { color: var(--dim); }
           <p>FSRS calcule pour chaque āya la date de la prochaine révision. Tout ce qui est dû passe en une séance, texte caché.</p></div></article>
         <article class="feat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mic"/></svg><div>
           <h3>Réciter au micro</h3>
-          <p>Touchez le micro et récitez n'importe quel passage, du début d'une sourate ou du milieu d'un verset&nbsp;: l'app le retrouve dans tout le Coran, affiche la page et vous suit. Les mots s'allument un à un&nbsp;; si vous vous trompez, elle attend au mot manqué que vous le repreniez, sans rien marquer. En mode strict les fautes passent en rouge, en mode tajwīd les madd et la prononciation sont vérifiés. De mémoire, texte caché, ou en lisant. La reconnaissance tourne sur le téléphone, sans rien envoyer.</p></div></article>
+          <p>Touchez le micro et récitez n'importe quel passage, du début d'une sourate ou du milieu d'un verset&nbsp;: l'app le retrouve dans tout le Coran, affiche la page et vous suit. Les mots s'allument un à un&nbsp;; si vous vous trompez, elle attend au mot manqué que vous le repreniez, sans rien marquer. En mode strict les fautes passent en rouge, en mode tajwīd les madd et la prononciation sont vérifiés. De mémoire, texte caché, ou en lisant. La reconnaissance tourne sur le téléphone&nbsp;: votre voix n'en sort pas, sauf si vous choisissez d'envoyer des enregistrements.</p></div></article>
         <article class="feat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-save"/></svg><div>
           <h3>Hors ligne</h3>
-          <p>Ouvrir un passage télécharge ses āyāt, et la pastille passe du rouge au vert. Ensuite, tout marche sans réseau.</p></div></article>
+          <p>Ouvrir un passage télécharge ses āyāt&nbsp;; une sourate entière se garde d'un geste. Ensuite, tout marche sans réseau.</p></div></article>
         <article class="feat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-journal"/></svg><div>
           <h3>Les progrès ne se perdent pas</h3>
           <p>Chaque écoute et chaque note sont écrites dans un journal, d'où tout se reconstruit. Sauvegarde Android, et export en JSON.</p></div></article>
@@ -559,14 +585,14 @@ footer a { color: var(--dim); }
           <h3>Écouteurs et écran verrouillé</h3>
           <p>Notification, écran verrouillé, commandes Bluetooth&nbsp;: suivant et précédent passent à l'āya voisine. Un rappel, si vous voulez, quand des āyāt sont à réviser.</p></div></article>
         <article class="feat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-theme"/></svg><div>
-          <h3>Nuit ou papier</h3>
-          <p>Vert profond, texte crème et or la nuit&nbsp;; papier chaud à l'encre le jour, comme un muṣḥaf imprimé. Au choix dans les réglages, ou selon le mode sombre du téléphone.</p></div></article>
+          <h3>Nuit ou jour</h3>
+          <p>Les couleurs des carreaux d'Iznik&nbsp;: turquoise sur bleu profond la nuit, cobalt sur blanc le jour. Au choix dans les réglages, ou selon le mode sombre du téléphone.</p></div></article>
         <article class="feat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-timer"/></svg><div>
           <h3>Une minuterie pour la nuit</h3>
           <p>La récitation s'arrête après 15, 30 ou 60&nbsp;minutes, ou à la fin du passage ou de la sourate.</p></div></article>
         <article class="feat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-update"/></svg><div>
           <h3>Se met à jour tout seul</h3>
-          <p>À chaque ouverture, HFD regarde la dernière version, la télécharge, vérifie son empreinte SHA-256 et propose de l'installer.</p></div></article>
+          <p>À chaque ouverture, Waraqa regarde la dernière version, la télécharge, vérifie son empreinte SHA-256 et propose de l'installer.</p></div></article>
       </div>
     </section>
 
@@ -584,13 +610,13 @@ footer a { color: var(--dim); }
           </ol>
           <div class="cta">
             <a class="btn btn-dl" href="https://github.com/kream0/hfd/releases/latest/download/hfd.apk" target="_blank" rel="noopener">
-              <span class="play"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0 10 6 0 12z" fill="var(--primary)"/></svg></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.5M7.5 10.5l4.5 4.5 4.5-4.5M5 20h14"/></svg>
               Télécharger l'APK
-              <small>DERNIÈRE VERSION</small>
+              <small>dernière version</small>
             </a>
           </div>
         </div>
-        <div class="qr-card">
+        <div class="qr-card glass">
           <p class="label">Sur un ordinateur&nbsp;? Scannez avec le téléphone</p>
           <div class="qr-tile"><canvas id="qr" width="600" height="600" role="img" aria-label="QR code du lien de téléchargement de l'APK"></canvas></div>
           <div class="link-row">
@@ -604,10 +630,10 @@ footer a { color: var(--dim); }
 
   <footer>
     <div class="row">
-      <a class="brand" href="#top"><b>HFD</b></a>
+      <a class="brand" href="#top"><b>Waraqa</b></a>
       <a class="label" href="https://github.com/kream0/hfd" target="_blank" rel="noopener">Code source et versions sur GitHub ↗</a>
     </div>
-    <p>Texte coranique&nbsp;: <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil</a>, texte uthmani, CC BY 3.0, reproduit sans modification. Traductions&nbsp;: Muhammad Hamidullah et Saheeh International, depuis Tanzil. Récitations&nbsp;: <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah</a> et ses récitateurs, Badr at-Turkī depuis mp3quran.net. Reconnaissance vocale&nbsp;: modèle quran-fastconformer-ctc-ar de mrmuminov (CC BY 4.0, d'après le FastConformer arabe de NVIDIA, CC BY 4.0) avec ONNX Runtime (MIT), et whisper-tiny-ar-quran de Tarteel (Apache 2.0) avec whisper.cpp (MIT). Hadiths vérifiés sur sunnah.com et dorar.net. Polices&nbsp;: Amiri Quran, Source Serif 4 et Source Sans 3 (SIL OFL). HFD n'est affilié ni à Tanzil, ni à EveryAyah, ni à Tarteel.</p>
+    <p>Texte coranique&nbsp;: <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil</a>, texte uthmani, CC BY 3.0, reproduit sans modification. Traductions&nbsp;: Muhammad Hamidullah et Saheeh International, depuis Tanzil. Récitations&nbsp;: <a href="https://everyayah.com" target="_blank" rel="noopener">EveryAyah</a> et ses récitateurs, Badr at-Turkī depuis mp3quran.net. Reconnaissance vocale&nbsp;: modèle quran-fastconformer-ctc-ar de mrmuminov (CC BY 4.0, d'après le FastConformer arabe de NVIDIA, CC BY 4.0) avec ONNX Runtime (MIT), whisper-tiny-ar-quran de Tarteel (Apache 2.0) avec whisper.cpp (MIT), et Tilawa (MIT). Hadiths vérifiés sur sunnah.com et dorar.net. Polices&nbsp;: Amiri Quran, Source Serif 4 et Source Sans 3 (SIL OFL). Waraqa n'est affiliée ni à Tanzil, ni à EveryAyah, ni à Tarteel.</p>
   </footer>
 </div>
 <script>

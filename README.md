@@ -1,31 +1,33 @@
 <p align="center"><img src="docs/icon.png" width="96" alt=""></p>
-<h1 align="center">HFD</h1>
+<h1 align="center">Waraqa</h1>
 <p align="center">Learn by heart, by ear and āya by āya, the Qur'an passages with established virtues (faḍāʾil).</p>
 <p align="center"><a href="https://github.com/kream0/hfd/releases/latest/download/hfd.apk"><b>Download the latest APK</b></a> · Android 8.0+ · <a href="https://kream0.github.io/hfd/">Website</a></p>
 
 A personal, sideloaded Android app: listen, repeat, test yourself and track progress per āya.
 Offline-first, no accounts, no ads. English and French UI. Diagnostics for the developer (see
-below) can be turned off in *Settings → About*. Styled after an illuminated muṣḥaf (a deep green
-night or warm paper, gold for what is lit, the eight-pointed star as ornament), with the Qur'an
-text given room and calm. A Qur'an section plays the whole Qur'an, sūra after sūra.
+below) can be turned off in *Settings → Reciting aloud*. *Waraqa* is a leaf, a page (it was
+called HFD until 3.0.0; the package, the repository and the APK keep that name). The look is a
+lamp behind glass (24:35) in the colours of Iznik's tiles: a window of forty eight-pointed stars,
+one per passage, lit as they are learnt; bars, cards and menus of frosted glass over it; the
+Qur'an text always on a plain ground. A Qur'an section plays the whole Qur'an, sūra after sūra.
 
 <table>
 <tr>
-<td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-paper.webp"><img src="docs/screenshots/home.webp" width="200" alt="Home: today's goal, reviews due, passages to continue"></picture></td>
+<td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-paper.webp"><img src="docs/screenshots/home.webp" width="200" alt="Home: reviews due, the week, passages to continue"></picture></td>
 <td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/fadail-paper.webp"><img src="docs/screenshots/fadail.webp" width="200" alt="Faḍāʾil: the 40 passages"></picture></td>
-<td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/kursi-text-paper.webp"><img src="docs/screenshots/kursi-text.webp" width="200" alt="Āyat al-Kursī, reading view and player"></picture></td>
+<td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/sura-pages-paper.webp"><img src="docs/screenshots/sura-pages.webp" width="200" alt="A page of the muṣḥaf, line by line"></picture></td>
 <td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/learn-paper.webp"><img src="docs/screenshots/learn.webp" width="200" alt="Learn: listen with the text"></picture></td>
 </tr>
 <tr>
-<td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/recite-paper.webp"><img src="docs/screenshots/recite.webp" width="200" alt="Recite: words light up as they are said"></picture></td>
-<td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/review-paper.webp"><img src="docs/screenshots/review.webp" width="200" alt="Review: text hidden"></picture></td>
-<td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/stats-paper.webp"><img src="docs/screenshots/stats.webp" width="200" alt="Stats"></picture></td>
-<td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/reminders-paper.webp"><img src="docs/screenshots/reminders.webp" width="200" alt="Settings: reminder, language, theme, text size"></picture></td>
+<td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/recite-listening-paper.webp"><img src="docs/screenshots/recite-listening.webp" width="200" alt="Recite: words light up as they are said"></picture></td>
+<td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/review-paper.webp"><img src="docs/screenshots/review.webp" width="200" alt="Review: the text behind frosted glass"></picture></td>
+<td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/stats-paper.webp"><img src="docs/screenshots/stats.webp" width="200" alt="Progress"></picture></td>
+<td><picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/settings-paper.webp"><img src="docs/screenshots/settings.webp" width="200" alt="Settings"></picture></td>
 </tr>
 </table>
 
-(Each screen in the night theme and in paper, in [docs/screenshots](docs/screenshots): rendered by CI with
-Robolectric, in French; GitHub shows the paper ones in its light mode.)
+(Each screen by night and by day, in [docs/screenshots](docs/screenshots): rendered by CI with
+Robolectric, in French; GitHub shows the day ones in its light mode.)
 
 ## Install
 
@@ -46,7 +48,7 @@ that the app updates itself from new releases. Android 8.0 or newer.
   al-Ikhlāṣ ×3, al-Falaq, an-Nās, and the closing (al-Fātiḥa and al-Baqara 1–5). A `:core`
   test pins this list. The reference's recitation counts (×7…) are kept in the data only: the
   app is for learning the passages, not for reciting the daily wird. Any passage can be left
-  out of your own list (Settings, or the tune button of the passages' tab): it is then neither
+  out of your own list (*Settings → Passages shown*): it is then neither
   listed, offered to learn, reviewed nor played with the others, and what was learnt of it is
   kept for when it comes back.
 - **Narrations:** `fadail.json` still holds, per passage, the ḥadīth about it with verified
@@ -55,7 +57,7 @@ that the app updates itself from new releases. Android 8.0 or newer.
 - **Learning path:** Home puts learning first: today's goal and the reviews due, then
   *Continue learning* (the passages begun, straight into Learn at the next new āya) and *Next
   to learn* (the passages not begun). Their order is a setting (tap the section's title, or
-  *Settings → Progress*): shortest first (al-Kawthar, al-ʿAṣr, al-Ikhlāṣ…), from the beginning
+  *Settings → Goal and steps*): shortest first (al-Kawthar, al-ʿAṣr, al-Ikhlāṣ…), from the beginning
   (al-Fātiḥa, al-Baqara 1–5, Āyat al-Kursī…) or from the end (an-Nās, al-Falaq, al-Ikhlāṣ…). A
   passage made only of shorter ones (the closing) is learnt through them.
 - **Reading view:** Tanzil's Uthmani text, verbatim, in Amiri Quran, right-to-left, large, with
@@ -69,10 +71,11 @@ that the app updates itself from new releases. Android 8.0 or newer.
   vowels against the reciter's own natural madd and underlines one not held (`TajweedCheck`;
   measured on four masters: no false alarm in 213), and underlines a word one of whose letters
   or short vowels the sound doesn't bear out.
-- **One bar to listen from** (`PlayerDock`), above the tabs on every screen: what is being
-  listened to, or, with a passage or a sūra open, that text — listen, next āya, recite it aloud —
-  and behind it the full player (the place in the āya, previous / next, saving offline, and the
-  settings chosen in place). A text's screen has no other player.
+- **One bar at the foot of the screen** (`Dock.kt`): on the tabs, a capsule of glass with the four of
+  them (Home, Faḍāʾil, Qur'an, Progress) and the lamp beside it, the round button that recites or
+  listens; what is being listened to shows just above. Over an open text the capsule is that
+  text's own bar. Behind it the full player (the place in the āya, previous / next, saving
+  offline, reciter, speed, repeats, timer). A text's screen has no other player.
 - **Per-āya player:** playback is built as an explicit plan, a flat list of items such as
   basmala, āya (repetition 1), gap, āya (repetition 2), gap, …, next āya. Settings: repeat each
   āya ×1/3/5/7/10/∞ (×1 by default: the passage plays through), repeat the range ×1/2/3/5/10/∞, a pause after each recitation of ½×, 1× or
@@ -103,18 +106,19 @@ that the app updates itself from new releases. Android 8.0 or newer.
   scrolled yourself); tap an āya to play from it; long-press to repeat it or start / end the
   range there. Sleep timer: end of this faḍīla, or 15 / 30 / 60 minutes.
 - **Offline:** opening a faḍīla downloads all its āya files (resumable, retried when the network
-  returns); local files always play first and streamed ones are cached (256 MB). The chip goes
-  red → orange → yellow → green as files arrive. *Settings → Listening* shows and clears them.
+  returns); local files always play first and streamed ones are cached (256 MB). *Settings →
+  Reciters and audio* shows and clears them, and plays a few āyāt of each reciter before one is
+  chosen.
 - **Progress per āya:** every āya is a card keyed `sūra:āya` holding listening stats
   (recitations heard to ≥ 90 %, listening time, last heard) and its memorisation state under
   **FSRS-6** (state, due, stability, difficulty, reps, lapses, last rating), ported to pure
   Kotlin and checked against the reference py-fsrs 6.3.2. Its strength (current
-  retrievability) shows as a red → green ring next to the āya.
+  retrievability) shows as a star that fills with light.
 - **Learn:** per āya, listen ×N with the text, repeat aloud in the pauses, first word only,
   recite from memory, reveal and rate Again / Hard / Good / Easy (each button shows the next
   interval); after each new āya, recite from the start of the range (sabaq / sabqī).
   Long-press an āya to learn from there, test it, or mark it as known.
-- **Review:** everything due today across all faḍāʾil, in muṣḥaf order: text hidden, recite,
+- **Review:** everything due today across all faḍāʾil, in muṣḥaf order: the text behind frosted glass, recite,
   reveal (the āya plays), rate. A full test of a faḍīla is suggested once all its āyāt are
   memorised, then every 30 days.
 - **Recite** (Tarteel-style, on every passage, and on any sūra from the Qur'an section, from its
@@ -136,7 +140,7 @@ that the app updates itself from new releases. Android 8.0 or newer.
   utterance ends on goes before the next one's sound (`Carry`). A reciter who goes back (an
   āya's start, an āya already recited) can take it up again where they had got to, or anywhere
   among the words already recited, without saying what lies between again (`Tracker.frontier`). The word being said stays
-  in view down a long āya, an āya's end turns gold once recited whole (red with a mistake), a
+  in view down a long āya, an āya's end lights once recited whole (red with a mistake), a
   bar counts the words and the mistakes so far, and the screen says to take it up again at the
   marked word when the recitation waits. The microphone is cut into utterances at short pauses
   (`:core` `Segmenter`); while one goes on, what was said so far is recognised again every
@@ -153,7 +157,7 @@ that the app updates itself from new releases. Android 8.0 or newer.
   SHA-256. Neither judges pronunciation or tajwīd: they recognise words. What was heard is aligned letter by letter with the text (`:core` `Tracker`,
   without ḥarakāt or alif forms, so spelling variants of the Uthmani script don't count as
   mistakes). Each finished āya is a review in the log with its mistakes (none → Good, a few →
-  Hard, more → Again), so it drives FSRS; Stats shows recitations and accuracy, and the
+  Hard, more → Again), so it drives FSRS; Progress shows recitations and accuracy, and the
   progress keeps each āya's weak words. No audio is stored or sent. 64-bit ARM phones only.
   The reciter may go back (start an āya over, say a phrase again): the text goes back there with
   no mistake, and the results are written to the log at the end, as they stand. Before
@@ -162,10 +166,13 @@ that the app updates itself from new releases. Android 8.0 or newer.
   benches the whole pipeline on EveryAyah recitations brought down to the owner's phone
   microphone level — noise, a muffled microphone, rumble, restarts, repetitions — and on the
   owner's own sessions when they send them (`tools/recite/`): words right and how soon they show.
-- **Night or paper** (*Settings → Appearance → Theme*): deep green with cream text and gold, or
-  warm paper with dark ink, green and ochre, like a printed muṣḥaf; *System* follows the phone's
-  dark mode. The status and navigation bars follow the theme chosen. Names and titles are set in
-  Source Serif 4, which writes the transliteration's letters well (Faḍāʾil, Āl ʿImrān).
+- **Night or day** (*Settings → Theme and language*): turquoise on a deep blue, or cobalt on white
+  glaze; *System* follows the phone's dark mode. The glass blurs what is behind it on Android 12
+  and later, and is tinted before that. Names and titles are set in Source Serif 4, which writes
+  the transliteration's letters well (Faḍāʾil, Āl ʿImrān).
+- **How the text is shown** (one sheet, the button beside the bar over a text): āya by āya with the
+  translation, the muṣḥaf's 604 pages line for line, or running text; the size, the translation,
+  the colours of tajwīd.
 - **The whole Qur'an** (*Coran* tab): the 114 sūras with their text, listed by sūra, by juzʾ (30)
   or by ḥizb (60), from Tanzil's metadata (`parts.json`); a sūra plays through and the next
   follows, to the end, screen off included. A reciter of its own; a sūra can be saved offline. It
@@ -193,13 +200,13 @@ that the app updates itself from new releases. Android 8.0 or newer.
   - **Reading** a sūra: the text, the juzʾ and ḥizb that begin in it marked; a tap on an āya
     plays nothing and offers to keep it as a **favourite** (listed in the tab, saved in
     backups), to listen or to recite from there.
-- **Home and Stats:** today's goal (minutes of practice), streak, due reviews, continue where
+- **Home and Progress:** today's goal (minutes of practice), streak, due reviews, continue where
   you left off, per-faḍīla progress (memorised / total, next review), a calendar of practice,
   total āyāt memorised and listening time.
 - **Never lose progress:** every event (listen, rating, recitation from the start, test) is
   appended to `progress/events.jsonl`, from which all state and stats are rebuilt (a snapshot
   only speeds up startup). `progress/` and the settings are in Android Auto Backup; *Settings →
-  Progress → Backup* exports / imports a JSON file (imports merge, nothing is overwritten).
+  Backup* exports / imports a JSON file (imports merge, nothing is overwritten).
   The app reopens exactly where you left it: tab, faḍīla, Learn step or test position, and the
   player's āya, repetition and position.
 - **Review reminder** (optional, *Settings → Reminders*): a notification at the time you choose
@@ -209,10 +216,10 @@ that the app updates itself from new releases. Android 8.0 or newer.
 - **Updates:** on every start the app checks the repo's latest published release. A newer APK
   is downloaded in the background, its SHA-256 checked against the release's `version.json`,
   then the app offers *Install* (Android shows its own confirmation; the first time it asks to
-  allow HFD to install apps). *Settings → Updates* has the version, *Check* and an
+  allow Waraqa to install apps). *Settings → Updates* has the version, *Check* and an
   auto-download switch. Pre-releases and test builds are never offered.
 - **Never lose progress:** settings and progress are included in Android's Auto Backup.
-- **Diagnostics** (*Settings → About → Send diagnostics*, on while the app has a single user who
+- **Diagnostics** (*Settings → Reciting aloud → Send diagnostics*, on while the app has a single user who
   asked for them): what the Recite mode hears and does (microphone levels, recognised text, the
   model and native library), playback and download errors and crashes, as JSON lines posted
   every ten seconds to a ntfy.sh topic (`diag/Diag.kt`); `.github/workflows/diag.yml` prints them.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.0.0
+HFD is now Waraqa (« the page »): a new name, a new icon and a new design in glass. Your progress, settings and downloads are kept.
+- **A lamp behind glass.** Bars, cards and menus are frosted glass over a window of eight-pointed stars, in the colours of Iznik's tiles: turquoise on deep blue by night, cobalt on white by day. The window has forty stars, one for each passage, and each lights once you have learnt it. The Qur'an text always sits on a plain ground.
+- **Getting around.** Home, Faḍāʾil, Qur'an and Progress are in a floating bar, with the button to recite or listen beside it (hold it to choose how). Settings are at the top right of each tab, sorted into short pages. With a text open there is one bar at the bottom instead of two.
+- **One menu for the text.** The button at the top right of a text opens everything about how it looks: āya by āya, muṣḥaf pages or running text, the size, the translation and the tajwīd colours.
+- **From memory, behind the glass.** In reviews and when reciting from memory, the hidden text is blurred behind frosted glass and clears as you say the words or reveal it.
+- **Stars instead of rings.** An āya, a passage or your day fills its star with light as it progresses.
+- **Hear a reciter before choosing** one, in Settings → Reciters and audio.
+- On Android 11 and older the glass is tinted, without the blur.
+
 ## 2.13.1
 The muṣḥaf pages now look like a muṣḥaf: the 15 lines of each page, every line filling the width with even spacing.
 - **Line by line, as printed.** Each page is laid out on the lines of the Madani muṣḥaf: the same words on the same line, each sūra's name and basmala where the muṣḥaf has them, an āya's number at the start of a line where the muṣḥaf puts it there.

@@ -130,10 +130,12 @@ class ScreenshotTest {
         Graph.player.connectable = false
         // (No microphone here: Recite's screen is shown as opened, not listening.)
         app.hfd.recite.ReciteSession.listensAtOnce = false
-        // The speech model "downloaded", so Recite shows its screen rather than the download card.
-        File(rule.activity.noBackupFilesDir, "models/${app.hfd.recite.SpeechModel.DEFAULT.file}").apply {
-            parentFile?.mkdirs()
-            writeBytes(ByteArray(1))
+        // The speech models "downloaded", so Recite shows its screen rather than the download card.
+        listOf(app.hfd.recite.SpeechModel.DEFAULT, app.hfd.recite.SpeechModel.CTC).forEach { model ->
+            File(rule.activity.noBackupFilesDir, "${model.dir}/${model.file}").apply {
+                parentFile?.mkdirs()
+                writeBytes(ByteArray(1))
+            }
         }
         val vm = AppViewModel()
         rule.mainClock.autoAdvance = false
@@ -568,6 +570,10 @@ class ScreenshotTest {
             Graph.hideFadila("kahf", hide = false)
             vm.closeSettings()
         }
+        // The better model not there yet: offered, the one on the phone reads meanwhile.
+        ui { Graph.speechCtc.delete() }
+        reciteIkhlas()
+        both("recite-model")
         watchdog.interrupt()
     }
 }

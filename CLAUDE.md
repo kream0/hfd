@@ -1,4 +1,8 @@
-# HFD — notes for Claude
+# Waraqa (was HFD) — notes for Claude
+
+The app's visible name is **Waraqa** since 3.0.0 (the owner, 22 Dec); the package (`app.hfd`), the
+repository, `hfd.apk`, the backup's `"app": "hfd"` and the code's names stay HFD: the updater, the
+saved progress and old backups depend on them.
 
 ## How the owner works
 - No manual steps for them (GitHub UI, git, CI buttons, adb). Do everything yourself: commit,
@@ -63,14 +67,14 @@
 - UI checks without a phone: `.github/workflows/screenshots.yml` renders the main screens with
   Robolectric (`app/src/testDebug/.../ScreenshotTest.kt`, French, each screen in night then paper
   in the same state) and commits them to `docs/screenshots` as the website's 840 px WebPs
-  (`<screen>.webp`, `<screen>-paper.webp`; `tools/screenshots/normalise.py`). Pull before your
+  (`<screen>.webp`, `<screen>-paper.webp`, the day; `tools/screenshots/normalise.py`). Pull before your
   next push, then look at them (convert to PNG with Pillow). It runs on pushes touching
   `app/src/testDebug`, `tools/screenshots/**` or `tools/screenshots.trigger`; the session token
   can't dispatch or cancel workflows (403), so touch that file to re-render.
 - The website (French): `tools/site/build.py` writes `docs/index.html`, `icon.png` and `og.png`
   from `tools/site/template.html` + `site.js`, the bundled Tanzil text (verbatim, with its
   reference), `fadail.json` (only verified virtues, with their sources) and the screenshots;
-  `pip install pillow segno`. Check it with Playwright (Chromium in `/opt/pw-browsers`,
+  `pip install pillow segno resvg-py`. Check it with Playwright (Chromium in `/opt/pw-browsers`,
   the global `playwright` node module) at 1440 and 390 px in both schemes before pushing. The
   *Site* workflow (`pages.yml`) publishes `docs/` on pushes touching it (a bot's screenshot commit
   doesn't trigger it: push `docs/` yourself). No Glyph Matrix for this app (the owner).
@@ -905,6 +909,37 @@
   word up again, so the waiting tracker's ok % on the skip cases counts as lost what the app
   rightly doesn't follow.
 
+## Waraqa: glass, in Iznik's colours (3.0.0, the owner, 20–22 Dec: "redesign the UI with 'glass UI' suited to the subject, the logo, and every element, menus, navigation; a mock-up of each page before the work" → "iznik avec le livre" → "ok pour waraqa")
+- The idea: a lamp behind glass (24:35). A window of 40 eight-pointed stars, one per passage, lit once
+  it is memorised (`components/Vitrail.kt`, behind the tabs and the intros); glass on what is a
+  control or a card (`Glass.kt`), never under the Qur'an's text; what is to be said from memory is
+  blurred behind it (`frostedLetters`: the text's shadow without the text). No outlines: a rim of
+  light. Mock-ups: a Design canvas of the owner's (claude.ai), 37 screens, six palettes.
+- `Theme.kt`: night (`#04151E`, turquoise `accent`, the lamp's gradient for the main button) and day
+  (white glaze, cobalt). `error` for mistakes alone, `wordMark` (yellow) the word to say.
+- `Glass.kt`: `Backdrop` records what is behind in a `GraphicsLayer`; `glass(radius)` draws it blurred
+  (Android 12+; tinted before). **A glass must never be inside its own backdrop's source** (it would
+  draw itself). Sheets, the dock and the top bars are placed beside the source in `AppRoot`.
+- Navigation: `Dock.kt` (`PlayerDock`, one place): on the tabs, a capsule with Home / Faḍāʾil /
+  Qur'an / Progress and the lamp (the round button of 2.8.0: tag `dock-button`, hold for
+  `dock-menu`); over a text, that text's bar. Settings are a round button at the top right of
+  each tab → `SettingsPage` (ROOT, GOAL, PASSAGES, RECITE, AUDIO, APP; `SettingsOverlay`), no
+  longer a tab; the passages' switches are `PassagesPage.kt`. « Affichage » (`layoutSheet`): the
+  layout, the size, the translation, the tajwīd colours; it stays open on a choice.
+- `Sample` (playback): a reciter heard from the list before being chosen, in a player of its own.
+- A screen covered by another one (settings, a flow, a text) is composed but neither drawn nor
+  read out: `Modifier.unlessCovered` (`AppRoot`), once the one above has settled.
+- `FillStar`: strength, progress, the day's goal fill a star from its foot (no red → green rings).
+- The logo: `tools/logo/make.py` writes the launcher's drawables, the notification's, `logo.svg` and
+  `mark.svg` (the website's: `tools/site/build.py`, needs `pip install resvg-py`); `Logo.kt` draws
+  the same mark in the app: change the three together.
+- `ScreenshotTest` draws on the GPU path (`robolectric.pixelCopyRenderMode=hardware`, or the blur is
+  missing) and writes beside each PNG a `.txt` of its nodes, "text | description", as Android's
+  accessibility gets them: check the smoke tour's labels against those before pushing. With
+  `@Config(sdk = [29])` it runs too: the look without the blur.
+- Names looked up on 21–22 Dec (stores and .app domains only, no trademark search): no Qur'an app
+  called Waraqa found; a few PDF and receipt apps are, and waraqa.app is taken (told to the owner).
+
 ## One microphone: recite anywhere (2.7.0, the owner: "why did you separate reciting and finding a passage? In Tarteel one microphone finds the passage and follows from there")
 - Before: Recite needed a text chosen first (a passage; a sūra "from āya N / from the start", a
   sheet asking), and finding a passage by reciting was a sheet of its own in the search field
@@ -1059,26 +1094,11 @@
   a whole-sūra recitation recites the sūras all of whose āyāt are cut, else
   `QuranListening.FALLBACK` takes over (`Graph.quranReciter`, 1.16.1: the owner chose at-Turkī
   for al-Kahf; since 2.0.1 he is cut for all 114 sūras, 87 of 6,236 cuts "to look at"). It stays out of the progress log (`ListenTracker`). Sūra names: `SuraNames` (the passages' transliteration, checked against Tanzil's).
-- The look (2.0.0, the owner: drop the Nothing theme for one fit for the app): `ui/theme/Theme.kt`.
-  Night (deep green, cream, gold) or paper (cream, ink, deep green buttons, ochre). `accent` is
-  what is lit, `primary` the main button, `error` mistakes alone, `wordMark` (turquoise) the word
-  recited / to say. Source Serif 4 for names and titles (it sets ʿ ʾ tightly, Literata and
+- The look since 3.0.0: "Waraqa: glass" above (2.0.0's green and gold and 2.11.0's tonal surfaces are
+  gone). Still true: Source Serif 4 for names and titles (it sets ʿ ʾ tightly, Literata and
   Crimson Pro don't), Source Sans 3 for the rest: static subsets renamed "HFD Serif / Sans"
   inside (Source Sans reserves its name), from google/fonts' variable files with
-  `tools/fonts/make.py`. The ornament is the eight-pointed star (`components/Visuals.kt`,
-  `Ic.Star`, the launcher icon). No dot-matrix parts any more.
-- Tonal, not outlined (2.11.0, the owner: "modern and pretty, faithful to mobile; it looks like
-  a web page tinkered together, ugly borders"): Material 3 (Expressive) surfaces instead of
-  1 dp lines. `Palette`: `surfaceLow` (grouped lists, the tab bar), `surface` (cards),
-  `surfaceHigh` / `surfaceHighest` (tonal buttons, chips, fields, the switch's track),
-  `selected` / `onSelected` (what is chosen: a segment, the tab's pill), `outlineVariant`
-  (the faintest divider); `outline` is for line-drawn stars and rings only. No `.border(` is
-  left in the UI. `Modifier.card()` (28 dp, no line), `Modifier.groupItem(i, n)` (Android 16's
-  grouped lists: tiles 2 dp apart, outer corners 24 dp, inner 6), `Segmented` (a connected
-  button group: the chosen one a full pill), `PillStyle.Outline` drawn tonal, `Toggle` (52 × 32,
-  the thumb grows when on), `SectionLabel` (sentence case in the accent, aligned with the tiles'
-  text at 28 dp), settings sections as one tile each, numbers in filled stars, the sūra's
-  cartouche a gold gradient, the dock's menu a raised tile.
+  `tools/fonts/make.py`. The ornament is the eight-pointed star.
 
 ## Debugging on the owner's phone
 - The app posts diagnostics (`app/src/main/java/app/hfd/diag/Diag.kt`: `Diag.log(event, …)`) to
