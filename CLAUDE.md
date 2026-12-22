@@ -95,7 +95,7 @@ and git; paths below as `/home/user/hfd` are the clone's folder, whatever it is 
   SHA-256, so a re-converted file needs the new checksum there. Keep audio_ctx 0 (a shorter
   context wrecks this model) and chunks ≤ 20 s (it slips past ~25 s). Tarteel's base model doesn't
   load in whisper.cpp (its decoder positions are 448, whisper.cpp expects 1024). whisper.cpp's version is pinned in `app/src/main/cpp/CMakeLists.txt`
-  and in `convert.sh`: change both together. Native code is arm64-v8a only. ggml's CPU code ships
+  and in `convert.sh`: change both together. Its native code is arm64-v8a only. ggml's CPU code ships
   as four builds (`GGML_CPU_ALL_VARIANTS`: ARMv8.0; 8.2 with dot products; + half floats; 8.6
   with int8 matrix multiplies), and `whisper_jni.c` loads the best one the phone runs, by name
   (logged in `whisper.library`; none loaded: `Whisper.available` is false). ARMv8.2 is 2.2× faster
@@ -399,6 +399,26 @@ and git; paths below as `/home/user/hfd` are the clone's folder, whatever it is 
   `<kind>-home.png`, is this: the tour prints the threads' stacks.
 - Found there: the first start after an install showed in the phone's language (fixed:
   `AppLocale.wrap` on every Android version).
+
+## Older and cheaper phones (3.0.2, the owner, 22 Dec: "does the app log problems? does it work on mid-range Xiaomi phones of five years ago? a friend says it doesn't")
+- **32-bit Androids refused the APK** (arm64 only: `INSTALL_FAILED_NO_MATCHING_ABIS`, "app not installed"): many
+  budget Xiaomi phones have a 32-bit Android on a 64-bit chip (Redmi 9A / 9C by their users, A3 by Xiaomi's FAQ).
+  Since 3.0.2 the APK also holds `armeabi-v7a` (ONNX Runtime, Tilawa: +10 MB). whisper.cpp and QNN stay arm64
+  (`CMakeLists.txt` returns early; `Whisper.runs` is false there, Settings doesn't offer Tarteel). The friend's model
+  and symptom are not known: this is the likely cause, not a confirmed one.
+- What was seen of other phones (the diagnostics' logs of 28 Nov – 22 Dec): a Samsung SM-G780F (Android 13) and a
+  Xiaomi 2406APNFAG, both on 2.10.3, no crash. An install refused, a freeze or an early death left no trace: hence
+  `diag/LastRun.kt` (Android 11+: `ApplicationExitInfo` read at the next start, `run.ended` with the reason, the
+  memory, how far the run had got, the trace; a native crash's tombstone by `Tombstone.kt`; before Android 11
+  `run.lost`), and `Diag` keeps its unsent lines on a crash (`diag-unsent.txt`) and sends its first ones at once.
+- The Smoke test's `bits32` job is a 32-bit Android 11 (`x86` image: `armeabi-v7a` translated), and every job ends
+  with `told()` (a crash made on purpose must be reported by the next run).
+- **Google's 64-bit images of Android 11 and 12 crash in their own ARM translation** when ONNX Runtime loads (SIGSEGV
+  at 0x8, 0.2 s after Recite opens), and those of Android 13 run no ARM at all: none can test Recite. It isn't the
+  app: `tools/arm/try.sh` runs the app's library and model on Android's own ARM system files (Android 11, 12, and
+  the last 32-bit image, Android 7) under qemu-user, as a Cortex-A53, A55, A75 or A15: loaded and read in each,
+  as the reference on six of eight clips and within 5 letters of 272 in all on 32-bit. Peak memory 280–330 MB.
+  Not tested so: the JNI around it, the speed (qemu says nothing of it).
 
 ## The Qur'an section: parts, search, modes (2.3.0, the owner's list of 11 Nov)
 - `assets/quran/parts.json` (30 ajzāʾ, 240 quarters; a ḥizb is every fourth) from Tanzil's

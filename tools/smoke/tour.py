@@ -11,7 +11,7 @@ with "update", an old build must be offered the latest release by its updater; w
 the frame times of what scrolls are taken (glass.yml: two builds compared on one emulator); with
 "names", only the muṣḥaf's pages with a sūra's name are turned; with "upgrade <apk>",
 that APK is installed over this one (the published release) and must find what it had kept; with
-"recite", only Āyat al-Kursī is recited (older.yml), and the phone's own trace printed if the app ends.
+"recite", only Āyat al-Kursī is recited, and the phone's own trace printed if the app ends.
 """
 import json, os, re, statistics, subprocess, sys, time
 import xml.etree.ElementTree as ET

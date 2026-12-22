@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.2
+Waraqa now installs on phones with a 32-bit Android too, such as many budget Xiaomi phones (Redmi 9A, 9C…), which refused it until now.
+- **More phones.** One APK for all ARM phones on Android 8.0 or newer. It is about 10 MB larger. On a 32-bit phone the old recognition model (Tarteel) isn't offered; the default one and Tilawa are.
+- **Problems are reported better.** With diagnostics on, the app now also says at its next start if it last closed because of a crash outside its own code, stopped responding or ran out of memory, and a crash right after opening is no longer lost.
+
 ## 3.0.1
 The old name (HFD) is gone from the app's files too. Nothing changes in how the app works; your progress, settings, reminders and downloads are kept.
 - The APK is now `waraqa.apk`, and a backup is saved as `waraqa-backup-<date>.json`. Backups made before are still read.
