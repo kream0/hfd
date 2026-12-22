@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.waraqa.data.AppLocale
 import app.waraqa.data.ThemeMode
 import app.waraqa.diag.Frames
+import app.waraqa.diag.LastRun
 import app.waraqa.ui.AppRoot
 import app.waraqa.ui.AppViewModel
 import app.waraqa.ui.components.sessionFor
@@ -88,6 +89,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        LastRun.at(LastRun.OPENING)
         Graph.player.connect()
         Graph.updater.checkIfDue()
         Frames.watch(this)
@@ -95,6 +97,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        LastRun.at(LastRun.AWAY)
         Frames.stop(this)
         Graph.player.disconnect()
         Graph.progress.flush()

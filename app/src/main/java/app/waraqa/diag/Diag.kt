@@ -1,5 +1,6 @@
 package app.waraqa.diag
 
+import android.app.Application
 import android.os.Build
 import android.util.Log
 import app.waraqa.BuildConfig
@@ -14,14 +15,15 @@ import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.util.UUID
 
 /**
- * Diagnostics for the developer, who has no phone to test on (the owner, the app's only user,
- * asked for them): events as JSON lines, posted every ten seconds to a ntfy.sh topic and read
- * back through .github/workflows/diag.yml. What the Recite mode hears and does, the model and
- * native library, playback and download errors, crashes. Never audio, location or progress.
- * Settings → About → Send diagnostics.
+ * Diagnostics for the developer, who has no phone to test on (the owner asked for them): events as
+ * JSON lines, posted every ten seconds to a ntfy.sh topic and read back through
+ * .github/workflows/diag.yml. What the Recite mode hears and does, the model and native library,
+ * playback and download errors, crashes, and how the run before ended ([LastRun]). Never audio,
+ * location or progress. Settings → About → Send diagnostics.
  */
 object Diag {
     const val URL = "https://ntfy.sh/hfd-diag-6641caac476110c0b784"
@@ -44,31 +46,56 @@ object Diag {
     @Volatile private var http: OkHttpClient? = null
     @Volatile private var enabled: () -> Boolean = { false }
 
-    fun start(client: OkHttpClient, scope: CoroutineScope, isEnabled: () -> Boolean) {
+    /** What a run that crashed hadn't sent, kept for the next one. */
+    @Volatile private var unsent: File? = null
+
+    fun start(app: Application, client: OkHttpClient, scope: CoroutineScope, isEnabled: () -> Boolean) {
         http = client
         enabled = isEnabled
+        // First of all: a crash in what follows is told too.
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, e ->
+            runCatching {
+                error("crash", e, "thread" to thread.name, "cause" to e.cause?.toString())
+                keep()
+                // Not on the crashing thread (no network on the main thread): two seconds at most.
+                Thread { flush(); if (synchronized(lines) { lines.isEmpty() }) unsent?.delete() }.apply { start(); join(2_000) }
+            }
+            previous?.uncaughtException(thread, e)
+        }
+        unsent = File(app.noBackupFilesDir, "diag-unsent.txt")
         log(
             "app.start",
             "version" to BuildConfig.VERSION_NAME, "code" to BuildConfig.VERSION_CODE,
             "device" to "${Build.MANUFACTURER} ${Build.MODEL}", "android" to Build.VERSION.SDK_INT,
             "abi" to Build.SUPPORTED_ABIS.joinToString(","), "cores" to Runtime.getRuntime().availableProcessors(),
         )
-        scope.launch(Dispatchers.IO) { logChip() }
         scope.launch(Dispatchers.IO) {
+            runCatching { recover() }
+            runCatching { LastRun.report(app) }
+            logChip()
+            // At once, then every ten seconds (ntfy.sh allows a request every few seconds): an app
+            // that closes as soon as it opens left nothing behind.
             while (isActive) {
-                delay(10_000) // ntfy.sh allows a request every few seconds
                 flush()
+                delay(10_000)
             }
         }
-        val previous = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { thread, e ->
-            runCatching {
-                error("crash", e, "thread" to thread.name)
-                // Not on the crashing thread (no network on the main thread): a second at most.
-                Thread { flush() }.apply { start(); join(2_000) }
-            }
-            previous?.uncaughtException(thread, e)
-        }
+    }
+
+    /** Writes what isn't sent yet on the phone, for the next run to send. */
+    private fun keep() {
+        val file = unsent ?: return
+        val waiting = synchronized(lines) { lines.takeLast(100) }
+        if (waiting.isNotEmpty()) file.writeText(waiting.joinToString("\n"))
+    }
+
+    /** What the run before kept and couldn't send, ahead of this one's. */
+    private fun recover() {
+        val file = unsent?.takeIf { it.isFile } ?: return
+        val kept = file.readLines().filter { it.isNotBlank() }
+        file.delete()
+        if (enabled()) synchronized(lines) { lines.addAll(0, kept) }
     }
 
     /**
@@ -79,13 +106,13 @@ object Diag {
     private fun logChip() {
         val soc = if (Build.VERSION.SDK_INT >= 31) "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}" else null
         val khz = (0 until Runtime.getRuntime().availableProcessors()).map { cpu ->
-            runCatching { java.io.File("/sys/devices/system/cpu/cpu$cpu/cpufreq/cpuinfo_max_freq").readText().trim() }.getOrDefault("?")
+            runCatching { File("/sys/devices/system/cpu/cpu$cpu/cpufreq/cpuinfo_max_freq").readText().trim() }.getOrDefault("?")
         }
-        val public = runCatching { java.io.File("/vendor/etc/public.libraries.txt").readLines() }.getOrDefault(emptyList())
+        val public = runCatching { File("/vendor/etc/public.libraries.txt").readLines() }.getOrDefault(emptyList())
             .map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
         log(
             "chip", "soc" to soc, "maxKHz" to khz.joinToString(","),
-            "openclFile" to java.io.File("/vendor/lib64/libOpenCL.so").exists(),
+            "openclFile" to File("/vendor/lib64/libOpenCL.so").exists(),
             "public" to public.joinToString(" "),
         )
     }

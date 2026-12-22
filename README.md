@@ -158,7 +158,7 @@ that the app updates itself from new releases. Android 8.0 or newer.
   without ḥarakāt or alif forms, so spelling variants of the Uthmani script don't count as
   mistakes). Each finished āya is a review in the log with its mistakes (none → Good, a few →
   Hard, more → Again), so it drives FSRS; Progress shows recitations and accuracy, and the
-  progress keeps each āya's weak words. No audio is stored or sent. 64-bit ARM phones only.
+  progress keeps each āya's weak words. No audio is stored or sent. (On a phone with a 32-bit Android, without the Whisper model.)
   The reciter may go back (start an āya over, say a phrase again): the text goes back there with
   no mistake, and the results are written to the log at the end, as they stand. Before
   recognition the rumble below 120 Hz is filtered out; connected earbuds' microphone is used

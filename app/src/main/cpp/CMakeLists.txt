@@ -2,6 +2,11 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(waraqawhisper C CXX)
 
+# 64-bit ARM only: a 32-bit phone reads with the other recognisers (Whisper.runs).
+if (NOT ANDROID_ABI STREQUAL "arm64-v8a")
+    return()
+endif()
+
 include(FetchContent)
 set(WHISPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(WHISPER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)

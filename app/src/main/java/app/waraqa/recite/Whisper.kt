@@ -103,11 +103,19 @@ class Whisper private constructor(private var ctx: Long) : AutoCloseable {
         }.getOrNull().orEmpty()
 
         /**
+         * False on a phone whose Android is 32-bit (many of Xiaomi's cheaper ones: Redmi 9A, 9C,
+         * A3): whisper.cpp isn't built for it, where a reading would take many seconds. The other
+         * recognisers run there (3.0.2).
+         */
+        val runs: Boolean = android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty() || android.os.Build.SUPPORTED_32_BIT_ABIS.isEmpty()
+
+        /**
          * False where the native library isn't there (not a 64-bit ARM phone, or tests), or where
          * none of ggml's CPU builds loads: it loads the best one this phone's cores run (any 64-bit
          * ARM; whisper_jni.c, CMakeLists.txt).
          */
         val available: Boolean by lazy {
+            if (!runs) return@lazy false
             Diag.log("whisper.cpu", "features" to cpuFeatures().sorted().joinToString(" "))
             runCatching {
                 System.loadLibrary("waraqawhisper")

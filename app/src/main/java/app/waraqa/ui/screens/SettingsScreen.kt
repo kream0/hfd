@@ -68,6 +68,7 @@ import app.waraqa.recite.ReciteEngine
 import app.waraqa.recite.ReciteLevel
 import app.waraqa.recite.SpeechModel
 import app.waraqa.recite.TilawaModel
+import app.waraqa.recite.Whisper
 import app.waraqa.ui.SettingsPage
 import app.waraqa.ui.components.ChoiceRow
 import app.waraqa.ui.components.FillStar
@@ -208,7 +209,7 @@ private fun RecitePage(settings: AppSettings) = Pages {
                 Triple(ReciteEngine.BEST, R.string.recite_engine_best_body, (SpeechModel.CTC.bytes / 1_000_000).toInt()),
                 Triple(ReciteEngine.TILAWA, R.string.recite_engine_tilawa_body, TilawaModel.MB),
                 Triple(ReciteEngine.WHISPER, R.string.recite_engine_whisper_body, (SpeechModel.DEFAULT.bytes / 1_000_000).toInt()),
-            ).forEach { (engine, what, mb) ->
+            ).filter { (engine) -> engine != ReciteEngine.WHISPER || Whisper.runs }.forEach { (engine, what, mb) ->
                 ChoiceRow(
                     stringResource(engineName(engine)), stringResource(what), on = engine == settings.reciteEngine,
                     onClick = { Graph.settings.update { it.copy(reciteEngine = engine) } }, note = stringResource(R.string.megabytes, mb),

@@ -9,6 +9,7 @@ import app.waraqa.core.quran.AyahRef
 import app.waraqa.data.ContentRepo
 import app.waraqa.data.Favorites
 import app.waraqa.diag.Diag
+import app.waraqa.diag.LastRun
 import app.waraqa.data.ProgressRepo
 import app.waraqa.data.SessionStore
 import app.waraqa.data.RangeStore
@@ -243,7 +244,8 @@ object Graph {
     fun init(application: Application) {
         app = application
         Whisper.libraryDir = application.applicationInfo.nativeLibraryDir
-        Diag.start(http, scope) { settings.current.sendDiagnostics }
+        LastRun.begin(application)
+        Diag.start(application, http, scope) { settings.current.sendDiagnostics }
         ReciteSession.recordings = { settings.current.sendRecordings }
         ReciteSession.level = { settings.current.reciteLevel }
         ReciteSession.audioManager = { application.getSystemService(AudioManager::class.java) }

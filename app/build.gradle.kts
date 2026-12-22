@@ -35,8 +35,10 @@ android {
         versionName = releaseVersionName ?: "0.dev.$runNumber"
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
 
-        // Recite mode: whisper.cpp (speech recognition on the phone). 64-bit ARM phones only.
-        ndk { abiFilters += listOf("arm64-v8a") }
+        // ARM phones, 64-bit and 32-bit: many cheaper ones (Redmi 9A, 9C, A3…) run a 32-bit Android
+        // and refused an arm64-only APK ("App not installed"). There Recite reads with the CTC
+        // model or Tilawa; whisper.cpp is built for 64 bits only (CMakeLists.txt).
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         externalNativeBuild {
             cmake {
                 // Always optimised: a debug build of whisper.cpp is far too slow to use.

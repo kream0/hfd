@@ -35,6 +35,12 @@ jobs:
       fail-fast: false
       matrix:
         kind: [plain, r8, upgrade]
+        api: [36]
+        arch: [x86_64]
+        include:
+          # A phone whose Android is 32-bit (the cheaper Xiaomi: Redmi 9A, 9C, A3…): Google's x86
+          # image runs armeabi-v7a code only.
+          - { kind: bits32, api: 30, arch: x86 }
     env:
       KIND: ${{ matrix.kind }}
       # Above any release: the updater has nothing to offer the build under test.
@@ -80,7 +86,7 @@ jobs:
           ls -l dist/$KIND.apk
           unzip -l dist/$KIND.apk | grep -E 'classes[0-9]*\.dex|baseline'
           # ONNX Runtime's Android library phones home from 1.29.0: none of that in the APK.
-          if [ "$(unzip -p dist/$KIND.apk 'lib/arm64-v8a/libonnxruntime.so' | strings -n 12 | grep -c OneCollector || true)" != 0 ]; then echo "::error::ONNX Runtime with telemetry in the APK"; exit 1; fi
+          if [ "$(unzip -p dist/$KIND.apk 'lib/*/libonnxruntime.so' | strings -n 12 | grep -c OneCollector || true)" != 0 ]; then echo "::error::ONNX Runtime with telemetry in the APK"; exit 1; fi
           if [ "$(unzip -p dist/$KIND.apk 'classes*.dex' | strings -n 12 | grep -c TelemetryInitializer || true)" != 0 ]; then echo "::error::ONNX Runtime's telemetry provider in the APK"; exit 1; fi
 
       # The same, older than any release: its updater must find, fetch and check the latest one.
@@ -114,14 +120,14 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # Google's image: it runs arm64 code (the app's native libraries are arm64 only). What runs
+      # Google's images: they run ARM code (the app's native libraries are ARM only). What runs
       # there: tools/smoke/run.sh.
-      - name: The app on Android 16
+      - name: The app on Android (${{ matrix.api }}, ${{ matrix.arch }})
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 36
+          api-level: ${{ matrix.api }}
           target: google_apis
-          arch: x86_64
+          arch: ${{ matrix.arch }}
           profile: pixel_7
           ram-size: 4096M
           disable-animations: false

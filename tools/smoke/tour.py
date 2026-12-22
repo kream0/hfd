@@ -294,6 +294,9 @@ print(adb("install", "-r", apk, timeout=600).strip(), flush=True)
 if PKG not in sh(f"pm list packages {PKG}"):
     print("SMOKE FAILED: the APK didn't install (see above)")
     sys.exit(1)
+abis = sh("getprop ro.product.cpu.abilist").strip()
+bits64 = "arm64-v8a" in abis
+print(f"SMOKE phone: Android {sh('getprop ro.build.version.release').strip()}, {abis}", flush=True)
 sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
 sh(f"pm grant {PKG} android.permission.RECORD_AUDIO")
 sh("settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put global animator_duration_scale 1")
@@ -824,8 +827,16 @@ if step("passages-learn", is_("Faḍāʾil"), is_("Āyat al-Kursī")) and step("
     sh("input keyevent 4")
     time.sleep(1.0)
 ready = lambda t: t.startswith("Télécharger") or t.startswith("Commencer") or t == "Arrêter"
-# Tarteel's Whisper kept as the recogniser: Recite reads with it too.
-recite_with("whisper", "Tarteel", ready)
+# Tarteel's Whisper kept as the recogniser: Recite reads with it too. (Not on a 32-bit Android,
+# where it isn't offered: Whisper.runs.)
+if bits64:
+    recite_with("whisper", "Tarteel", ready)
+elif step("settings-32", is_("Réglages"), is_("Récitation à voix haute")) and step("settings-recite-32", is_("Récitation à voix haute"), is_("Tilawa")):
+    if find(is_("Tarteel")):
+        failures.append("settings: Whisper is offered on a 32-bit phone")
+    for _ in range(2):
+        sh("input keyevent 4")
+        time.sleep(1.0)
 # Tilawa (2.12.0), the reciter's other choice: its model and the Qur'an reference come from
 # tilawa.dev the first time it listens, then its engine (QuickJS, our ONNX Runtime) loads.
 recite_with("tilawa", "Tilawa", lambda t: t.startswith("Commencer") or t == "Arrêter")
@@ -848,6 +859,34 @@ if lost:
     print("\n".join(lost[:40]))
 if PKG not in sh(f"pidof {PKG} && echo {PKG}"):
     failures.append("the app is no longer running")
+
+
+def told():
+    """A run that dies in native code, or stops at an exception: the next one says so (LastRun)."""
+    adb("root")
+    adb("wait-for-device")
+    time.sleep(3)
+    for name, kill, want in (
+        ("native crash", f"kill -11 $(pidof {PKG})", r"run\.ended reason=native crash .*SIGSEGV"),
+        ("crash", f"am crash {PKG}", r"run\.ended reason=crash "),
+    ):
+        cold_start()
+        time.sleep(4)
+        sh("logcat -c")
+        sh(kill)
+        time.sleep(6)
+        cold_start()
+        line, end = None, time.time() + 25
+        while line is None and time.time() < end:
+            time.sleep(2)
+            line = next((l for l in sh("logcat -d -s Diag:D").splitlines() if re.search(want, l)), None)
+        print(f"SMOKE {name} told: {bool(line)}\n   {(line or '')[-420:]}", flush=True)
+        if not line:
+            failures.append(f"a {name} isn't told by the next run")
+
+
+if int(sh("getprop ro.build.version.sdk").strip() or 0) >= 31:  # (the trace of a native crash: Android 12 on)
+    told()
 report["failures"] = failures
 with open(os.path.join(out, f"{label}.json"), "w") as f:
     json.dump(report, f, indent=1)

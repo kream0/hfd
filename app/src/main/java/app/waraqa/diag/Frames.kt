@@ -56,6 +56,7 @@ object Frames {
     @Synchronized
     private fun add(m: FrameMetrics) {
         val took = m.getMetric(FrameMetrics.TOTAL_DURATION)
+        LastRun.at(LastRun.SHOWN)
         // The first frames build what the GPU needs for each effect (kept for the next starts).
         if (seen < 3) Diag.log("ui.start", "frame" to ++seen, "ms" to took / 1_000_000, "sinceStart" to sinceStart(), "text" to loaded)
         if (total.size >= MOST || m.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L) return
