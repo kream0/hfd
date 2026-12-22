@@ -71,10 +71,12 @@ fun FadilaRow(f: Fadila, progress: Float, onClick: () -> Unit, modifier: Modifie
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(f.name, style = Type.name, color = P.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(detail ?: whereLabel(f), style = Type.label, color = P.textDim, maxLines = if (detail == null) 1 else 2, overflow = TextOverflow.Ellipsis)
+            Text(detail ?: whereLabel(f), style = Type.label, color = P.textDim, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(12.dp))
-        ArabicName(f.title.ar.orEmpty(), 22, Modifier.widthIn(max = 140.dp))
+        val arabic = f.title.ar.orEmpty()
+        // (The two long ones, a verse's words and the closing's, a little smaller.)
+        ArabicName(arabic, if (arabic.length > 16) 19 else 22, Modifier.widthIn(max = 146.dp))
     }
 }
 

@@ -61,6 +61,7 @@ import app.hfd.ui.components.RatingButtons
 import app.hfd.ui.components.ReciteAyah
 import app.hfd.ui.components.rememberPlayingWord
 import app.hfd.ui.components.Visibility
+import app.hfd.ui.components.softEdges
 import app.hfd.ui.text
 import app.hfd.ui.theme.P
 import app.hfd.ui.theme.Type
@@ -194,7 +195,7 @@ private fun ReviewCard(
             Text(stringResource(if (revealed) R.string.learn_step_revealed else R.string.review_recite), style = Type.label.copy(fontSize = 15.sp), color = P.textDim)
         }
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
+            Modifier.weight(1f).fillMaxWidth().softEdges(0.dp, 22.dp).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
         ) {
             val visibility = when {
                 revealed -> Visibility.FULL

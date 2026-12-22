@@ -601,7 +601,7 @@ private fun Summary(ui: ReciteUi, tajweed: Boolean, size: Int, onAgain: () -> Un
     val firstWord = remember(ui.targets) { ui.targets.runningFold(0) { n, t -> n + t.words.size } }
     fun <V> of(all: Map<Int, V>, a: Int) = all.filterKeys { it >= firstWord[a] && it < firstWord[a + 1] }.mapKeys { it.key - firstWord[a] }.toSortedMap()
     Column(modifier.fillMaxWidth()) {
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).fillMaxWidth().softEdges(0.dp, 22.dp).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Canvas(Modifier.padding(top = 26.dp).size(96.dp)) {
                 voicePanes(this.size.minDimension * 0.31f, 0f, 0.95f)
                 drawPath(starPath(center, this.size.minDimension * 0.15f), Color.White)

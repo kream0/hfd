@@ -57,6 +57,7 @@ import app.hfd.ui.components.RatingButtons
 import app.hfd.ui.components.ReciteAyah
 import app.hfd.ui.components.rememberPlayingWord
 import app.hfd.ui.components.Visibility
+import app.hfd.ui.components.softEdges
 import app.hfd.ui.text
 import app.hfd.ui.theme.P
 import app.hfd.ui.theme.Type
@@ -192,7 +193,7 @@ private fun LearnBody(
         val stepIndex = LearnFlow.MAIN_STEPS.indexOf(s.step).let { if (it < 0) LearnFlow.MAIN_STEPS.size else it }
         StepTrack(LearnFlow.MAIN_STEPS.size + if (s.index > s.from) 1 else 0, minOf(stepIndex, LearnFlow.MAIN_STEPS.size - if (s.index > s.from) 0 else 1), Modifier.padding(horizontal = 28.dp, vertical = 12.dp))
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+            Modifier.weight(1f).fillMaxWidth().softEdges(0.dp, 22.dp).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 26.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(stringResource(stepTitle), style = Type.display.copy(fontSize = 30.sp, lineHeight = 36.sp), color = P.text, textAlign = TextAlign.Center, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))

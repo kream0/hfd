@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -213,7 +214,7 @@ private fun LearningTile(f: Fadila, progress: Float, detail: String, modifier: M
         Row(Modifier.fillMaxWidth().heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically) {
             FillStar(progress, 34.dp)
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { ArabicName(f.title.ar.orEmpty(), 20) }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { ArabicName(f.title.ar.orEmpty(), if (LocalConfiguration.current.screenWidthDp < 380) 17 else 20) }
         }
         Text(f.name, style = Type.name, color = P.text, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         Text(detail, style = Type.label, color = P.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
