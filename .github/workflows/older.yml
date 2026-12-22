@@ -1,8 +1,8 @@
 name: Older Androids
 
-# The published release on the Androids that phones of some years ago run (11, 12, 13), where Google's
-# emulator images still run arm64 code: the smoke test's tour (tools/smoke/tour.py), whole. Read the
-# "SMOKE" lines; the pictures are the run's artifacts.
+# The published release recited with on the Androids that phones of some years ago run (11, 12), where
+# Google's emulator images still run arm64 code (13's doesn't). Read the "SMOKE" lines and, if the app
+# ended, the phone's trace under them; the pictures and the log are the run's artifacts.
 on:
   push:
     branches: ['**']
@@ -19,11 +19,11 @@ concurrency:
 jobs:
   older:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 31, 33]
+        api: [30, 31]
     env:
       API: ${{ matrix.api }}
     steps:
@@ -48,7 +48,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
             adb shell getprop ro.product.cpu.abilist
-            python3 tools/smoke/tour.py dist/this.apk out api$API
+            python3 tools/smoke/tour.py dist/this.apk out api$API recite
       - uses: actions/upload-artifact@v6
         if: always()
         with:

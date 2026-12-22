@@ -10,7 +10,8 @@ compiled starts are timed again (two builds compared on one emulator, one after 
 with "update", an old build must be offered the latest release by its updater; with "frames", only
 the frame times of what scrolls are taken (glass.yml: two builds compared on one emulator); with
 "names", only the muṣḥaf's pages with a sūra's name are turned; with "upgrade <apk>",
-that APK is installed over this one (the published release) and must find what it had kept.
+that APK is installed over this one (the published release) and must find what it had kept; with
+"recite", only Āyat al-Kursī is recited (older.yml), and the phone's own trace printed if the app ends.
 """
 import json, os, re, statistics, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -272,6 +273,20 @@ def recite(name="reciting"):
         tap(stop)
 
 
+def ended():
+    """The app is gone: what Android wrote of its end."""
+    if sh(f"pidof {PKG}").strip():
+        return
+    failures.append("the app ended by itself")
+    lines = sh("logcat -d -b main,system,crash", timeout=120).splitlines()
+    with open(os.path.join(out, f"{label}-ended.txt"), "w") as f:
+        f.write("\n".join(lines))
+    said = [l for l in lines if re.search(r" (F|E) (DEBUG|libc|AndroidRuntime|tombstoned)|F/|lowmemorykiller|lmkd|Fatal signal|am_kill|Process " + re.escape(PKG) + r"|has died|Killing", l)]
+    print("\n".join("   " + l[-230:] for l in said[-70:]), flush=True)
+    print("   Diag: " + "\n   ".join(l[-230:] for l in lines if " Diag " in l)[-3500:], flush=True)
+    print(sh("cat /proc/meminfo | head -3"), flush=True)
+
+
 def compile_with_profile():
     # What Android does on its own some hours after an install (a sideloaded app's profile is
     # written by ProfileInstaller on its first run, then compiled while the phone charges).
@@ -376,6 +391,16 @@ if starts_only:
     compile_with_profile()
     starts_report("compiled with its profile, again", n=9)
     sys.exit(1 if failures else 0)
+
+if len(sys.argv) > 4 and sys.argv[4] == "recite":
+    cold_start()
+    if step("passages", is_("Faḍāʾil"), is_("Āyat al-Kursī")) and step("passage", is_("Āyat al-Kursī"), is_("Réciter")):
+        if step("recite", is_("Réciter"), lambda t: t.startswith("Télécharger") or t.startswith("Commencer") or t == "Arrêter"):
+            recite()
+    ended()
+    print("SMOKE " + ("FAILED: " + "; ".join(failures) if failures else "OK"), flush=True)
+    sys.exit(1 if failures else 0)
+
 
 def laid_out(name, what):
     """Another way to lay the text out, chosen in its sheet (which stays open on a choice since 3.0.0)."""
@@ -490,6 +515,7 @@ if step("passages", is_("Faḍāʾil"), is_("Āyat al-Kursī")):
     if step("passage", is_("Āyat al-Kursī"), is_("Réciter")):
         if step("recite", is_("Réciter"), lambda t: t.startswith("Télécharger") or t.startswith("Commencer") or t == "Arrêter"):
             recite()
+        ended()
         sh("input keyevent 4")
         time.sleep(1.0)
     sh("input keyevent 4")
