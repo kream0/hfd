@@ -354,8 +354,8 @@ saved progress and old backups depend on them.
 
 ## The smoke test (10 Nov)
 - `.github/workflows/smoke.yml` (on pushes touching it, `tools/smoke/**`, the app's build files):
-  the release APK, plain and with R8 (`-Phfd.minify=true`, names kept), on one Android 16
-  emulator (Google's x86_64 image runs the arm64 libraries). `tools/smoke/tour.py` installs,
+  the release APK, plain and with R8 (`-Phfd.minify=true`, names kept), a job and an Android 16
+  emulator each, at the same time (since 3.0.0; one emulator for both took 45 minutes) (Google's x86_64 image runs the arm64 libraries). `tools/smoke/tour.py` installs,
   times cold starts (first frame; "fully drawn" = the text loaded, `ReportDrawnWhen`), walks the
   screens by their French labels, plays a sūra, starts Recite, scrolls al-Baqara, and fails on a
   crash or a lost class. Read the "SMOKE" lines; screenshots are the run's artifact (`gh api
@@ -929,6 +929,9 @@ saved progress and old backups depend on them.
 - `Sample` (playback): a reciter heard from the list before being chosen, in a player of its own.
 - A screen covered by another one (settings, a flow, a text) is composed but neither drawn nor
   read out: `Modifier.unlessCovered` (`AppRoot`), once the one above has settled.
+- Back belongs to an open sheet: a screen's own handler is `ScreenBack` (it waits while a sheet is open), never
+  `BackHandler`. Choosing the pages in « Affichage » composes the text's screen anew, its handler then came last
+  and Back closed the text under the sheet (caught by the smoke tour before 3.0.0 went out).
 - `FillStar`: strength, progress, the day's goal fill a star from its foot (no red → green rings).
 - The logo: `tools/logo/make.py` writes the launcher's drawables, the notification's, `logo.svg` and
   `mark.svg` (the website's: `tools/site/build.py`, needs `pip install resvg-py`); `Logo.kt` draws

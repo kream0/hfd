@@ -206,7 +206,7 @@ jobs:
               if [ "$D" = false ]; then break; fi
               if [ "$D" = true ]; then gh release delete "$TAG" --yes || true; fi
               if gh release create "$TAG" dist/hfd.apk dist/version.json \
-                --target "$GITHUB_SHA" --title "HFD $HFD_VERSION_NAME" --notes "$NOTES"; then break; fi
+                --target "$GITHUB_SHA" --title "Waraqa $HFD_VERSION_NAME" --notes "$NOTES"; then break; fi
               if [ "$attempt" = 3 ]; then exit 1; fi
               sleep $((attempt * 20))
             done

@@ -5,9 +5,9 @@ import app.hfd.ui.components.LitScreen
 import app.hfd.ui.components.Make
 import app.hfd.ui.components.QueueBar
 import app.hfd.ui.components.ReciteCard
+import app.hfd.ui.components.ScreenBack
 import app.hfd.ui.components.TopLine
 import androidx.compose.ui.unit.sp
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -92,7 +92,7 @@ fun ReviewScreen(testOf: String?, only: List<AyahRef>?, onClose: () -> Unit) {
         Graph.player.pause()
         onClose()
     }
-    BackHandler(onBack = close)
+    ScreenBack(onBack = close)
 
     val c = content
     val test = testOf?.let { c?.fadila(it) }

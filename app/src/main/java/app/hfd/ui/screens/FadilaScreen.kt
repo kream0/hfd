@@ -1,6 +1,5 @@
 package app.hfd.ui.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +12,7 @@ import app.hfd.ui.components.LocalFoot
 import app.hfd.ui.components.Make
 import app.hfd.ui.components.ReadingFrame
 import app.hfd.ui.components.RoundBtn
+import app.hfd.ui.components.ScreenBack
 import app.hfd.ui.components.TextTitle
 import app.hfd.ui.components.displaySheet
 import app.hfd.ui.components.glass
@@ -92,7 +92,7 @@ fun FadilaScreen(id: String, app: AppViewModel, onBack: () -> Unit) {
     LaunchedEffect(settings.showTranslation, lang) {
         if (settings.showTranslation) Graph.content.ensureTranslation(lang)
     }
-    BackHandler(onBack = onBack)
+    ScreenBack(onBack = onBack)
 
     val c = content
     val f = c?.fadila(id)

@@ -4,11 +4,11 @@ import app.hfd.ui.components.Light
 import app.hfd.ui.components.LitScreen
 import app.hfd.ui.components.Make
 import app.hfd.ui.components.ReciteCard
+import app.hfd.ui.components.ScreenBack
 import app.hfd.ui.components.StepTrack
 import app.hfd.ui.components.TopLine
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,7 +99,7 @@ fun LearnScreen(onClose: () -> Unit) {
         if (np?.session?.tag?.startsWith("learn:") == true) Graph.player.pause()
         onClose()
     }
-    BackHandler(onBack = close)
+    ScreenBack(onBack = close)
 
     val c = content
     val s = session?.learn

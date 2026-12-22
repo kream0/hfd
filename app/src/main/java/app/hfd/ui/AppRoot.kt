@@ -2,7 +2,6 @@ package app.hfd.ui
 
 import android.app.Activity
 import android.os.Build
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -67,8 +66,10 @@ import app.hfd.ui.components.Ic
 import app.hfd.ui.components.LocalBackdrop
 import app.hfd.ui.components.LocalFoot
 import app.hfd.ui.components.LocalLights
+import app.hfd.ui.components.LocalSheetOpen
 import app.hfd.ui.components.LocalSheets
 import app.hfd.ui.components.ProvideTajweed
+import app.hfd.ui.components.ScreenBack
 import app.hfd.ui.components.SheetAction
 import app.hfd.ui.components.SheetHost
 import app.hfd.ui.components.SheetSpec
@@ -142,7 +143,7 @@ fun AppRoot(app: AppViewModel) {
     val flowUp = remember { MutableTransitionState(false) }
     val settingsUp = updateTransition(app.settings.size to app.settings.lastOrNull(), label = "settings")
 
-    CompositionLocalProvider(LocalSheets provides openSheet, LocalLights provides lights()) {
+    CompositionLocalProvider(LocalSheets provides openSheet, LocalSheetOpen provides (sheet != null), LocalLights provides lights()) {
         ProvideTajweed {
             Box(Modifier.fillMaxSize().background(P.background)) {
                 Box(Modifier.fillMaxSize().behindGlass(underSheet) { sheetUp.currentState || sheetUp.targetState || sheet != null }) {
@@ -221,7 +222,7 @@ private fun Main(app: AppViewModel, open: String?, menu: Boolean, onMenu: (Boole
                 }
             }
             if (menu) {
-                BackHandler { onMenu(false) }
+                ScreenBack { onMenu(false) }
             }
             AnimatedVisibility(menu, enter = fadeIn(), exit = fadeOut()) {
                 Box(Modifier.fillMaxSize().background(P.scrim).clickable(remember { MutableInteractionSource() }, indication = null) { onMenu(false) })
@@ -264,7 +265,7 @@ private fun SettingsOverlay(app: AppViewModel, pages: Transition<Pair<Int, Setti
         if (page != null) SettingsScreen(page, onOpen = app::openSettings, onBack = app::closeSettings)
         else Box(Modifier.fillMaxSize())
     }
-    if (app.settings.isNotEmpty()) BackHandler(onBack = app::closeSettings)
+    if (app.settings.isNotEmpty()) ScreenBack(onBack = app::closeSettings)
 }
 
 /** Learn / Review / Test cover the whole screen. */

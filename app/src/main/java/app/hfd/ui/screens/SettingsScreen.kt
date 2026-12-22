@@ -3,7 +3,6 @@ package app.hfd.ui.screens
 import android.app.Activity
 import android.content.Context
 import android.os.Build
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -80,6 +79,7 @@ import app.hfd.ui.components.LocalSheets
 import app.hfd.ui.components.Make
 import app.hfd.ui.components.PillButton
 import app.hfd.ui.components.RoundBtn
+import app.hfd.ui.components.ScreenBack
 import app.hfd.ui.components.Segmented
 import app.hfd.ui.components.SettingBlock
 import app.hfd.ui.components.SettingLine
@@ -107,7 +107,7 @@ import kotlinx.coroutines.withContext
 fun SettingsScreen(page: SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) {
     val settings by Graph.settings.state.collectAsStateWithLifecycle()
     val content by Graph.content.content.collectAsStateWithLifecycle()
-    BackHandler(onBack = onBack)
+    ScreenBack(onBack = onBack)
     // (A page's own place in its list: the next page begins at its top.)
     key(page) {
         val list = rememberLazyListState()

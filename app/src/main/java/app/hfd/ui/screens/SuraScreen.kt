@@ -1,7 +1,6 @@
 package app.hfd.ui.screens
 
 import android.content.Context
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,6 +18,7 @@ import app.hfd.ui.components.Make
 import app.hfd.ui.components.PartLine
 import app.hfd.ui.components.ReadingFrame
 import app.hfd.ui.components.RoundBtn
+import app.hfd.ui.components.ScreenBack
 import app.hfd.ui.components.TextTitle
 import app.hfd.ui.components.displaySheet
 import app.hfd.ui.components.glass
@@ -148,7 +148,7 @@ fun SuraScreen(
     KeepScreenOn()
     val content by Graph.content.content.collectAsStateWithLifecycle()
     val settings by Graph.settings.state.collectAsStateWithLifecycle()
-    BackHandler(onBack = onBack)
+    ScreenBack(onBack = onBack)
     val c = content
     val meta = c?.suras?.getOrNull(sura - 1)
     if (c == null || meta == null) {
@@ -529,10 +529,10 @@ private fun ReaderFrame(
                 )
             },
         )
-        if (alone) BackHandler { onAlone?.invoke(false) }
+        if (alone) ScreenBack { onAlone?.invoke(false) }
         // Going elsewhere, from here: the search and the lists over the text.
         AnimatedVisibility(going, enter = fadeIn() + slideInVertically { -it / 10 }, exit = fadeOut() + slideOutVertically { -it / 10 }) {
-            BackHandler { going = false }
+            ScreenBack { going = false }
             QuranBrowser(
                 onOpen = { s, a ->
                     going = false

@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -141,9 +142,19 @@ fun SheetHost(spec: SheetSpec?, visible: MutableTransitionState<Boolean>, onShow
             }
         }
     }
-    // Registered only while open so it outranks handlers of screens underneath (e.g. the player).
+    // Back is the sheet's while it is open: the screens' own wait (ScreenBack).
     if (spec != null) BackHandler(onBack = onDismiss)
 }
+
+/** Whether a sheet is open over the screens. */
+val LocalSheetOpen = compositionLocalOf { false }
+
+/**
+ * Back for a screen. The last handler composed is asked first, and a choice made in a sheet can
+ * compose the screen under it anew (the text's layout): so a screen's waits while a sheet is open.
+ */
+@Composable
+fun ScreenBack(onBack: () -> Unit) = BackHandler(enabled = !LocalSheetOpen.current, onBack = onBack)
 
 /** One of a sheet's two or three main actions: a tall tile, its icon above its name. */
 @Composable

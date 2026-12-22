@@ -9,6 +9,7 @@ import app.hfd.ui.components.Light
 import app.hfd.ui.components.LitScreen
 import app.hfd.ui.components.Make
 import app.hfd.ui.components.RoundBtn
+import app.hfd.ui.components.ScreenBack
 import app.hfd.ui.components.SeekBar
 import app.hfd.ui.components.TopLine
 import app.hfd.ui.components.Veil
@@ -19,7 +20,6 @@ import app.hfd.ui.components.lamp
 import app.hfd.ui.components.voicePanes
 import android.Manifest
 import android.content.pm.PackageManager
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -178,7 +178,7 @@ fun ReciteScreen(onClose: () -> Unit) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) s.start()
         else mic.launch(Manifest.permission.RECORD_AUDIO)
     }
-    BackHandler(onBack = onClose)
+    ScreenBack(onBack = onClose)
     // The microphone opened this: it listens without another tap, once the model is on the phone.
     var began by remember(s) { mutableStateOf(false) }
     LaunchedEffect(s, ready) {

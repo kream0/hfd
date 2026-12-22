@@ -298,7 +298,12 @@ class ScreenshotTest {
         rule.onNodeWithTag("layout").performSemanticsAction(SemanticsActions.OnClick)
         both("sura-layout")
         rule.onNodeWithText(rule.activity.getString(R.string.layout_pages)).performSemanticsAction(SemanticsActions.OnClick)
+        rule.mainClock.advanceTimeBy(1_000)
+        // Back closes the sheet, not the text it has just laid out anew.
         ui { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.mainClock.advanceTimeBy(1_000)
+        org.junit.Assert.assertEquals("sura:18", vm.fadila)
+        rule.onNodeWithText(rule.activity.getString(R.string.layout_pages)).assertDoesNotExist()
         // The pages, each whole on the screen: Āyat al-Kursī's (the āya asked for lit); the last, three sūras on it.
         ui { vm.openSura(2, 255) }
         rule.mainClock.advanceTimeBy(1_000)
