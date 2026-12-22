@@ -7,9 +7,11 @@ progress nor the updates**), the launcher's entry (the alias `app.hfd.MainActivi
 (`hfd_settings`, `hfd_updater`), the planned reminders' names (`Reminders.TAG`…; the workers' old classes:
 `OldNames`), old backups (`"app": "hfd"`, still read), the diagnostics' ntfy topic, the signing key's alias, the
 working branch. `OldNamesTest` and the smoke test's "upgrade" (the new build installed over the published
-release) check that. The repository: this session can't rename it (403, "Repository settings writes are not
-permitted"); GitHub redirects the old address (releases, git) as long as **no repository named `hfd` is made
-again**, but not the website's.
+release) check that. The repository is `kream0/waraqa`
+since 22 Dec (renamed by the owner: a session gets a 403 on settings); GitHub redirects the old address
+(releases, git, what installed apps ask for: checked) as long as **no repository named `hfd` is made again**, but
+not the website's, now https://kream0.github.io/waraqa/. A session opened under the old name keeps it for `gh api`
+and git; paths below as `/home/user/hfd` are the clone's folder, whatever it is called.
 
 ## How the owner works
 - No manual steps for them (GitHub UI, git, CI buttons, adb). Do everything yourself: commit,

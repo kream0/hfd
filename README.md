@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/icon.png" width="96" alt=""></p>
 <h1 align="center">Waraqa</h1>
 <p align="center">Learn by heart, by ear and āya by āya, the Qur'an passages with established virtues (faḍāʾil).</p>
-<p align="center"><a href="https://github.com/kream0/hfd/releases/latest/download/waraqa.apk"><b>Download the latest APK</b></a> · Android 8.0+ · <a href="https://kream0.github.io/hfd/">Website</a></p>
+<p align="center"><a href="https://github.com/kream0/waraqa/releases/latest/download/waraqa.apk"><b>Download the latest APK</b></a> · Android 8.0+ · <a href="https://kream0.github.io/waraqa/">Website</a></p>
 
 A personal, sideloaded Android app: listen, repeat, test yourself and track progress per āya.
 Offline-first, no accounts, no ads. English and French UI. Diagnostics for the developer (see
@@ -31,7 +31,7 @@ Robolectric, in French; GitHub shows the day ones in its light mode.)
 
 ## Install
 
-**https://github.com/kream0/hfd/releases/latest/download/waraqa.apk**
+**https://github.com/kream0/waraqa/releases/latest/download/waraqa.apk**
 
 Open that link on the phone, allow "install unknown apps" for the browser, then install. After
 that the app updates itself from new releases. Android 8.0 or newer.
@@ -231,7 +231,7 @@ Later: word-by-word highlighting while listening (Quran.com / QUL timings).
 
 | | |
 |---|---|
-| **Website** | `docs/`, published by the *Site* workflow (`.github/workflows/pages.yml`) to <https://kream0.github.io/hfd/>. `tools/site/build.py` writes it (`index.html`, `icon.png`, `og.png`) from `tools/site/`, the app's own Tanzil text, verified virtues and screenshots. |
+| **Website** | `docs/`, published by the *Site* workflow (`.github/workflows/pages.yml`) to <https://kream0.github.io/waraqa/>. `tools/site/build.py` writes it (`index.html`, `icon.png`, `og.png`) from `tools/site/`, the app's own Tanzil text, verified virtues and screenshots. |
 
 ## Releasing
 

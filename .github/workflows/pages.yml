@@ -1,7 +1,7 @@
 name: Site
 
 # Publishes docs/ (the website: tools/site/build.py writes it) to GitHub Pages,
-# https://kream0.github.io/hfd/ (the address follows the repository's name). Pages' source must be "GitHub Actions" (Settings → Pages).
+# https://kream0.github.io/waraqa/ (the address follows the repository's name). Pages' source must be "GitHub Actions" (Settings → Pages).
 on:
   push:
     branches: [claude/hfd-quran-learning-app-n48y3d]

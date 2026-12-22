@@ -16,7 +16,7 @@ val releaseVersionName = System.getenv("WARAQA_VERSION_NAME")?.takeIf { it.isNot
 val releaseVersionCode = System.getenv("WARAQA_VERSION_CODE")?.toIntOrNull()
 
 // Where the in-app updater looks for new builds (the latest published release).
-val updateRepo = System.getenv("GITHUB_REPOSITORY") ?: "kream0/hfd"
+val updateRepo = System.getenv("GITHUB_REPOSITORY") ?: "kream0/waraqa"
 
 // A private keystore can be supplied through env vars (see README / the CI workflow).
 // Without one, builds are signed with the public dev key in /keystore so updates still

@@ -26,7 +26,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SITE = os.path.join(ROOT, "tools", "site")
 DOCS = os.path.join(ROOT, "docs")
 FONTS = os.path.join(ROOT, "app", "src", "main", "res", "font")
-APK = "https://github.com/kream0/hfd/releases/latest/download/waraqa.apk"
+APK = "https://github.com/kream0/waraqa/releases/latest/download/waraqa.apk"
 
 
 def read(*p):
