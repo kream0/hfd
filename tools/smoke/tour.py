@@ -7,7 +7,8 @@ the main screens through the accessibility tree (French labels), scrolls a long 
 times, and takes a screenshot of each screen. Fails on a crash, on a screen that doesn't come, or
 on a class / method / serializer the build lost (what R8 could break). With "starts", only the
 compiled starts are timed again (two builds compared on one emulator, one after the other);
-with "update", an old build must be offered the latest release by its updater.
+with "update", an old build must be offered the latest release by its updater; with "frames", only
+the frame times of what scrolls are taken (glass.yml: two builds compared on one emulator).
 """
 import json, os, re, statistics, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -80,6 +81,17 @@ def shot(name):
         f.write(png)
 
 
+def frozen():
+    """Android's "isn't responding", if it is up: what the app's threads were doing."""
+    if "isn't responding" not in sh("uiautomator dump /sdcard/anr.xml; cat /sdcard/anr.xml"):
+        return
+    print("SMOKE the app isn't responding:", flush=True)
+    trace = sh("dumpsys dropbox --print data_app_anr")
+    at = trace.rfind('"main" prio=')
+    for line in (trace[at:].splitlines()[:45] if at >= 0 else trace.splitlines()[-45:]):
+        print("   " + line[:200], flush=True)
+
+
 def step(name, want, then=None, seconds=25):
     """Taps the node [want] finds, waits for [then], takes the screen's picture."""
     later = find(is_("Plus tard"))  # the update sheet, should a newer release be out
@@ -94,6 +106,7 @@ def step(name, want, then=None, seconds=25):
     if then and not wait(then, seconds):
         failures.append(f"{name}: the screen didn't come")
         shot(name + "-missing")
+        frozen()
         return False
     shot(name)
     print(f"SMOKE screen {name}: ok", flush=True)
@@ -290,6 +303,41 @@ if starts_only:
     time.sleep(8)  # ProfileInstaller writes the profile a few seconds into the first run
     compile_with_profile()
     starts_report("compiled with its profile, again", n=9)
+    sys.exit(1 if failures else 0)
+
+if len(sys.argv) > 4 and sys.argv[4] == "frames":
+    def scrolled(name, times, x0, y0, x1, y1, ms=220, rest=0.5):
+        sh(f"dumpsys gfxinfo {PKG} reset")
+        for _ in range(times):
+            sh(f"input swipe {x0} {y0} {x1} {y1} {ms}")
+            time.sleep(rest)
+        frames(name)
+
+    cold_start()
+    time.sleep(8)
+    compile_with_profile()
+    starts_report("compiled", n=5)
+    size = re.search(r"(\d+)x(\d+)", sh("wm size"))
+    W, H = (int(size.group(1)), int(size.group(2))) if size else (1080, 2400)
+    up = (W // 2, int(H * 0.72), W // 2, int(H * 0.28))
+    if step("passages", is_("Faḍāʾil"), is_("Āyat al-Kursī")):
+        scrolled("passages scrolled", 8, *up)
+    if step("quran", is_("Coran"), starts("Al-Baqara")) and step("sura", starts("Al-Baqara"), is_(GO), seconds=40):
+        scrolled("sura scrolled", 12, *up)
+        if step("layout", starts("Affichage : "), is_("Pages du muṣḥaf")) and step("pages", is_("Pages du muṣḥaf"), starts("Affichage : Pages")):
+            if find(is_("Texte continu")):  # (the sheet stays open on a choice since 3.0.0)
+                sh("input keyevent 4")
+                time.sleep(1.0)
+            scrolled("pages turned", 12, int(W * 0.15), H // 2, int(W * 0.85), H // 2, 180, 0.9)
+            shot("pages-turned")
+        if step("layout-2", starts("Affichage : "), is_("Texte continu")) and step("flow", is_("Texte continu"), starts("Affichage : Texte")):
+            if find(is_("Verset par verset")):
+                sh("input keyevent 4")
+                time.sleep(1.0)
+            scrolled("running text scrolled", 10, *up)
+            shot("flow-scrolled")
+    if failures:
+        print("SMOKE FAILED: " + "; ".join(failures), flush=True)
     sys.exit(1 if failures else 0)
 
 # ------------------------------------------------------------------ starts

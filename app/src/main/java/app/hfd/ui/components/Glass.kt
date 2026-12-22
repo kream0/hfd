@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -70,6 +71,9 @@ import kotlin.math.sin
  * the glass is tinted instead.
  */
 private val frosts = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2
+
+/** How many times smaller than the screen what lies behind the glass is drawn to be frosted. */
+private const val FROST = 4f
 
 /** What some glass is looked through at: the content behind it, kept as it is drawn. */
 class Backdrop internal constructor(internal val layer: GraphicsLayer) {
@@ -126,19 +130,25 @@ fun Modifier.glass(radius: Dp = 999.dp, sheet: Boolean = false, shadow: Boolean 
             val sheen = if (sheet) null else slanted(155f, size, 0f to p.glassTop, 0.62f to p.glassEnd)
             val rim = rim(p, size)
             val cast = Cast(shape, p.shadow, 14.dp.toPx(), 34.dp.toPx())
-            val reach = ceil(blur.toPx()).toInt()
-            val effect = if (frost != null) frosted(blur.toPx()) else null
+            val reach = ceil(blur.toPx() / FROST).toInt()
+            val effect = if (frost != null) frosted(blur.toPx() / FROST) else null
             onDrawBehind {
                 if (shadow) cast.draw(this)
                 if (behind != null && frost != null) {
-                    // (Wider than the glass, so that its edges are frosted by what is beside it.)
+                    // (Wider than the glass, so that its edges are frosted by what is beside it; and
+                    // drawn small, then enlarged: frosted, no detail is left to lose, and it is drawn
+                    // again at every frame of what scrolls behind.)
                     frost.renderEffect = effect
                     frost.topLeft = IntOffset(-reach, -reach)
-                    frost.record(IntSize(ceil(size.width).toInt() + 2 * reach, ceil(size.height).toInt() + 2 * reach)) {
+                    frost.record(IntSize(ceil(size.width / FROST).toInt() + 2 * reach, ceil(size.height / FROST).toInt() + 2 * reach)) {
                         drawRect(p.background)
-                        translate(behind.origin.x - origin.x + reach, behind.origin.y - origin.y + reach) { drawLayer(behind.layer) }
+                        translate(reach.toFloat(), reach.toFloat()) {
+                            scale(1f / FROST, pivot = Offset.Zero) {
+                                translate(behind.origin.x - origin.x, behind.origin.y - origin.y) { drawLayer(behind.layer) }
+                            }
+                        }
                     }
-                    clipPath(shape.path) { drawLayer(frost) }
+                    clipPath(shape.path) { scale(FROST, pivot = Offset.Zero) { drawLayer(frost) } }
                 } else if (behind != null) {
                     drawPath(shape.path, p.background.copy(alpha = if (sheet) 0.6f else 0.86f))
                 }

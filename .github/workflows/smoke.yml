@@ -126,6 +126,14 @@ jobs:
             test "$(cat smoke-out/$KIND.exit)" = 0
             if [ $KIND = r8 ]; then test "$(cat smoke-out/update.exit)" = 0; fi
 
+      # An emulator that died says nothing itself: the machine may.
+      - name: What became of the emulator
+        if: failure()
+        run: |
+          free -m
+          sudo dmesg | tail -25
+          for f in $(find /tmp/android-runner ~/.android -name 'emu-crash*' -o -name '*.dmp' 2>/dev/null | head); do ls -la $f; done
+
       - uses: actions/upload-artifact@v6
         if: always()
         with:
