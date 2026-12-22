@@ -15,7 +15,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script>try{var t=localStorage.getItem("hfd-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=localStorage.getItem("waraqa-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="description" content="Waraqa, l'app Android pour apprendre par cœur les passages du Coran aux vertus établies : écouter, répéter, réciter de mémoire, suivre chaque āya. Hors ligne, sans compte.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -460,7 +460,7 @@ footer a { color: var(--dim); }
         <p class="means"><span class="ar" lang="ar">ورقة</span> la feuille, la page</p>
         <p class="claim">Le Coran par cœur, page après page. <em>Écouter, répéter, réciter de mémoire&nbsp;: l'app vous écoute et suit chaque mot.</em></p>
         <div class="cta">
-          <a class="btn btn-dl" href="https://github.com/kream0/hfd/releases/latest/download/hfd.apk" target="_blank" rel="noopener">
+          <a class="btn btn-dl" href="https://github.com/kream0/hfd/releases/latest/download/waraqa.apk" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.5M7.5 10.5l4.5 4.5 4.5-4.5M5 20h14"/></svg>
             Télécharger l'APK
             <small>Android 8+</small>
@@ -668,7 +668,7 @@ footer a { color: var(--dim); }
             <li><span class="num">3</span><div><h3>Installez, c'est tout</h3><p>Les versions suivantes arrivent depuis l'app elle-même. Android 8.0 ou plus récent.</p></div></li>
           </ol>
           <div class="cta">
-            <a class="btn btn-dl" href="https://github.com/kream0/hfd/releases/latest/download/hfd.apk" target="_blank" rel="noopener">
+            <a class="btn btn-dl" href="https://github.com/kream0/hfd/releases/latest/download/waraqa.apk" target="_blank" rel="noopener">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.5M7.5 10.5l4.5 4.5 4.5-4.5M5 20h14"/></svg>
               Télécharger l'APK
               <small>dernière version</small>
@@ -679,7 +679,7 @@ footer a { color: var(--dim); }
           <p class="label">Sur un ordinateur&nbsp;? Scannez avec le téléphone</p>
           <div class="qr-tile"><canvas id="qr" width="600" height="600" role="img" aria-label="QR code du lien de téléchargement de l'APK"></canvas></div>
           <div class="link-row">
-            <code id="apk-url">https://github.com/kream0/hfd/releases/latest/download/hfd.apk</code>
+            <code id="apk-url">https://github.com/kream0/hfd/releases/latest/download/waraqa.apk</code>
             <button type="button" id="copy">Copier</button>
           </div>
         </div>
@@ -698,7 +698,7 @@ footer a { color: var(--dim); }
 <script>
 (() => {
   // The APK link's QR code, and al-Ikhlāṣ's āyāt (words per āya), filled in by tools/site/build.py.
-  const QR = ["111111100100000000111101001111111", "100000100100100100100110001000001", "101110101001100110010100001011101", "101110101110011111000000001011101", "101110101100010010111101001011101", "100000101011011110001000001000001", "111111101010101010101010101111111", "000000001000101100011101100000000", "101111100001011101011000001111100", "010100001100111010111001001101101", "011101101010110100001010111010110", "010101001110101010110110111011100", "010011111001000101110011010111011", "010001010101000010111001001101111", "010100110010000100100010011011110", "001101010001101010001100011101100", "001100110101010001010010110110001", "111001000111110011111101001101101", "000110110110010101001110111110110", "100010001101100100011100000111110", "010010101001001001010010110011010", "110111000010010001111101001000101", "101111100101001100000000110001110", "101110001100000110011110011001101", "101101100000010101110010111111011", "000000001000011011010001100010101", "111111100001100110101011101010110", "100000101011111010101111100011101", "101110101101010001010010111111000", "101110101000110010111011110010111", "101110101111110100101010001101000", "100000100010001010111111000011100", "111111101011001101100011110100010"];
+  const QR = ["1111111000010010010111110110001111111", "1000001010110111000010011100001000001", "1011101011010100000001010010001011101", "1011101011010110110011110100101011101", "1011101000111101011111011000101011101", "1000001000011010010000000000001000001", "1111111010101010101010101010101111111", "0000000010101111111010100011100000000", "1000001010111100100101011110111001110", "1110010010111100101001001101000111110", "1101111010000111101100101111111001011", "0000010011101100000110101010010110001", "0100011001111101000010011001101101001", "1100110011110111100111010001000101010", "0110101001001011101010100001010111011", "0100010010000110100001101001110101110", "1000001101001001001011101111011010101", "1100110111101000100001001101100101110", "0001001101000110101101110101010100001", "1010010011110111100000011011111111001", "0101001101111100010000111101011011100", "1101000100001111011100110011010010110", "0100101010001011010001000001101111011", "0001100011100110111100100010111111011", "0001001000100100010111111011001100001", "1010110111100100001010110101100101000", "1000001111111001100100101111111111011", "1011000100010110100100101001001111111", "1001001100011011010110101110111111101", "0000000010100111100111010101100010000", "1111111000111011011100011000101010001", "1000001001001001100111011001100010001", "1011101001111000001111100111111110111", "1011101000010000000010110110111001001", "1011101001001100011011100101100000111", "1000001000010001100000001010111011001", "1111111010010100101110110001111100001"];
   const AYAT = [4, 2, 4, 5];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const root = document.documentElement;
@@ -854,10 +854,10 @@ footer a { color: var(--dim); }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = current === "dark" ? "#04151E" : "#EBF2F4";
   };
-  try { const saved = localStorage.getItem("hfd-theme"); if (saved === "dark" || saved === "light") root.dataset.theme = saved; } catch (e) {}
+  try { const saved = localStorage.getItem("waraqa-theme"); if (saved === "dark" || saved === "light") root.dataset.theme = saved; } catch (e) {}
   modeButtons.forEach(b => b.addEventListener("click", () => {
     root.dataset.theme = b.dataset.mode;
-    try { localStorage.setItem("hfd-theme", b.dataset.mode); } catch (e) {}
+    try { localStorage.setItem("waraqa-theme", b.dataset.mode); } catch (e) {}
     showMode();
   }));
   dark.addEventListener("change", showMode);
