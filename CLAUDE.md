@@ -391,10 +391,12 @@ and git; paths below as `/home/user/hfd` are the clone's folder, whatever it is 
   are in the class set (2,476 library classes are); to fix or drop.
 - dl.google.com/android/maven2 answers from this sandbox since 10 Nov (group-index.xml, AARs):
   a library's bytecode can be read here (`javap`) before changing its version.
-- "Waraqa isn't responding" on a **first** start of 3.0.0, twice (22 Dec, before any touch, an emulator that had just
-  booted, load 20–37 on its machine); not once in three fresh starts each of 3.0.0 and 2.13.1 made to see it
-  (3.0.0 fully drawn 5.8–9.5 s, 2.13.1 5.4–6.1). Cause unknown: `frozen()` in the tour prints the reason and
-  the threads' stacks if it comes back.
+- "Waraqa isn't responding" on the **first** start after the emulator's boot, now and then since 3.0.0 (three times on
+  22 Dec, before any touch; none in three fresh starts each of 3.0.0 and 2.13.1 made to see it): that time the first
+  frame took 9.3 s (`ui.start` in the diagnostics; 2.6–5.3 s in the other starts), and Android gives a window 5 s.
+  The machine is overloaded then (load 20–37) and the new design's first frame is its heaviest. To see before
+  lightening it: `ui.start` on the owner's phone. A smoke job that fails on "home" alone, with that dialog in
+  `<kind>-home.png`, is this: the tour prints the threads' stacks.
 - Found there: the first start after an install showed in the phone's language (fixed:
   `AppLocale.wrap` on every Android version).
 

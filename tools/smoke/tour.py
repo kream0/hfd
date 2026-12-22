@@ -476,6 +476,7 @@ report["first_start"] = {"first_frame_ms": first[0], "fully_drawn_ms": first[1]}
 print(f"SMOKE start after install: first frame {first[0]} ms, fully drawn {first[1]} ms", flush=True)
 if not wait(is_("Accueil"), 40):
     failures.append("home: the app's first screen didn't come")
+    frozen()
 shot("home")
 starts_report("as installed")
 
