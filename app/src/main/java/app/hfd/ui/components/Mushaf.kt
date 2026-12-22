@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,10 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
@@ -40,13 +39,14 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import app.hfd.core.fadail.AyahRange
@@ -138,7 +138,7 @@ fun AyatParagraph(
         }
         AnnotatedString(run.text, spans)
     }
-    val lit = P.selected.copy(alpha = if (P.isDark) 0.55f else 0.6f)
+    val lit = P.accent.copy(alpha = if (P.isDark) 0.17f else 0.14f)
     val tap = onTap
     Text(
         shown,
@@ -155,7 +155,7 @@ fun AyatParagraph(
                 val l = layout ?: return@drawBehind
                 if (l.layoutInput.text.length != run.text.length) return@drawBehind
                 if (current != null && current in run.range) {
-                    drawPath(l.getPathForRange(run.startOf(current.aya), run.endOf(current.aya)), lit)
+                    drawAya(l, run.startOf(current.aya), run.endOf(current.aya), lit)
                 }
                 val (from, to) = word ?: return@drawBehind
                 val box = l.getPathForRange(from, to).getBounds()
@@ -171,36 +171,38 @@ fun AyatParagraph(
     )
 }
 
-/** Where a page of the muṣḥaf begins in the running text: a fine line, its number in the middle (and the juzʾ it opens). */
-@Composable
-fun PageSeparator(label: String) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f).height(1.dp).background(P.outlineVariant))
-        Text(label, style = Type.label.copy(fontSize = 11.sp), color = P.textFaint, modifier = Modifier.padding(horizontal = 10.dp), maxLines = 1)
-        Box(Modifier.weight(1f).height(1.dp).background(P.outlineVariant))
+/** The lines of [l] from character [from] to [to], lit: rounded where the āya begins and where it ends. */
+private fun DrawScope.drawAya(l: TextLayoutResult, from: Int, to: Int, lit: Color) {
+    val out = 4.dp.toPx()
+    val round = CornerRadius(14.dp.toPx())
+    val first = l.getLineForOffset(from)
+    val last = l.getLineForOffset(to - 1)
+    val shape = Path()
+    for (line in first..last) {
+        val right = if (line == first) l.getHorizontalPosition(from, true) + out else size.width + out
+        val left = if (line == last) l.getHorizontalPosition(to, true) - out else -out
+        val begins = if (line == first) round else CornerRadius.Zero
+        val ends = if (line == last) round else CornerRadius.Zero
+        // (Each line down to the next one's top: lines that overlapped would show twice as bright.)
+        val bottom = if (line == last) l.getLineBottom(line) else l.getLineTop(line + 1)
+        shape.addRoundRect(RoundRect(left, l.getLineTop(line), right, bottom, topLeftCornerRadius = begins, topRightCornerRadius = begins, bottomRightCornerRadius = ends, bottomLeftCornerRadius = ends))
     }
+    drawPath(shape, lit)
 }
 
-/** A sūra's name where it begins on a page: the cartouche, [height] high. */
+/** A sūra's name where it begins on a page: between two stars, on a band of light [height] high. */
 @Composable
 private fun PageBanner(name: String, height: Dp, size: TextUnit) {
+    val light = P.accent.copy(alpha = if (P.isDark) 0.20f else 0.16f)
     Row(
-        Modifier
-            .fillMaxWidth()
-            .height(height)
-            .clip(RoundedCornerShape(height / 2))
-            .background(
-                Brush.horizontalGradient(
-                    listOf(P.accent.copy(alpha = if (P.isDark) 0.10f else 0.12f), P.accent.copy(alpha = if (P.isDark) 0.20f else 0.22f), P.accent.copy(alpha = if (P.isDark) 0.10f else 0.12f)),
-                ),
-            )
-            .padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().height(height).background(Brush.horizontalGradient(listOf(Color.Transparent, light, light, Color.Transparent))),
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Star(Modifier.size(12.dp))
-        // (The font's letters sit low in their line: raised to the cartouche's middle.)
-        Text("سورة $name", style = Type.arabicTitle.copy(fontSize = size, lineHeight = size * 1.5f), color = P.text, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).offset(y = -(size.value * 0.3f).dp), maxLines = 1)
-        Star(Modifier.size(12.dp))
+        Star(Modifier.size(11.dp))
+        // (The font's letters sit low in their line: raised to the band's middle.)
+        Text("سورة $name", style = Type.arabicTitle.copy(fontSize = size, lineHeight = size * 1.5f), color = P.text, modifier = Modifier.offset(y = -(size.value * 0.3f).dp), maxLines = 1)
+        Star(Modifier.size(11.dp))
     }
 }
 
@@ -342,7 +344,7 @@ fun MushafPage(
     onTap: (AyahRef) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 2.dp)) {
+    BoxWithConstraints(modifier.fillMaxSize().padding(horizontal = 14.dp)) {
         val density = LocalDensity.current
         val w = constraints.maxWidth.toFloat()
         val pitch = constraints.maxHeight.toFloat() / LINES
@@ -373,7 +375,7 @@ fun MushafPage(
             }
         }
         val pitchDp = with(density) { pitch.toDp() }
-        val lit = P.selected.copy(alpha = if (P.isDark) 0.55f else 0.6f)
+        val lit = P.accent.copy(alpha = if (P.isDark) 0.17f else 0.14f)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             for (line in page.lines) {
                 Box(Modifier.width(with(density) { column.toDp() }).height(pitchDp), contentAlignment = Alignment.Center) {
@@ -388,7 +390,7 @@ fun MushafPage(
                             val layouts = line.words.map { measurer.measure(shown.getValue(it.ref).subSequence(it.from, it.to), style, overflow = TextOverflow.Visible, softWrap = false, maxLines = 1, constraints = box) }
                             val widths = layouts.map { it.getLineRight(0) - it.getLineLeft(0) }
                             val said = remember(line) { line.words.joinToString(" ") { page.texts.getValue(it.ref).substring(it.from, it.to) } }
-                            WordsLine(line, said, layouts, if (justify) fitLine(widths, column, space) else centred(widths, column, space), current, recited?.let { r -> page.ayat.withIndex().associate { (i, ref) -> ref to r[i] } }, lit, mark, onTap)
+                            WordsLine(line, said, layouts, if (justify) fitLine(widths, column, space) else centred(widths, column, space), current, page.texts[current]?.length ?: 0, recited?.let { r -> page.ayat.withIndex().associate { (i, ref) -> ref to r[i] } }, lit, mark, onTap)
                         }
                     }
                 }
@@ -405,6 +407,8 @@ private fun WordsLine(
     layouts: List<TextLayoutResult>,
     fit: LineFit,
     current: AyahRef?,
+    /** How long [current]'s text is, with its end mark. */
+    length: Int,
     recited: Map<AyahRef, Int?>?,
     lit: Color,
     mark: Color,
@@ -434,14 +438,21 @@ private fun WordsLine(
             .drawBehind {
                 val right = size.width - fit.start
                 val pad = fit.gap / 2
-                // The āya lit: one band over its words on this line.
+                // The āya lit: one shape over its lines, its first and last corners rounded.
                 if (current != null) {
                     val on = line.words.indices.filter { line.words[it].ref == current }
                     if (on.isNotEmpty()) {
-                        val a = edges[on.first()].first - (if (on.first() == 0) 0f else pad)
-                        val b = edges[on.last()].second + (if (on.last() == edges.size - 1) 0f else pad)
-                        val band = size.height * 0.86f
-                        drawRoundRect(lit, Offset(right - b, (size.height - band) / 2), Size(b - a, band), CornerRadius(band * 0.3f))
+                        val out = 6.dp.toPx()
+                        val x1 = if (on.first() == 0) size.width + out else right - edges[on.first()].first + pad
+                        val x0 = if (on.last() == edges.size - 1) -out else right - edges[on.last()].second - pad
+                        val r = 14.dp.toPx()
+                        val begins = line.words[on.first()].from == 0
+                        val ends = line.words[on.last()].to == length
+                        fun corner(round: Boolean) = if (round) CornerRadius(r) else CornerRadius.Zero
+                        val shape = Path().apply {
+                            addRoundRect(RoundRect(x0, 0f, x1, size.height, topLeftCornerRadius = corner(begins), topRightCornerRadius = corner(begins), bottomRightCornerRadius = corner(ends), bottomLeftCornerRadius = corner(ends)))
+                        }
+                        drawPath(shape, lit)
                     }
                 }
                 for ((i, w) in line.words.withIndex()) {

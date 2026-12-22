@@ -135,6 +135,8 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.systemProperty("hfd.screenshots", rootProject.file("build/screenshots").absolutePath)
+                // Drawn as a GPU does (the glass is a blur): a software canvas has none.
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 // A stalled test fails instead of holding the runner (the shots so far are kept).
                 it.timeout.set(Duration.ofMinutes(8))
             }

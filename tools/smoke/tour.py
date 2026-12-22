@@ -141,6 +141,28 @@ def starts(s):
     return lambda t: t.startswith(s)
 
 
+GO = "Chercher, aller ailleurs dans le Coran"  # the pill over a sūra's text (its description)
+TEXT_EYE = ("Masquer le texte", "Afficher le texte")  # only on Recite's screen
+
+
+def aya(number):
+    """An āya's text on the reader, by its end mark: "…﴿٢٥٥﴾"."""
+    mark = "﴿" + "".join("٠١٢٣٤٥٦٧٨٩"[int(d)] for d in str(number)) + "﴾"
+    return lambda t: mark in t and len(t) > len(mark) + 8
+
+
+def sheet_back(name, want):
+    """Closes a sheet (Back), and waits for [want] on the screen under it."""
+    sh("input keyevent 4")
+    time.sleep(1.0)
+    if not wait(want, 15):
+        failures.append(f"{name}: the screen under the sheet didn't come back")
+        shot(name + "-missing")
+        return False
+    shot(name)
+    return True
+
+
 def ms(text):
     """ActivityTaskManager's "+1s234ms"."""
     m = re.match(r"\+(?:(\d+)s)?(\d+)ms", text)
@@ -319,7 +341,7 @@ def recite_anywhere(name, start, shows=is_("Récitez n'importe quel passage")):
         failures.append(f"{name}: no level button (Libre)")
     else:
         tap(level)
-        if not (wait(is_("Strict"), 10) and find(is_("Tajwīd")) and find(starts("Aucune faute"))):
+        if not (wait(is_("Strict"), 10) and find(is_("Tajwīd")) and find(starts("Rien n'est marqué"))):
             failures.append(f"{name}: the levels' sheet didn't open")
         shot(name + "-level")
         sh("input keyevent 4")
@@ -332,7 +354,7 @@ def recite_anywhere(name, start, shows=is_("Récitez n'importe quel passage")):
 
 def search_and_favourite():
     """A reference typed in the search opens its āya and the keyboard goes; the āya is kept as a favourite."""
-    field = find(starts("Sourate, verset"))
+    field = find(starts("Sourate, 2:255"))
     if not field:
         failures.append("search: no search field")
         return
@@ -345,7 +367,7 @@ def search_and_favourite():
     before = keyboard_shown()
     shot("search")
     tap(find(is_("Al-Baqara 255")))
-    if not wait(is_("2:255"), 30):
+    if not (wait(is_(GO), 30) and wait(aya(255), 15) and find(is_("Al-Baqara 255"))):
         failures.append("search: the result didn't open at its āya")
         shot("search-open-missing")
         return
@@ -356,14 +378,14 @@ def search_and_favourite():
     shot("search-open")
     if after:
         failures.append("search: the keyboard stayed open over the sūra")
-    # Reading mode: a tap on an āya plays nothing, it offers to keep it.
-    tap(find(is_("2:255")))
-    if step("favourite", is_("Ajouter aux favoris")):
+    # Reading mode: a tap on an āya plays nothing, it offers to keep it (the sheet stays, its star lit).
+    tap(find(aya(255)))
+    if step("favourite", is_("Ajouter aux favoris"), is_("Retirer des favoris")):
         time.sleep(1.0)
         playing = re.search(r"package=" + re.escape(PKG) + r".*?state=PlaybackState \{state=(\w+)", sh("dumpsys media_session"), re.S)
         if playing and playing.group(1) == "PLAYING":
             failures.append("reading: a tap on an āya played it")
-    # Back to the tab (the sheet closed itself on the action), and the search emptied.
+    # Back to the tab, and the search emptied.
     if find(is_("Ajouter aux favoris")) or find(is_("Retirer des favoris")):
         sh("input keyevent 4")
         time.sleep(1.0)
@@ -395,7 +417,7 @@ def search_and_favourite():
 def go_while_listening():
     """While an āya is recited, the bar over the text goes to another: the text stays there (it used to
     jump back to the āya recited), a chip offers the way back, and takes it."""
-    bar = find(is_("Chercher, aller ailleurs dans le Coran"))
+    bar = find(is_(GO))
     if not bar:
         failures.append("go: no bar over the text")
         return
@@ -412,9 +434,9 @@ def go_while_listening():
         sh("input keyevent 4")
         return
     tap(find(is_("Al-Baqara 150")))
-    arrived = wait(is_("2:150"), 20)
+    arrived = wait(aya(150), 20)
     time.sleep(9)
-    stayed = find(is_("2:150")) is not None and find(is_("Al-Baqara · 150")) is not None
+    stayed = find(aya(150)) is not None and find(is_("Al-Baqara 150")) is not None
     chip = find(starts("Revenir à l"))
     report["go while listening"] = {"arrived": bool(arrived), "stayed": stayed, "chip": bool(chip)}
     print(f"SMOKE going to 2:150 while 2:255 is recited: arrived {bool(arrived)}, still there after 9 s {stayed}, way back offered {bool(chip)}", flush=True)
@@ -427,7 +449,7 @@ def go_while_listening():
     tap(chip)
     # (The recitation went on meanwhile: the āya recited is 255 or one after it.)
     def recited(t):
-        m = re.fullmatch(r"Al-Baqara · (\d+)", t)
+        m = re.fullmatch(r"Al-Baqara (\d+)", t)
         return m is not None and int(m.group(1)) >= 255
     back = wait(recited, 15)
     time.sleep(2.0)
@@ -462,7 +484,7 @@ def page_shown():
 
 def reading_layouts():
     """How a sūra is laid out (2.13.0): the muṣḥaf's pages, turned to the left; the text running on; back to an āya at a time."""
-    if not (step("layout", starts("Affichage : "), is_("Pages du muṣḥaf")) and step("pages", is_("Pages du muṣḥaf"), starts("Affichage : Pages"))):
+    if not (step("layout", starts("Affichage : "), is_("Pages du muṣḥaf")) and step("layout-pages", is_("Pages du muṣḥaf")) and sheet_back("pages", starts("Affichage : Pages"))):
         return
     before = page_shown()
     sh(f"dumpsys gfxinfo {PKG} reset")
@@ -477,7 +499,7 @@ def reading_layouts():
     if not before or not after or after <= before:
         failures.append(f"pages: turning to the left went from page {before} to {after}")
     shot("pages-turned")
-    if step("layout-2", starts("Affichage : "), is_("Texte continu")) and step("flow", is_("Texte continu"), starts("Affichage : Texte")):
+    if step("layout-2", starts("Affichage : "), is_("Texte continu")) and step("layout-flow", is_("Texte continu")) and sheet_back("flow", starts("Affichage : Texte")):
         sh(f"dumpsys gfxinfo {PKG} reset")
         for _ in range(8):
             sh(f"input swipe {W // 2} {int(H * 0.72)} {W // 2} {int(H * 0.28)} 220")
@@ -487,7 +509,7 @@ def reading_layouts():
         # A page of running text is about two screens long: its line passes by while scrolling on.
         line = None
         for _ in range(8):
-            line = find(starts("Page "))
+            line = find(lambda t: re.fullmatch(r"page \d+", t) is not None)
             if line:
                 break
             sh(f"input swipe {W // 2} {int(H * 0.72)} {W // 2} {int(H * 0.38)} 220")
@@ -496,15 +518,15 @@ def reading_layouts():
             shot("flow-page-line")
         else:
             failures.append("running text: no page's line in view in 16 swipes")
-    if not (step("layout-3", starts("Affichage : "), is_("Verset par verset")) and step("ayat", is_("Verset par verset"), starts("Affichage : Verset"))):
+    if not (step("layout-3", starts("Affichage : "), is_("Verset par verset")) and step("layout-ayat", is_("Verset par verset")) and sheet_back("ayat", starts("Affichage : Verset"))):
         failures.append("layout: couldn't come back to an āya at a time")
 
 
 if step("quran", is_("Coran"), starts("Al-Baqara")):
     search_and_favourite()
-    if step("sura", starts("Al-Baqara"), is_("Chercher, aller ailleurs dans le Coran"), seconds=40):
+    if step("sura", starts("Al-Baqara"), is_(GO), seconds=40):
         # The sūra comes back as it was left: at the āya the search opened it at.
-        back_there = wait(lambda t: t == "Al-Baqara · 255", 15)
+        back_there = wait(is_("Al-Baqara 255"), 15)
         report["reopened at"] = bool(back_there)
         print(f"SMOKE sūra reopened where it was left (2:255): {bool(back_there)}", flush=True)
         if not back_there:
@@ -515,12 +537,14 @@ if step("quran", is_("Coran"), starts("Al-Baqara")):
         # The colours of tajwīd: an āya's rules (its sheet), and from there the legend with its switches.
         if find(is_("Couleurs du tajwīd")):
             failures.append("tajweed: a palette button is back at the top of the text")
-        tap(find(is_("2:255")))
+        text = wait(aya(255), 15)
+        if text:
+            tap(text)
         if step("tajweed-aya", is_("Tajwīd de ce verset"), is_("Couleurs du tajwīd")) and step("tajweed", is_("Couleurs du tajwīd"), is_("Lettres en couleurs")):
             if not find(starts("Madd de 6")):
                 failures.append("tajweed: the legend has no colours")
-        for _ in range(2):
-            if find(is_("Lettres en couleurs")) or find(is_("Tajwīd de ce verset")) or find(is_("Ajouter aux favoris")) or find(is_("Retirer des favoris")):
+        for _ in range(3):
+            if not find(is_("Ouvrir le lecteur")):  # a sheet is still up
                 sh("input keyevent 4")
                 time.sleep(1.0)
         # The one button, held: "Écouter" listens, and the button then pauses.
@@ -547,8 +571,8 @@ if step("quran", is_("Coran"), starts("Al-Baqara")):
             time.sleep(1.0)
         # The button's choice again: reciting, from this sūra's page (which stays shown while the
         # place is looked for), and back to the text.
-        recite_anywhere("recite from the bar", lambda: choose("Réciter en lisant"), shows=is_("Réciter · Al-Baqara"))
-        if not wait(lambda t: t.startswith("Al-Baqara · "), 20):
+        recite_anywhere("recite from the bar", lambda: choose("Réciter en lisant"), shows=lambda t: t in TEXT_EYE)
+        if not wait(lambda t: re.fullmatch(r"Al-Baqara \d+", t) is not None, 20):
             failures.append("recite from the bar: the sūra didn't come back")
         sh(f"dumpsys gfxinfo {PKG} reset")
         for _ in range(12):
@@ -564,38 +588,68 @@ if step("quran", is_("Coran"), starts("Al-Baqara")):
         sh(f"input swipe {W // 2} {int(H * 0.72)} {W // 2} {int(H * 0.28)} 220")
         time.sleep(0.5)
     frames("sura list scrolled")
-step("stats", is_("Stats"))
-if step("settings", is_("Réglages")):
-    # Tarteel's Whisper kept as the recogniser (Settings → Reciting aloud): Recite reads with it too.
-    for _ in range(12):
-        if find(is_("Tarteel")):
-            break
-        sh(f"input swipe {W // 2} {int(H * 0.7)} {W // 2} {int(H * 0.35)} 300")
-        time.sleep(0.8)
-    if step("settings-whisper", is_("Tarteel")):
-        if step("passages-2", is_("Faḍāʾil"), is_("Āyat al-Kursī")) and step("passage-2", is_("Āyat al-Kursī"), is_("Réciter")):
-            if step("recite-whisper", is_("Réciter"), lambda t: t.startswith("Télécharger") or t.startswith("Commencer") or t == "Arrêter"):
-                recite("reciting-whisper")
-            sh("input keyevent 4")
-            time.sleep(1.0)
-            sh("input keyevent 4")
-            time.sleep(1.0)
-    # Tilawa (2.12.0), the reciter's other choice: its model and the Qur'an reference come from
-    # tilawa.dev the first time it listens, then its engine (QuickJS, our ONNX Runtime) loads.
-    if step("settings-2", is_("Réglages")):
-        for _ in range(12):
-            if find(is_("Tilawa")):
-                break
-            sh(f"input swipe {W // 2} {int(H * 0.7)} {W // 2} {int(H * 0.35)} 300")
-            time.sleep(0.8)
-        if step("settings-tilawa", is_("Tilawa")):
-            if step("passages-3", is_("Faḍāʾil"), is_("Āyat al-Kursī")) and step("passage-3", is_("Āyat al-Kursī"), is_("Réciter")):
-                if step("recite-tilawa", is_("Réciter"), lambda t: t.startswith("Commencer") or t == "Arrêter"):
-                    recite("reciting-tilawa")
-                sh("input keyevent 4")
-                time.sleep(1.0)
-                sh("input keyevent 4")
-                time.sleep(1.0)
+step("stats", is_("Progrès"))
+
+
+def model(name, title):
+    """Settings → Reciting aloud: the recogniser [title] chosen, then back to the tabs."""
+    if not (step("settings-" + name, is_("Réglages"), is_("Récitation à voix haute"))
+            and step("settings-recite-" + name, is_("Récitation à voix haute"), is_(title))
+            and step("settings-chosen-" + name, is_(title))):
+        return False
+    for _ in range(2):
+        sh("input keyevent 4")
+        time.sleep(1.0)
+    if not find(is_("Accueil")):
+        failures.append(f"settings-{name}: Back didn't leave the settings")
+        return False
+    return True
+
+
+def recite_with(name, title, opened):
+    """Āyat al-Kursī recited with the recogniser [title] (settings), from its page."""
+    if not model(name, title):
+        return
+    if step("passages-" + name, is_("Faḍāʾil"), is_("Āyat al-Kursī")) and step("passage-" + name, is_("Āyat al-Kursī"), is_("Apprendre")):
+        if step("recite-" + name, is_("Réciter"), opened):
+            recite("reciting-" + name)
+        sh("input keyevent 4")
+        time.sleep(1.0)
+        sh("input keyevent 4")
+        time.sleep(1.0)
+
+
+# The settings' pages, and a reciter heard from their list.
+if step("settings", is_("Réglages"), is_("Récitateurs et audio")):
+    if step("settings-audio", is_("Récitateurs et audio"), starts("Écouter un extrait")):
+        if step("settings-sample", starts("Écouter un extrait"), is_("Arrêter l'extrait")):
+            time.sleep(4)
+            if not find(is_("Arrêter l'extrait")):  # (four āyāt last some fifteen seconds; an error stops it)
+                failures.append("settings: a reciter's sample didn't play")
+        sh("input keyevent 4")
+        time.sleep(1.0)
+    if step("settings-app", is_("Thème et langue"), starts("Waraqa ")):
+        sh("input keyevent 4")
+        time.sleep(1.0)
+    if step("settings-passages", is_("Passages affichés"), is_("Al-Fātiḥa")):
+        sh("input keyevent 4")
+        time.sleep(1.0)
+    sh("input keyevent 4")
+    time.sleep(1.0)
+# Learning an āya: the steps' screen (it listens first), and out.
+if step("passages-learn", is_("Faḍāʾil"), is_("Āyat al-Kursī")) and step("passage-learn", is_("Āyat al-Kursī"), is_("Apprendre")):
+    if step("learn", is_("Apprendre"), is_("Suivant")):
+        step("learn-next", is_("Suivant"), is_("Suivant"))
+        sh("input keyevent 4")
+        time.sleep(1.0)
+    sh("input keyevent 4")
+    time.sleep(1.0)
+ready = lambda t: t.startswith("Télécharger") or t.startswith("Commencer") or t == "Arrêter"
+# Tarteel's Whisper kept as the recogniser: Recite reads with it too.
+recite_with("whisper", "Tarteel", ready)
+# Tilawa (2.12.0), the reciter's other choice: its model and the Qur'an reference come from
+# tilawa.dev the first time it listens, then its engine (QuickJS, our ONNX Runtime) loads.
+recite_with("tilawa", "Tilawa", lambda t: t.startswith("Commencer") or t == "Arrêter")
 step("home-again", is_("Accueil"))
 
 # ------------------------------------------------------------------ compiled with its baseline profile

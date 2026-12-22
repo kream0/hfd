@@ -1,27 +1,21 @@
 package app.hfd.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,20 +24,6 @@ import app.hfd.core.fadail.Fadila
 import app.hfd.ui.text
 import app.hfd.ui.theme.P
 import app.hfd.ui.theme.Type
-
-/** Small tonal label; in the error colour for weak / fabricated narrations. */
-@Composable
-fun Chip(text: String, modifier: Modifier = Modifier, warn: Boolean = false, filled: Boolean = false) {
-    val color = if (warn) P.error else P.textDim
-    Box(
-        modifier
-            .clip(CircleShape)
-            .background(if (filled) color else if (warn) P.error.copy(alpha = 0.14f) else P.surfaceHigh)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-    ) {
-        Text(text, style = Type.label.copy(fontSize = 11.sp), color = if (filled) P.background else color, maxLines = 1)
-    }
-}
 
 /** "2:255 · 1 āya" style summary of where a faḍīla's text is. */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -54,6 +34,20 @@ fun rangesLabel(f: Fadila): String {
     else f.ranges.joinToString(" · ") { it.toString() }
     return refs + " · " + pluralStringResource(R.plurals.ayat_count, f.size, f.size)
 }
+
+/** A passage's name without its first words, when it has both ("Āl ʿImrān 18–19 · « Shahida llāh »"). */
+val Fadila.name: String
+    @Composable get() = title.text.substringBefore(" · ")
+
+/** Under the name: where the text is, or its first words when the name already says where. */
+@Composable
+fun whereLabel(f: Fadila): String {
+    val words = title(f).substringAfter(" · ", "")
+    return if (words.isEmpty()) rangesLabel(f) else words + " · " + pluralStringResource(R.plurals.ayat_count, f.size, f.size)
+}
+
+@Composable
+private fun title(f: Fadila): String = f.title.text
 
 /** "32 · 67", "113 · 114", and runs of three or more as "112–114". */
 private fun suraList(suras: List<Int>): String {
@@ -66,39 +60,27 @@ private fun suraList(suras: List<Int>): String {
         .joinToString(" · ")
 }
 
+/** A passage in a list: its star, filled as far as it is learnt, its name, where it is, and its Arabic name. */
 @Composable
-fun FadilaRow(f: Fadila, progress: Float, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun FadilaRow(f: Fadila, progress: Float, onClick: () -> Unit, modifier: Modifier = Modifier, detail: String? = null) {
     Row(
-        modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = 16.dp, end = 18.dp, top = 14.dp, bottom = 14.dp),
+        modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 68.dp).padding(start = 16.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Not begun: the star alone (an empty ring reads as a box to tick).
-        if (progress <= 0f) Star(Modifier.size(26.dp), color = P.textFaint.copy(alpha = 0.6f), outline = true)
-        else ProgressRing(progress, Modifier.size(26.dp), color = P.saveColor(progress))
+        FillStar(progress, 36.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(f.title.text, style = Type.name, color = P.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(3.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(rangesLabel(f), style = Type.label, color = P.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false))
-                if (f.isLong) {
-                    Spacer(Modifier.width(6.dp))
-                    Chip(stringResource(R.string.label_long))
-                }
-            }
+            Text(f.name, style = Type.name, color = P.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(detail ?: whereLabel(f), style = Type.label, color = P.textDim, maxLines = if (detail == null) 1 else 2, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(12.dp))
-        Text(
-            f.title.ar.orEmpty(),
-            style = Type.arabicTitle.copy(fontSize = 20.sp, lineHeight = 32.sp),
-            color = P.textDim,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 140.dp),
-        )
+        ArabicName(f.title.ar.orEmpty(), 22, Modifier.widthIn(max = 140.dp))
     }
+}
+
+/** A name in Arabic, beside the Latin one. */
+@Composable
+fun ArabicName(text: String, size: Int, modifier: Modifier = Modifier, color: Color = P.textDim) {
+    if (text.isEmpty()) return
+    Text(text, style = Type.arabicTitle.copy(fontSize = size.sp, lineHeight = (size * 2f).sp), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
 }

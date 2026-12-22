@@ -50,8 +50,8 @@ object Backup {
                 ?: throw IOException("Can't read the file")
         }
         val file = HfdJson.decodeFromString(BackupFile.serializer(), text)
-        if (file.app != "hfd") throw IOException("Not an HFD backup")
-        if (file.schema > BackupFile.SCHEMA) throw IOException("Made by a newer version of HFD")
+        if (file.app != "hfd") throw IOException("Not a Waraqa backup")
+        if (file.schema > BackupFile.SCHEMA) throw IOException("Made by a newer version of Waraqa")
         val added = Graph.progress.importLines(file.events)
         file.ranges.forEach { (id, r) -> Graph.ranges.set(id, r) }
         file.settings?.let { Graph.settings.restore(it) }

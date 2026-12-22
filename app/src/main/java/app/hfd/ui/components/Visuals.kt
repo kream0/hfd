@@ -25,7 +25,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
@@ -41,18 +40,18 @@ import kotlin.math.sin
  * The eight-pointed star of the muṣḥaf's margins (two squares, one turned an eighth), around
  * [center] with points at [radius]: the app's ornament.
  */
-fun starPath(center: Offset, radius: Float): Path {
-    // Where the two squares' sides cross, between two points.
+fun starPath(center: Offset, radius: Float): Path = Path().apply {
+    starPoints(center, radius).forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) }
+    close()
+}
+
+/** Its sixteen points, every 22.5° clockwise from the right: a tip, then where the two squares' sides cross. */
+internal fun starPoints(center: Offset, radius: Float): Array<Offset> {
     val inner = radius * (cos(PI / 4) / cos(PI / 8)).toFloat()
-    return Path().apply {
-        for (i in 0 until 16) {
-            val r = if (i % 2 == 0) radius else inner
-            val a = -PI / 2 + i * PI / 8
-            val x = center.x + (cos(a) * r).toFloat()
-            val y = center.y + (sin(a) * r).toFloat()
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
-        }
-        close()
+    return Array(16) { i ->
+        val r = if (i % 2 == 0) radius else inner
+        val a = i * PI / 8
+        Offset(center.x + (cos(a) * r).toFloat(), center.y + (sin(a) * r).toFloat())
     }
 }
 
@@ -68,7 +67,7 @@ fun Star(modifier: Modifier = Modifier.size(8.dp), color: Color = P.accent, outl
 }
 
 /**
- * Seek bar: a rounded track filled up to the playhead, which is a gold bead. Tap or drag to
+ * Seek bar: a rounded track filled up to the playhead, a bead. Tap or drag to
  * seek. [secondary] tints the track ahead up to that fraction (what is saved or buffered).
  */
 @Composable
@@ -165,56 +164,5 @@ fun Equalizer(playing: Boolean, modifier: Modifier = Modifier.size(18.dp), color
                 cornerRadius = CornerRadius(w / 2),
             )
         }
-    }
-}
-
-/**
- * A ring filled clockwise from the top up to [progress]: a goal, a passage's memorisation, a
- * download. [spinning]: an arc going round instead (waiting).
- */
-@Composable
-fun ProgressRing(
-    progress: Float,
-    modifier: Modifier = Modifier.size(18.dp),
-    color: Color = P.accent,
-    offColor: Color = P.track,
-    spinning: Boolean = false,
-) {
-    val turn = if (spinning) {
-        rememberInfiniteTransition(label = "ring")
-            .animateFloat(0f, 360f, infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "spin").value
-    } else {
-        0f
-    }
-    Canvas(modifier) {
-        val stroke = size.minDimension * 0.14f
-        val inset = stroke / 2
-        val arc = Size(size.width - stroke, size.height - stroke)
-        drawArc(offColor, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
-        if (spinning) {
-            drawArc(color, turn - 90f, 80f, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
-        } else if (progress > 0f) {
-            drawArc(color, -90f, 360f * progress.coerceIn(0f, 1f), false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
-        }
-    }
-}
-
-/** A lattice of small stars: what stands where the text is hidden, or where there is nothing yet. */
-@Composable
-fun StarField(modifier: Modifier = Modifier, color: Color = P.track, spacing: Dp = 16.dp, radius: Dp = 3.dp) {
-    Canvas(modifier) { starField(color, spacing.toPx(), radius.toPx()) }
-}
-
-private fun DrawScope.starField(color: Color, s: Float, r: Float) {
-    var row = 0
-    var y = s / 2
-    while (y < size.height) {
-        var x = if (row % 2 == 0) s / 2 else s
-        while (x < size.width) {
-            drawPath(starPath(Offset(x, y), r), color)
-            x += s
-        }
-        y += s * 0.86f
-        row++
     }
 }

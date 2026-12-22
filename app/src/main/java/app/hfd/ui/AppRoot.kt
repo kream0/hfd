@@ -1,33 +1,40 @@
 package app.hfd.ui
 
 import android.app.Activity
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ReportDrawnWhen
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -38,42 +45,51 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.activity.compose.ReportDrawnWhen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.hfd.Graph
 import app.hfd.R
 import app.hfd.core.playback.QuranListening
+import app.hfd.core.progress.Stats
 import app.hfd.core.quran.AyahRef
-import app.hfd.ui.components.Ic
-import app.hfd.ui.components.LocalSheets
+import app.hfd.data.QuranLayout
+import app.hfd.ui.components.BAR_HEIGHT
+import app.hfd.ui.components.DockHint
+import app.hfd.ui.components.DockKey
 import app.hfd.ui.components.DockMenu
-import app.hfd.ui.components.PlayerDock
+import app.hfd.ui.components.Ic
+import app.hfd.ui.components.LocalBackdrop
+import app.hfd.ui.components.LocalFoot
+import app.hfd.ui.components.LocalLights
+import app.hfd.ui.components.LocalSheets
 import app.hfd.ui.components.ProvideTajweed
 import app.hfd.ui.components.SheetAction
 import app.hfd.ui.components.SheetHost
 import app.hfd.ui.components.SheetSpec
+import app.hfd.ui.components.Star
+import app.hfd.ui.components.TabsBar
+import app.hfd.ui.components.TextBar
+import app.hfd.ui.components.Veil
+import app.hfd.ui.components.behindGlass
+import app.hfd.ui.components.dock
+import app.hfd.ui.components.glass
+import app.hfd.ui.components.rememberBackdrop
 import app.hfd.ui.screens.FadailScreen
 import app.hfd.ui.screens.FadilaScreen
 import app.hfd.ui.screens.HomeScreen
 import app.hfd.ui.screens.LearnScreen
 import app.hfd.ui.screens.QuranScreen
-import app.hfd.ui.screens.FadailEditScreen
 import app.hfd.ui.screens.ReciteScreen
 import app.hfd.ui.screens.ReviewScreen
+import app.hfd.ui.screens.SettingsScreen
 import app.hfd.ui.screens.StatsScreen
 import app.hfd.ui.screens.SuraScreen
-import app.hfd.data.QuranLayout
-import app.hfd.ui.screens.SettingsScreen
 import app.hfd.ui.theme.P
 import app.hfd.ui.theme.Type
 import app.hfd.update.UpdateState
@@ -107,7 +123,7 @@ fun AppRoot(app: AppViewModel) {
     val loaded by Graph.content.content.collectAsStateWithLifecycle()
     ReportDrawnWhen { loaded != null }
 
-    // The choice the bar's button opens when held: floating over the screen, above the button.
+    // The choice the bar's button opens when held: pills over the screen, above the button.
     var dockMenu by remember { mutableStateOf(false) }
     val open = app.fadila
     // The bar's microphone: the passage open, or anywhere in the Qur'an (the app finds what is
@@ -119,64 +135,146 @@ fun AppRoot(app: AppViewModel) {
         else if (sura != null) app.reciteAnywhere(near = Graph.reading.of(sura) ?: AyahRef(sura, 1), show = true)
         else app.reciteAnywhere(near = Graph.reading.place.value)
     }
-    val quiet = open == null && (app.tab == Tab.STATS || app.tab == Tab.SETTINGS)
+    // What the sheets are looked at through: everything under them, kept only while one is up.
+    val underSheet = rememberBackdrop()
+    val sheetUp = remember { MutableTransitionState(false) }
+    // A practice or the settings, once they cover the tabs and the text.
+    val flowUp = remember { MutableTransitionState(false) }
+    val settingsUp = updateTransition(app.settings.size to app.settings.lastOrNull(), label = "settings")
 
-    CompositionLocalProvider(LocalSheets provides openSheet) {
+    CompositionLocalProvider(LocalSheets provides openSheet, LocalLights provides lights()) {
         ProvideTajweed {
-        Box(Modifier.fillMaxSize().background(P.background)) {
-            Column(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f)) {
-                    when (app.tab) {
-                        Tab.HOME -> HomeScreen(app)
-                        Tab.FADAIL -> FadailScreen(onOpen = app::openFadila)
-                        Tab.QURAN -> QuranScreen(onOpen = app::openSura)
-                        Tab.STATS -> StatsScreen(onOpen = app::openFadila)
-                        Tab.SETTINGS -> SettingsScreen(onEditFadail = { app.editingFadail = true })
+            Box(Modifier.fillMaxSize().background(P.background)) {
+                Box(Modifier.fillMaxSize().behindGlass(underSheet) { sheetUp.currentState || sheetUp.targetState || sheet != null }) {
+                    Box(Modifier.fillMaxSize().unlessCovered(flowUp.settled || !settingsUp.isRunning && settingsUp.currentState.second != null)) {
+                        Main(app, open, dockMenu, { dockMenu = it }, recite)
                     }
-                    FadilaOverlay(app)
-                    // (Nothing to say beside it: the button alone, over the screen's corner.)
-                    PlayerDock(open, floating = true, quiet = quiet, onOpen = app::openPlaying, onRecite = recite, onMenu = { dockMenu = true }, modifier = Modifier.align(Alignment.BottomEnd))
+                    Box(Modifier.fillMaxSize().unlessCovered(flowUp.settled)) { SettingsOverlay(app, settingsUp) }
+                    FlowOverlay(app, flowUp)
+                    ToastHost(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp))
                 }
-                // The one bar: what plays or the open text, and its one button.
-                PlayerDock(open, floating = false, quiet = quiet, onOpen = app::openPlaying, onRecite = recite, onMenu = { dockMenu = true })
-                BottomNav(tab = app.tab, onTab = app::selectTab)
+                CompositionLocalProvider(LocalBackdrop provides underSheet) {
+                    SheetHost(sheet, sheetUp, onShow = { sheet = it }) { sheet = null }
+                }
             }
-            // The button held: its choice, above it; a touch elsewhere (or Back) closes it.
-            if (dockMenu) {
-                androidx.activity.compose.BackHandler { dockMenu = false }
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.32f))
-                        .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { dockMenu = false },
-                )
-            }
-            AnimatedVisibility(
-                dockMenu,
-                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 12.dp, bottom = 136.dp),
-                enter = fadeIn() + slideInVertically { it / 6 },
-                exit = fadeOut() + slideOutVertically { it / 6 },
-            ) {
-                DockMenu(open, onRecite = recite, onClose = { dockMenu = false })
-            }
-            FlowOverlay(app)
-            AnimatedVisibility(app.editingFadail, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-                FadailEditScreen(onClose = { app.editingFadail = false })
-            }
-            ToastHost(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 6.dp))
-            SheetHost(sheet, onShow = { sheet = it }) { sheet = null }
-        }
         }
     }
 }
 
+/** Whether what comes over the screen is there, whole, its entrance over. */
+private val MutableTransitionState<Boolean>.settled get() = isIdle && currentState
+
+/** A screen another one covers whole is neither drawn nor read out. */
+private fun Modifier.unlessCovered(covered: Boolean): Modifier =
+    if (covered) clearAndSetSemantics {}.drawWithContent {} else this
+
+/** How far each of the reference list's passages is learnt: the light of the window's stars. */
+@Composable
+private fun lights(): List<Float> {
+    val content by Graph.content.content.collectAsStateWithLifecycle()
+    val progress by Graph.progress.state.collectAsStateWithLifecycle()
+    return remember(content, progress) {
+        val now = System.currentTimeMillis()
+        content?.allFadail.orEmpty().map { Stats.fadila(progress, it, Graph.progress.fsrs, now).fraction }
+    }
+}
+
+/**
+ * The tabs and the text open over them, under the bar of glass at their foot: the tabs, or the
+ * open text's bar, and beside it the lamp ([DockKey]). Held, the lamp opens its choice, over the
+ * screen frosted.
+ */
+@Composable
+private fun Main(app: AppViewModel, open: String?, menu: Boolean, onMenu: (Boolean) -> Unit, recite: () -> Unit) {
+    val behind = rememberBackdrop()
+    val foot = maxOf(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 2.dp, 14.dp)
+    val frost by animateFloatAsState(if (menu) 1f else 0f, label = "menu")
+    // A muṣḥaf's page can be read alone, without the bars over it.
+    val bars = open == null || !app.pageAlone
+    val pages = QuranListening.suraOf(open) != null && Graph.settings.state.collectAsStateWithLifecycle().value.quranLayout == QuranLayout.PAGES
+    val listening = open == null && dock(null).listening
+    val textUp = remember { MutableTransitionState(false) }
+    CompositionLocalProvider(LocalFoot provides foot + BAR_HEIGHT + (if (listening) 50.dp else 0.dp)) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().frosted(frost)) {
+                Box(Modifier.fillMaxSize().behindGlass(behind)) {
+                    Box(Modifier.fillMaxSize().unlessCovered(textUp.settled)) {
+                        when (app.tab) {
+                            Tab.HOME -> HomeScreen(app)
+                            Tab.FADAIL -> FadailScreen(app)
+                            Tab.QURAN -> QuranScreen(app)
+                            Tab.STATS -> StatsScreen(app)
+                        }
+                    }
+                    FadilaOverlay(app, textUp)
+                }
+                CompositionLocalProvider(LocalBackdrop provides behind) {
+                    AnimatedVisibility(bars, Modifier.align(Alignment.BottomCenter), enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut() + slideOutVertically { it / 2 }) {
+                        Box {
+                            if (!pages) Veil(foot + if (listening) 180.dp else 124.dp, Modifier.align(Alignment.BottomCenter))
+                            // (The room on the right is the lamp's, which stays clear when the menu frosts the rest.)
+                            val room = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 12.dp, end = 12.dp + BAR_HEIGHT + 10.dp, bottom = foot)
+                            if (open != null) TextBar(open, onShow = app::openPlaying, room)
+                            else TabsBar(app.tab, app::selectTab, onShow = app::openPlaying, room)
+                        }
+                    }
+                }
+            }
+            if (menu) {
+                BackHandler { onMenu(false) }
+            }
+            AnimatedVisibility(menu, enter = fadeIn(), exit = fadeOut()) {
+                Box(Modifier.fillMaxSize().background(P.scrim).clickable(remember { MutableInteractionSource() }, indication = null) { onMenu(false) })
+            }
+            CompositionLocalProvider(LocalBackdrop provides behind) {
+                AnimatedVisibility(
+                    menu,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = foot + BAR_HEIGHT + 16.dp),
+                    enter = fadeIn() + slideInVertically { it / 5 },
+                    exit = fadeOut() + slideOutVertically { it / 5 },
+                ) {
+                    DockMenu(open, onRecite = recite, onClose = { onMenu(false) })
+                }
+                if (open == null && !menu) DockHint(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = foot + BAR_HEIGHT + (if (listening) 58.dp else 8.dp)))
+            }
+            AnimatedVisibility(bars, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = foot), enter = fadeIn(), exit = fadeOut()) {
+                DockKey(open, menu, onRecite = recite, onMenu = onMenu)
+            }
+        }
+    }
+}
+
+/** Frosts everything drawn here, as far as [amount] (0..1): under the button's menu. */
+private fun Modifier.frosted(amount: Float): Modifier = graphicsLayer {
+    if (amount > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val r = 8.dp.toPx() * amount
+        renderEffect = BlurEffect(r, r, TileMode.Clamp)
+    }
+}
+
+/** The settings, over everything but a practice: one page over the other. */
+@Composable
+private fun SettingsOverlay(app: AppViewModel, pages: Transition<Pair<Int, SettingsPage?>>) {
+    pages.AnimatedContent(
+        transitionSpec = {
+            val on = targetState.first > initialState.first
+            (slideInHorizontally { if (on) it / 3 else -it / 6 } + fadeIn()) togetherWith (slideOutHorizontally { if (on) -it / 6 else it / 3 } + fadeOut())
+        },
+    ) { (_, page) ->
+        if (page != null) SettingsScreen(page, onOpen = app::openSettings, onBack = app::closeSettings)
+        else Box(Modifier.fillMaxSize())
+    }
+    if (app.settings.isNotEmpty()) BackHandler(onBack = app::closeSettings)
+}
+
 /** Learn / Review / Test cover the whole screen. */
 @Composable
-private fun FlowOverlay(app: AppViewModel) {
+private fun FlowOverlay(app: AppViewModel, up: MutableTransitionState<Boolean>) {
     var last by remember { mutableStateOf<PracticeFlow?>(null) }
     app.flow?.let { last = it }
+    up.targetState = app.flow != null
     AnimatedVisibility(
-        visible = app.flow != null,
+        visibleState = up,
         enter = slideInVertically { it } + fadeIn(),
         exit = slideOutVertically { it } + fadeOut(),
     ) {
@@ -190,13 +288,14 @@ private fun FlowOverlay(app: AppViewModel) {
     }
 }
 
-/** Faḍīla detail (or a sūra of the Qur'an section) slides over the current tab, keeping the bottom navigation visible. */
+/** A passage (or a sūra of the Qur'an section) slides over the current tab, its own bar in the tabs' place. */
 @Composable
-private fun FadilaOverlay(app: AppViewModel) {
+private fun FadilaOverlay(app: AppViewModel, up: MutableTransitionState<Boolean>) {
     var last by remember { mutableStateOf<String?>(null) }
     app.fadila?.let { last = it }
+    up.targetState = app.fadila != null
     AnimatedVisibility(
-        visible = app.fadila != null,
+        visibleState = up,
         enter = slideInHorizontally { it / 3 } + fadeIn(),
         exit = slideOutHorizontally { it / 3 } + fadeOut(),
     ) {
@@ -213,6 +312,8 @@ private fun FadilaOverlay(app: AppViewModel) {
                     onOpen = { n -> app.openSura(n) },
                     onGo = { s, a -> app.openSura(s, a) },
                     onRecite = { from -> app.reciteAnywhere(start = from) },
+                    alone = app.pageAlone,
+                    onAlone = { app.pageAlone = it },
                     onBack = { app.fadila = null },
                 )
             }
@@ -221,57 +322,7 @@ private fun FadilaOverlay(app: AppViewModel) {
     }
 }
 
-private val Tab.icon: ImageVector
-    get() = when (this) {
-        Tab.HOME -> Ic.Home
-        Tab.FADAIL -> Ic.Star
-        Tab.QURAN -> Ic.Book
-        Tab.STATS -> Ic.Chart
-        Tab.SETTINGS -> Ic.Tune
-    }
-
-/** The tabs: an icon over its name; the one shown is lit on a pill. */
-@Composable
-private fun BottomNav(tab: Tab, onTab: (Tab) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(P.surfaceLow)
-            .navigationBarsPadding()
-            .padding(horizontal = 4.dp, vertical = 10.dp),
-    ) {
-        Tab.entries.forEach { t ->
-            val selected = t == tab
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .selectable(selected, role = Role.Tab) { onTab(t) }
-                    .padding(vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    Modifier
-                        .size(width = 60.dp, height = 32.dp)
-                        .clip(CircleShape)
-                        .background(if (selected) P.selected else Color.Transparent),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(t.icon, contentDescription = null, tint = if (selected) P.onSelected else P.textDim, modifier = Modifier.size(22.dp))
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(t.label),
-                    style = Type.label.copy(fontSize = 12.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
-                    color = if (selected) P.text else P.textDim,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
+/** A word at the top of the screen, gone by itself. */
 @Composable
 private fun ToastHost(modifier: Modifier = Modifier) {
     var message by remember { mutableStateOf<String?>(null) }
@@ -291,16 +342,12 @@ private fun ToastHost(modifier: Modifier = Modifier) {
         exit = slideOutVertically { -it } + fadeOut(),
     ) {
         Row(
-            Modifier
-                .padding(horizontal = 24.dp)
-                .clip(CircleShape)
-                .background(if (P.isDark) P.surfaceHigh else P.inverse)
-                .padding(horizontal = 16.dp, vertical = 11.dp),
+            Modifier.padding(horizontal = 24.dp).glass(24.dp, sheet = true).padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(P.accent))
+            Star(Modifier.size(12.dp), P.accent)
             Spacer(Modifier.width(10.dp))
-            Text(last, style = Type.label, color = if (P.isDark) P.text else P.onInverse, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(last, style = Type.label.copy(fontSize = 15.sp), color = P.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
     }
 }

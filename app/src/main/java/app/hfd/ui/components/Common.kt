@@ -1,13 +1,10 @@
 package app.hfd.ui.components
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -26,6 +23,10 @@ data class SheetAction(
     val label: String,
     val icon: ImageVector? = null,
     val destructive: Boolean = false,
+    /** Set: one of a few to choose from, lit when it is the one chosen. */
+    val chosen: Boolean? = null,
+    /** A line under its name. */
+    val body: String? = null,
     /** When set, tapping opens this follow-up sheet (a picker, a confirmation…) instead of closing. */
     val next: (() -> SheetSpec)? = null,
     val onClick: () -> Unit = {},
@@ -35,6 +36,11 @@ data class SheetSpec(
     val title: String,
     val subtitle: String? = null,
     val actions: List<SheetAction> = emptyList(),
+    /** Its main actions, as tiles above the others. */
+    val tiles: List<SheetAction> = emptyList(),
+    /** Beside the title, on its left (a star) and its right (a button, a switch). */
+    val leading: (@Composable () -> Unit)? = null,
+    val trailing: (@Composable () -> Unit)? = null,
     val content: (@Composable () -> Unit)? = null,
 )
 
@@ -45,12 +51,12 @@ val LocalSheets = compositionLocalOf<(SheetSpec) -> Unit> { {} }
 val LocalSheetClose = compositionLocalOf<() -> Unit> { {} }
 
 @Composable
-fun EmptyState(title: String, body: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+fun EmptyState(title: String, body: String, modifier: Modifier = Modifier, lit: Boolean = false, action: (@Composable () -> Unit)? = null) {
     Column(
         modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Star(Modifier.size(44.dp), color = P.outline, outline = true)
+        FillStar(if (lit) 1f else 0f, 60.dp)
         Spacer(Modifier.height(18.dp))
         Text(title, style = Type.displaySmall, color = P.text, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))

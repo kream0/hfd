@@ -195,7 +195,7 @@ class Updater(
     }
 
     /**
-     * Starts the system install flow. The first time, Android asks the user to allow HFD to
+     * Starts the system install flow. The first time, Android asks the user to allow Waraqa to
      * install apps; after that each update is a single confirmation.
      */
     fun install(activity: Activity) {
@@ -245,7 +245,7 @@ class Updater(
     /** Result of [install], delivered to MainActivity by the package installer. */
     fun onInstallStatus(activity: Activity, intent: Intent) {
         // Only the answer to an install started here ([install]'s token): another app could send
-        // this action with an intent of its own for HFD to start in its name.
+        // this action with an intent of its own for Waraqa to start in its name.
         val token = prefs.getString(KEY_INSTALL_TOKEN, null)
         if (token == null || intent.getStringExtra(EXTRA_INSTALL_TOKEN) != token) {
             Log.w(TAG, "install status without this install's token: ignored")
@@ -253,7 +253,7 @@ class Updater(
         }
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                // The system's confirmation screen; it is given no access to anything of HFD's.
+                // The system's confirmation screen; it is given no access to anything of Waraqa's.
                 IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)?.let {
                     it.removeFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
                         Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)

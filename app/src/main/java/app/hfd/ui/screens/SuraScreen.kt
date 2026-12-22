@@ -8,26 +8,42 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import app.hfd.ui.components.Light
+import app.hfd.ui.components.LocalFoot
+import app.hfd.ui.components.Make
+import app.hfd.ui.components.PartLine
+import app.hfd.ui.components.ReadingFrame
+import app.hfd.ui.components.RoundBtn
+import app.hfd.ui.components.TextTitle
+import app.hfd.ui.components.displaySheet
+import app.hfd.ui.components.glass
+import app.hfd.ui.components.icon
+import app.hfd.ui.components.label
+import app.hfd.ui.components.readerTop
+import app.hfd.ui.components.scrolledPx
+import app.hfd.ui.components.textFoot
+import app.hfd.ui.components.textTop
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,7 +62,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -61,7 +76,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.hfd.Graph
 import app.hfd.R
@@ -78,19 +92,16 @@ import app.hfd.ui.components.AyatParagraph
 import app.hfd.ui.components.AyatRun
 import app.hfd.ui.components.Basmala
 import app.hfd.ui.components.Ic
-import app.hfd.ui.components.IconBtn
 import app.hfd.ui.components.KeepScreenOn
 import app.hfd.ui.components.Loader
 import app.hfd.ui.components.LocalSheets
 import app.hfd.ui.components.MushafPage
-import app.hfd.ui.components.PageSeparator
 import app.hfd.ui.components.PageText
 import app.hfd.ui.components.PillButton
 import app.hfd.ui.components.PlayingChip
 import app.hfd.ui.components.PlayingPill
 import app.hfd.ui.components.SheetAction
 import app.hfd.ui.components.SheetSpec
-import app.hfd.ui.components.SuraHeader
 import app.hfd.ui.components.ayahTajweedSheet
 import app.hfd.ui.components.ayatRun
 import app.hfd.ui.components.pageText
@@ -109,15 +120,16 @@ private fun asPassage(s: SuraMeta): Fadila =
     Fadila(QuranListening.id(s.index), Localized(ar = s.name, fr = s.tname, en = s.tname), listOf(AyahRange(s.index, 1, s.ayas)))
 
 /**
- * A sūra of the Qur'an section, to read. Over the text, always there, a bar says where one is
+ * A sūra of the Qur'an section, to read. Over the text, always there, a pill of glass says where one is
  * (the sūra, the āya at the top, its juzʾ, ḥizb and page) and, touched, opens the way anywhere
- * else ([QuranBrowser]: the search and the lists, [onGo]); beside it, how the text is laid out
- * ([QuranLayout]: an āya at a time, the muṣḥaf's pages, or the text running on). The text opens
+ * else ([QuranBrowser]: the search and the lists, [onGo]); beside it, how the text is shown
+ * ([displaySheet]: an āya at a time, the muṣḥaf's pages, or the text running on; its size, its
+ * translation). A page can be read [alone], without the bars. The text opens
  * where it was asked to ([target]: a search result, a juzʾ, a favourite), else at the āya being
  * recited, else where it was last read ([app.hfd.data.ReadingPlace]): the app comes back as it was
  * left. It follows the recitation while the āya recited is in view and never pulls the reader back
  * from elsewhere ([app.hfd.ui.components.Follow]). Listening and reciting are the bar's, under
- * every screen ([app.hfd.ui.components.PlayerDock]). A tap on an āya doesn't play it: it offers to
+ * every screen ([app.hfd.ui.components.TextBar]). A tap on an āya doesn't play it: it offers to
  * keep it, to listen or to recite from there ([onRecite]). When the sūra ends the next one follows,
  * and this screen with it ([onOpen]; with the pages, [onOpen] names the sūra of the page shown).
  */
@@ -129,6 +141,8 @@ fun SuraScreen(
     onOpen: (Int) -> Unit,
     onGo: (sura: Int, aya: Int?) -> Unit,
     onRecite: (from: AyahRef) -> Unit,
+    alone: Boolean,
+    onAlone: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     KeepScreenOn()
@@ -142,7 +156,7 @@ fun SuraScreen(
         return
     }
     if (settings.quranLayout == QuranLayout.PAGES && c.parts.pages.size == Parts.PAGES && c.mushaf != null) {
-        PagesReader(c, meta, target, onTargetShown, onOpen, onGo, onRecite, onBack)
+        PagesReader(c, meta, target, onTargetShown, onOpen, onGo, onRecite, alone, onAlone, onBack)
     } else {
         // (Another layout, another list: it opens where the text was read.)
         key(settings.quranLayout) {
@@ -252,15 +266,24 @@ private fun SuraReader(
     LaunchedEffect(follow.on, current != null) { Graph.reading.following = current != null && follow.on }
 
     val onTap = { ref: AyahRef ->
-        sheets(ayaSheet(context, c, ref, ref in marked, onListen = { shown = null; Graph.playSura(ref.sura, ref) }, onRecite = { onRecite(ref) }))
+        sheets(ayaSheet(context, c, ref, onListen = { shown = null; Graph.playSura(ref.sura, ref) }, onRecite = { onRecite(ref) }))
     }
     val caption = @Composable {
         stringResource(if (meta.type == "Medinan") R.string.sura_medinan else R.string.sura_meccan) + " · " +
             pluralStringResource(R.plurals.ayat_count, meta.ayas, meta.ayas)
     }
 
-    ReaderFrame(c, meta, top, settings.quranLayout, onGo, onBack) {
-        LazyColumn(Modifier.fillMaxSize().testTag("reading"), state = listState) {
+    ReaderFrame(
+        c, meta, top, settings.quranLayout, onGo, onBack,
+        light = Light.HEADING,
+        scrolled = { listState.scrolledPx() },
+        // The text was taken elsewhere while the sūra is recited: the way back to the āya recited.
+        front = { PlayingChip(follow, player.playWhenReady, current?.let { stringResource(R.string.reader_playing_at, it.aya) }.orEmpty(), Modifier.align(Alignment.BottomCenter)) },
+    ) {
+        LazyColumn(
+            Modifier.fillMaxSize().testTag("reading"), state = listState,
+            contentPadding = PaddingValues(top = readerTop(), bottom = LocalFoot.current + 28.dp),
+        ) {
             if (!flow) {
                 readingItems(
                     content = c,
@@ -269,7 +292,7 @@ private fun SuraReader(
                     translation = if (settings.showTranslation) translations[lang] else null,
                     current = current ?: shown,
                     playing = playing,
-                    caption = { caption() },
+                    title = { TextTitle(meta.name, meta.tname, caption()) },
                     marks = { ref ->
                         if (ref in marked) {
                             { Icon(Ic.Bookmark, contentDescription = stringResource(R.string.favorite_marked), tint = P.accent, modifier = Modifier.size(16.dp)) }
@@ -283,11 +306,11 @@ private fun SuraReader(
                     onTap = onTap,
                 )
             } else {
-                item(key = "s-$sura") { SuraHeader(meta.name, caption()) }
+                item(key = "s-$sura") { TextTitle(meta.name, meta.tname, caption()) }
                 if (basmala != null) item(key = "b-$sura") { Basmala(basmala, settings.arabicSize, playing.atBasmala(sura)) }
                 val style = Type.quran(settings.arabicSize).copy(textAlign = TextAlign.Justify)
                 chunks.forEachIndexed { k, (page, run) ->
-                    if (k > 0) item(key = "sep-$page") { PageSeparator(pageLabel(c, page)) }
+                    if (k > 0) item(key = "sep-$page") { PartLine(pageLabel(c, page)) }
                     item(key = "p-$page") {
                         AyatParagraph(
                             run, style, current ?: shown, playing,
@@ -302,16 +325,13 @@ private fun SuraReader(
                 // The sūras before and after, to read on without going back to the list.
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                 ) {
-                    QuranListening.before(sura)?.let { n -> PillButton("← " + c.sura(n).tname, { onGo(n, 1) }) }
-                    QuranListening.after(sura)?.let { n -> PillButton(c.sura(n).tname + " →", { onGo(n, 1) }) }
+                    QuranListening.before(sura)?.let { n -> PillButton("← " + c.sura(n).tname, { onGo(n, 1) }, height = 46.dp) }
+                    QuranListening.after(sura)?.let { n -> PillButton(c.sura(n).tname + " →", { onGo(n, 1) }, height = 46.dp) }
                 }
             }
-            item(key = "end") { Spacer(Modifier.height(12.dp)) }
         }
-        // The text was taken elsewhere while the sūra is recited: the way back to the āya recited.
-        PlayingChip(follow, player.playWhenReady, current?.let { stringResource(R.string.reader_playing_at, it.aya) }.orEmpty(), Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -329,14 +349,13 @@ private fun PagesReader(
     onSura: (Int) -> Unit,
     onGo: (sura: Int, aya: Int?) -> Unit,
     onRecite: (from: AyahRef) -> Unit,
+    alone: Boolean,
+    onAlone: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     val sura = meta.index
-    val settings by Graph.settings.state.collectAsStateWithLifecycle()
     val np by Graph.nowPlaying.collectAsStateWithLifecycle()
     val player by Graph.player.state.collectAsStateWithLifecycle()
-    val favorites by Graph.favorites.list.collectAsStateWithLifecycle()
-    val marked = remember(favorites) { favorites.map { it.ref }.toSet() }
     val sheets = LocalSheets.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -390,27 +409,48 @@ private fun PagesReader(
     }
     LaunchedEffect(followed, current != null) { Graph.reading.following = current != null && followed }
 
-    ReaderFrame(c, meta, top, QuranLayout.PAGES, onGo, onBack, page = page) {
+    val away = playingPage?.let { it - page } ?: 0
+    ReaderFrame(
+        c, meta, top, QuranLayout.PAGES, onGo, onBack,
+        light = Light.CALM,
+        page = page,
+        alone = alone,
+        onAlone = onAlone,
+        front = {
+            PlayingPill(
+                player.playWhenReady && away != 0 && !followed,
+                // (The next pages are to the left.)
+                if (away > 0) "←" else "→",
+                current?.let { stringResource(R.string.reader_playing_at, it.aya) }.orEmpty(),
+                Modifier.align(Alignment.BottomCenter),
+            ) {
+                val p = playingPage ?: return@PlayingPill
+                scope.launch { followed = true; pager.animateScrollToPage(p - 1) }
+            }
+        },
+    ) {
+        val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             HorizontalPager(pager, Modifier.fillMaxSize().testTag("pages"), beyondViewportPageCount = 1, key = { it }) { i ->
-                MushafPage(
-                    textOf(i + 1), current ?: shown, playing,
-                    onTap = { ref ->
-                        sheets(ayaSheet(context, c, ref, ref in marked, onListen = { shown = null; Graph.playSura(ref.sura, ref) }, onRecite = { onRecite(ref) }))
-                    },
-                )
+                Box(Modifier.fillMaxSize()) {
+                    MushafPage(
+                        textOf(i + 1), current ?: shown, playing,
+                        onTap = { ref ->
+                            if (alone) onAlone(false)
+                            else sheets(ayaSheet(context, c, ref, onListen = { shown = null; Graph.playSura(ref.sura, ref) }, onRecite = { onRecite(ref) }))
+                        },
+                        modifier = Modifier.padding(
+                            top = if (alone) status + 22.dp else readerTop(),
+                            bottom = if (alone) nav + 40.dp else LocalFoot.current + 8.dp,
+                        ),
+                    )
+                    if (alone) Text(
+                        "${i + 1}", style = Type.label, color = P.textDim,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = nav + 12.dp),
+                    )
+                }
             }
-        }
-        val away = playingPage?.let { it - page } ?: 0
-        PlayingPill(
-            player.playWhenReady && away != 0 && !followed,
-            // (The next pages are to the left.)
-            if (away > 0) "←" else "→",
-            current?.let { stringResource(R.string.reader_playing_at, it.aya) }.orEmpty(),
-            Modifier.align(Alignment.BottomCenter),
-        ) {
-            val p = playingPage ?: return@PlayingPill
-            scope.launch { followed = true; pager.animateScrollToPage(p - 1) }
         }
     }
 }
@@ -422,52 +462,32 @@ private fun pageLabel(c: Content, page: Int): String {
     return if (juz != null) stringResource(R.string.reader_page_juz, page, juz) else stringResource(R.string.reader_page, page)
 }
 
-/** What can be done with an āya touched: keep it, listen or recite from it, see its rules of tajwīd. */
-private fun ayaSheet(context: Context, c: Content, ref: AyahRef, isMarked: Boolean, onListen: () -> Unit, onRecite: () -> Unit): SheetSpec {
-    val name = c.sura(ref.sura).tname
+/** What can be done with an āya touched: listen or recite from it, keep it, see its rules of tajwīd. */
+private fun ayaSheet(context: Context, c: Content, ref: AyahRef, onListen: () -> Unit, onRecite: () -> Unit): SheetSpec {
+    val name = context.getString(R.string.quran_at, c.sura(ref.sura).tname, ref.aya)
     return SheetSpec(
-        title = context.getString(R.string.quran_at, name, ref.aya),
-        actions = listOf(
-            SheetAction(context.getString(if (isMarked) R.string.favorite_remove else R.string.favorite_add), if (isMarked) Ic.Bookmark else Ic.BookmarkBorder) {
-                Graph.toast(if (Graph.favorites.toggle(ref)) R.string.favorite_added else R.string.favorite_removed)
-            },
-            SheetAction(context.getString(R.string.aya_listen_from), Ic.Play, onClick = onListen),
+        title = name,
+        subtitle = context.getString(R.string.aya_page, c.parts.pageOf(ref)),
+        trailing = {
+            val favorites by Graph.favorites.list.collectAsStateWithLifecycle()
+            val kept = favorites.any { it.ref == ref }
+            RoundBtn(
+                if (kept) Ic.Bookmark else Ic.BookmarkBorder, stringResource(if (kept) R.string.favorite_remove else R.string.favorite_add),
+                { Graph.favorites.toggle(ref) }, make = Make.Flat, tint = if (kept) P.accent else P.text,
+            )
+        },
+        tiles = listOf(
+            SheetAction(context.getString(R.string.aya_listen_from), Ic.Sound, onClick = onListen),
             SheetAction(context.getString(R.string.aya_recite_from), Ic.Mic, onClick = onRecite),
-            SheetAction(context.getString(R.string.tajweed_of_aya), Ic.Palette, next = {
-                ayahTajweedSheet(context, context.getString(R.string.quran_at, name, ref.aya), c.text(ref))
-            }),
         ),
+        actions = listOf(SheetAction(context.getString(R.string.tajweed_of_aya), Ic.Palette, next = { ayahTajweedSheet(context, name, c.text(ref)) })),
     )
 }
 
-private val QuranLayout.icon: ImageVector
-    get() = when (this) {
-        QuranLayout.AYAT -> Ic.Ayat
-        QuranLayout.PAGES -> Ic.Book
-        QuranLayout.FLOW -> Ic.Flow
-    }
-
-private val QuranLayout.label: Int
-    get() = when (this) {
-        QuranLayout.AYAT -> R.string.layout_ayat
-        QuranLayout.PAGES -> R.string.layout_pages
-        QuranLayout.FLOW -> R.string.layout_flow
-    }
-
-/** How the text is laid out, to choose: the three ways, the one in use checked. */
-private fun layoutSheet(context: Context, now: QuranLayout): SheetSpec = SheetSpec(
-    title = context.getString(R.string.reader_layout),
-    subtitle = context.getString(R.string.reader_layout_body),
-    actions = QuranLayout.entries.map { l ->
-        SheetAction(context.getString(l.label), if (l == now) Ic.Check else l.icon) {
-            Graph.settings.update { it.copy(quranLayout = l) }
-        }
-    },
-)
-
 /**
- * The reading screen around its text: the bar (back, where one is, how the text is laid out) and,
- * the bar touched, the search and the lists over the text.
+ * The reading screen around its text: the glass over its top (back, where one is, how the text is
+ * shown) and, the pill touched, the search and the lists over the text. [alone]: the text without
+ * them; Back brings them back.
  */
 @Composable
 private fun ReaderFrame(
@@ -477,40 +497,50 @@ private fun ReaderFrame(
     layout: QuranLayout,
     onGo: (sura: Int, aya: Int?) -> Unit,
     onBack: () -> Unit,
+    light: Light,
+    scrolled: () -> Int = { 0 },
     page: Int? = null,
+    alone: Boolean = false,
+    onAlone: ((Boolean) -> Unit)? = null,
+    front: @Composable BoxScope.() -> Unit = {},
     text: @Composable BoxScope.() -> Unit,
 ) {
     val sura = meta.index
     val sheets = LocalSheets.current
     val context = LocalContext.current
     var going by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(P.background)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconBtn(Ic.Back, onBack, contentDescription = stringResource(R.string.detail_back))
-                PlaceBar(c, meta, aya, page, Modifier.weight(1f).padding(horizontal = 4.dp)) { going = true }
-                IconBtn(
-                    layout.icon,
-                    { sheets(layoutSheet(context, layout)) },
-                    modifier = Modifier.testTag("layout"),
-                    contentDescription = stringResource(R.string.reader_layout_now, stringResource(layout.label)),
+    Box(Modifier.fillMaxSize()) {
+        ReadingFrame(
+            light, scrolled, bars = !alone, front = { if (!alone) front() }, content = text,
+            top = {
+                RoundBtn(Ic.Back, stringResource(R.string.detail_back), onBack)
+                PlaceBar(c, meta, aya, page, Modifier.weight(1f)) { going = true }
+                RoundBtn(
+                    layout.icon, stringResource(R.string.reader_layout_now, stringResource(layout.label)),
+                    {
+                        sheets(displaySheet(context, layouts = true, onAlone = onAlone?.let { set ->
+                            {
+                                set(true)
+                                Graph.toast(R.string.reader_alone_hint)
+                            }
+                        }))
+                    },
+                    Modifier.testTag("layout"),
                 )
-            }
-            Box(Modifier.fillMaxSize(), content = text)
-        }
+            },
+        )
+        if (alone) BackHandler { onAlone?.invoke(false) }
         // Going elsewhere, from here: the search and the lists over the text.
         AnimatedVisibility(going, enter = fadeIn() + slideInVertically { -it / 10 }, exit = fadeOut() + slideOutVertically { -it / 10 }) {
-            Box(Modifier.fillMaxSize().background(P.background)) {
-                BackHandler { going = false }
-                QuranBrowser(
-                    onOpen = { s, a ->
-                        going = false
-                        // (This sūra chosen in the list: its beginning.)
-                        onGo(s, a ?: if (s == sura) 1 else null)
-                    },
-                    onClose = { going = false },
-                )
-            }
+            BackHandler { going = false }
+            QuranBrowser(
+                onOpen = { s, a ->
+                    going = false
+                    // (This sūra chosen in the list: its beginning.)
+                    onGo(s, a ?: if (s == sura) 1 else null)
+                },
+                onClose = { going = false },
+            )
         }
     }
 }
@@ -518,11 +548,12 @@ private fun ReaderFrame(
 /** The āya at the top of the text: the first one that begins under the bar, else the one that fills the screen. */
 private fun topAya(state: LazyListState): Int? {
     val info = state.layoutInfo
-    val ayat = info.visibleItemsInfo.filter { (it.key as? String)?.startsWith("a-") == true }
-    val first = ayat.firstOrNull { it.offset >= info.viewportStartOffset } ?: ayat.lastOrNull() ?: return null
+    // (Behind the glass over the text's top, an āya is laid out but no longer read.)
+    val ayat = info.visibleItemsInfo.filter { (it.key as? String)?.startsWith("a-") == true && it.offset + it.size > info.textTop }
+    val first = ayat.firstOrNull { it.offset >= info.textTop } ?: ayat.lastOrNull() ?: return null
     // A long āya that began above and still fills most of the screen is where one is.
     val before = ayat.firstOrNull()
-    val at = if (before != null && before !== first && first.offset > (info.viewportStartOffset + info.viewportEndOffset) / 2) before else first
+    val at = if (before != null && before !== first && first.offset > (info.textTop + info.textFoot) / 2) before else first
     return AyahRef.parse((at.key as String).removePrefix("a-"))?.aya
 }
 
@@ -534,10 +565,10 @@ private fun topOfFlow(state: LazyListState, chunks: List<Pair<Int, AyatRun>>, la
     val info = state.layoutInfo
     for (item in info.visibleItemsInfo) {
         val page = (item.key as? String)?.takeIf { it.startsWith("p-") }?.removePrefix("p-")?.toIntOrNull() ?: continue
-        if (item.offset + item.size <= info.viewportStartOffset) continue
+        if (item.offset + item.size <= info.textTop) continue
         val run = chunks.firstOrNull { it.first == page }?.second ?: continue
         val l = layouts[page] ?: return run.range.from
-        val y = info.viewportStartOffset - item.offset - pad
+        val y = info.textTop - item.offset - pad
         if (y <= 0) return run.range.from
         var line = l.getLineForVerticalPosition(y.toFloat())
         if (l.getLineTop(line) < y - 2) line++
@@ -548,36 +579,28 @@ private fun topOfFlow(state: LazyListState, chunks: List<Pair<Int, AyatRun>>, la
         // (An āya that begins further down the screen's upper half is where one is; lower, the one before still fills it.)
         val next = (containing + 1..run.range.to).firstOrNull() ?: return containing
         val below = l.getLineTop(l.getLineForOffset(run.startOf(next))) - y
-        return if (below > (info.viewportEndOffset - info.viewportStartOffset) / 2) containing else next
+        return if (below > (info.textFoot - info.textTop) / 2) containing else next
     }
     return null
 }
 
 /**
- * Where one is, as a field one can touch: the sūra and the āya at the top of the text, under them
- * the juzʾ, the ḥizb and the page. Touched, it opens the search and the lists.
+ * Where one is, as a pill of glass one can touch: the sūra and the āya at the top of the text,
+ * under them the juzʾ, the ḥizb and the page. Touched, it opens the search and the lists.
  */
 @Composable
 private fun PlaceBar(c: Content, meta: SuraMeta, aya: Int, page: Int?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val ref = AyahRef(meta.index, aya.coerceIn(1, meta.ayas))
     val label = stringResource(R.string.reader_go)
-    Row(
-        modifier
-            .clip(CircleShape)
-            .background(P.surfaceHigh)
-            .clickable(onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label }
-            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        modifier.height(48.dp).glass(24.dp).clickable(onClickLabel = label, onClick = onClick).semantics { contentDescription = label }.padding(horizontal = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(Ic.Search, contentDescription = null, tint = P.textDim, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.reader_place, meta.tname, ref.aya), style = Type.name.copy(fontSize = 16.sp), color = P.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                stringResource(R.string.reader_parts, c.parts.juzOf(ref), c.parts.hizbOf(ref), page ?: c.parts.pageOf(ref)),
-                style = Type.label.copy(fontSize = 12.sp), color = P.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(stringResource(R.string.reader_place, meta.tname, ref.aya), style = Type.name.copy(fontSize = 16.sp, lineHeight = 20.sp), color = P.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            stringResource(R.string.reader_parts, c.parts.juzOf(ref), c.parts.hizbOf(ref), page ?: c.parts.pageOf(ref)),
+            style = Type.label.copy(fontSize = 13.sp, lineHeight = 16.sp), color = P.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }

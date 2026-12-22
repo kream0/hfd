@@ -1,5 +1,11 @@
 package app.hfd.ui.components
 
+import app.hfd.R
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -94,16 +100,24 @@ fun QuranText(
     color: Color,
     modifier: Modifier = Modifier,
     end: String = "",
+    /** The words from this one on are behind frosted glass ([frostedLetters]); null: all are shown. */
+    hiddenFrom: Int? = null,
 ) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val range = remember(text, word) { word?.let { Arabic.wordRanges(text).getOrNull(it) } }
     val mark = P.wordMark
     val tajweed = LocalTajweed.current
-    val shown = remember(text, end, range, mark, tajweed) {
+    val frosted = frostedLetters()
+    val accent = P.accent
+    val said = stringResource(R.string.text_hidden)
+    val hidden = remember(text, hiddenFrom) { hiddenFrom?.let { w -> Arabic.wordRanges(text).getOrNull(w)?.first } ?: text.length }
+    val shown = remember(text, end, range, mark, tajweed, hidden, frosted, accent) {
         // The letters' colours show over the marked word's.
         val spans = ArrayList<AnnotatedString.Range<SpanStyle>>()
-        if (range != null) spans += AnnotatedString.Range(SpanStyle(color = mark), range.first, range.second)
-        if (tajweed != null) spans += tajweed.spans(text)
+        if (range != null && range.second <= hidden) spans += AnnotatedString.Range(SpanStyle(color = mark), range.first, range.second)
+        if (tajweed != null) spans += tajweed.spans(text).filter { it.end <= hidden }
+        if (hidden < text.length) spans += AnnotatedString.Range(frosted, hidden, text.length)
+        if (end.isNotEmpty()) spans += AnnotatedString.Range(SpanStyle(color = accent), text.length, text.length + end.length)
         AnnotatedString(text + end, spans)
     }
     Text(
@@ -111,7 +125,8 @@ fun QuranText(
         style = style,
         color = color,
         onTextLayout = { layout = it },
-        modifier = modifier.drawBehind {
+        // (What is hidden from the eyes isn't read out either.)
+        modifier = modifier.then(if (hidden < text.length) Modifier.clearAndSetSemantics { contentDescription = (text.substring(0, hidden) + " " + said).trim() } else Modifier).drawBehind {
             val l = layout ?: return@drawBehind
             val (from, to) = range ?: return@drawBehind
             if (to > l.layoutInput.text.length) return@drawBehind
@@ -128,3 +143,15 @@ fun QuranText(
         },
     )
 }
+
+/** Letters behind frosted glass: where they are and how long, not what they say. */
+@Composable
+fun frostedLetters(color: Color = P.text, amount: Float = 1f): SpanStyle {
+    // (A text's shadow without the text: its radius is √3 deviations.)
+    val radius = with(LocalDensity.current) { FROST.toPx() } / 0.57735f
+    return remember(color, amount, radius) {
+        SpanStyle(color = color.copy(alpha = color.alpha * (1f - amount)), shadow = if (amount <= 0f) null else Shadow(color.copy(alpha = 0.55f * amount), Offset.Zero, radius * (0.25f + 0.75f * amount)))
+    }
+}
+
+private val FROST = 7.dp

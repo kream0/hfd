@@ -3,7 +3,6 @@ package app.hfd.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
-import app.hfd.R
 import app.hfd.core.fadail.Localized
 
 /** "fr" or "en": the language the UI is showing (drives which text of the dataset we pick). */

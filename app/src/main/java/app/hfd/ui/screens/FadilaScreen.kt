@@ -2,6 +2,23 @@ package app.hfd.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.sp
+import app.hfd.data.Content
+import app.hfd.ui.components.FillStar
+import app.hfd.ui.components.Light
+import app.hfd.ui.components.LocalFoot
+import app.hfd.ui.components.Make
+import app.hfd.ui.components.ReadingFrame
+import app.hfd.ui.components.RoundBtn
+import app.hfd.ui.components.TextTitle
+import app.hfd.ui.components.displaySheet
+import app.hfd.ui.components.glass
+import app.hfd.ui.components.pane
+import app.hfd.ui.components.readerTop
+import app.hfd.ui.components.scrolledPx
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,19 +29,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
 import app.hfd.core.progress.Event
 import app.hfd.core.progress.Mode
 import app.hfd.core.progress.Stats
 import app.hfd.core.srs.Rating
 import app.hfd.ui.AppViewModel
 import app.hfd.ui.components.KeepScreenOn
-import app.hfd.ui.components.ProgressRing
 import app.hfd.ui.components.PillButton
-import app.hfd.ui.components.PillStyle
-import app.hfd.ui.components.StrengthRing
 import app.hfd.ui.components.formatInterval
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,15 +44,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.hfd.Graph
@@ -48,16 +57,13 @@ import app.hfd.R
 import app.hfd.core.fadail.Fadila
 import app.hfd.core.quran.AyahRef
 import app.hfd.data.SubRange
-import app.hfd.ui.components.Chip
 import app.hfd.ui.components.Loader
 import app.hfd.ui.components.Ic
-import app.hfd.ui.components.IconBtn
 import app.hfd.ui.components.LocalSheets
 import app.hfd.ui.components.SheetAction
 import app.hfd.ui.components.SheetSpec
 import app.hfd.ui.components.autoAudio
 import app.hfd.ui.components.ayahTajweedSheet
-import app.hfd.ui.components.tajweedSheet
 import app.hfd.ui.components.rangesLabel
 import app.hfd.ui.components.readingIndex
 import app.hfd.ui.components.PlayingChip
@@ -107,44 +113,39 @@ fun FadilaScreen(id: String, app: AppViewModel, onBack: () -> Unit) {
     // The text follows the āya recited while it is in view; taken elsewhere, it stays there (Follow).
     val follow = rememberFollow(listState, if (current != null && c != null && f != null) readingIndex(c, f, current, leading = 1) else null, fromStart = true)
 
-    Box(Modifier.fillMaxSize().background(P.background)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconBtn(Ic.Back, onBack, contentDescription = stringResource(R.string.detail_back))
-                Spacer(Modifier.weight(1f))
-            }
-            if (c == null || f == null) {
-                Box(Modifier.fillMaxSize()) { Loader(Modifier.align(Alignment.Center)) }
-                return@Column
-            }
-            val title = f.title.text
-            val now = System.currentTimeMillis()
-            LazyColumn(Modifier.fillMaxSize().testTag("reading"), state = listState) {
-                item(key = "intro") { Intro(f, app) }
-                readingItems(
-                    content = c,
-                    fadila = f,
-                    arabicSize = settings.arabicSize,
-                    translation = if (settings.showTranslation) translations[lang] else null,
-                    current = current,
-                    playing = playing,
-                    marks = { ref ->
-                        val p = progress[ref.key]
-                        if (!p.started) null else {
-                            { StrengthRing(Graph.progress.fsrs.strength(p.card, now).toFloat(), Modifier.size(16.dp)) }
-                        }
-                    },
-                    onTap = { ref -> playFrom(f, title, ref) },
-                    onLongPress = { ref -> sheets(ayahActions(context, app, f, title, ref)) },
-                )
-                item(key = "end") { Spacer(Modifier.height(12.dp)) }
-            }
+    if (c == null || f == null) {
+        Box(Modifier.fillMaxSize().background(P.background)) { Loader(Modifier.align(Alignment.Center)) }
+        return
+    }
+    val title = f.title.text
+    ReadingFrame(
+        Light.HEADING, { listState.scrolledPx() },
+        top = {
+            RoundBtn(Ic.Back, stringResource(R.string.detail_back), onBack)
+            Spacer(Modifier.weight(1f))
+            RoundBtn(Ic.Ayat, stringResource(R.string.reader_layout), { sheets(displaySheet(context, layouts = false)) }, Modifier.testTag("layout"))
+        },
+        front = { PlayingChip(follow, player.playWhenReady, current?.let { stringResource(R.string.passage_playing_at, it.toString()) }.orEmpty(), Modifier.align(Alignment.BottomCenter)) },
+    ) {
+        LazyColumn(
+            Modifier.fillMaxSize().testTag("reading"), state = listState,
+            contentPadding = PaddingValues(top = readerTop() - 8.dp, bottom = LocalFoot.current + 28.dp),
+        ) {
+            item(key = "intro") { Intro(f, c, app) { ref -> sheets(ayahActions(context, app, c, f, title, ref)) } }
+            readingItems(
+                content = c,
+                fadila = f,
+                arabicSize = settings.arabicSize,
+                translation = if (settings.showTranslation) translations[lang] else null,
+                current = current,
+                playing = playing,
+                onTap = { ref -> sheets(ayahActions(context, app, c, f, title, ref)) },
+            )
         }
-        PlayingChip(follow, player.playWhenReady, current?.let { stringResource(R.string.passage_playing_at, it.toString()) }.orEmpty(), Modifier.align(Alignment.BottomCenter))
     }
 }
 
-/** Tap on an āya: play from it, within the chosen range if it's in there. */
+/** Plays from [ref], within the chosen range if it's in there. */
 private fun playFrom(f: Fadila, title: String, ref: AyahRef) {
     val ayat = f.ayat
     val index = ayat.indexOf(ref)
@@ -156,84 +157,110 @@ private fun playFrom(f: Fadila, title: String, ref: AyahRef) {
     Graph.player.play(sessionFor(f, title, range), start = ref)
 }
 
-private fun ayahActions(context: android.content.Context, app: AppViewModel, f: Fadila, title: String, ref: AyahRef): SheetSpec {
+/** What can be done with an āya of a passage: learn it, test it, listen to it; how solid it is, in its star. */
+private fun ayahActions(context: android.content.Context, app: AppViewModel, c: Content, f: Fadila, title: String, ref: AyahRef): SheetSpec {
     val index = f.ayat.indexOf(ref)
     val range = Graph.ranges.get(f.id, f.size)
     val p = Graph.progress.state.value[ref.key]
-    val strength = if (p.started) " · " + context.getString(R.string.ayah_strength, (Graph.progress.fsrs.strength(p.card, System.currentTimeMillis()) * 100).toInt()) else ""
+    val strength = if (p.started) Graph.progress.fsrs.strength(p.card, System.currentTimeMillis()).toFloat() else 0f
+    val name = context.getString(R.string.quran_at, c.sura(ref.sura).tname, ref.aya)
     return SheetSpec(
-        title = ref.toString(),
-        subtitle = title + strength,
+        title = name,
+        subtitle = if (p.started) context.getString(R.string.ayah_strength, (strength * 100).toInt()) else context.getString(R.string.ayah_state_new),
+        leading = { FillStar(strength, 46.dp) },
+        tiles = listOf(
+            SheetAction(context.getString(R.string.ayah_learn_from), Ic.Star) { app.learn(f, index) },
+            SheetAction(context.getString(R.string.ayah_test), Ic.Test) { app.review(listOf(ref)) },
+        ),
         actions = listOfNotNull(
-            SheetAction(context.getString(R.string.ayah_learn_from)) { app.learn(f, index) },
-            SheetAction(context.getString(R.string.ayah_test)) { app.review(listOf(ref)) },
-            if (p.started) null else SheetAction(context.getString(R.string.ayah_mark_known), Ic.Check) {
-                Graph.progress.record(Event.Rate(System.currentTimeMillis(), ref.key, Rating.EASY, Mode.LEARN))
-                Graph.toast(R.string.ayah_marked)
-            },
-            SheetAction(context.getString(R.string.ayah_play_from)) { playFrom(f, title, ref) },
-            SheetAction(context.getString(R.string.ayah_repeat), Ic.RepeatOne) {
+            SheetAction(context.getString(R.string.ayah_play_from), Ic.Play) { playFrom(f, title, ref) },
+            SheetAction(context.getString(R.string.ayah_repeat), Ic.Repeat) {
                 val single = SubRange(index, index)
                 Graph.ranges.set(f.id, single)
                 Graph.player.play(sessionFor(f, title, single))
             },
-            SheetAction(context.getString(R.string.ayah_range_start)) {
-                Graph.ranges.set(f.id, SubRange(index, maxOf(index, range.to)))
-            },
-            SheetAction(context.getString(R.string.ayah_range_end)) {
-                Graph.ranges.set(f.id, SubRange(minOf(index, range.from), index))
-            },
-            SheetAction(context.getString(R.string.tajweed_of_aya), Ic.Palette, next = {
-                ayahTajweedSheet(context, ref.toString(), Graph.content.content.value?.text(ref).orEmpty())
+            if (f.size < 2) null else SheetAction(context.getString(R.string.ayah_range), Ic.Range, next = {
+                SheetSpec(
+                    title = context.getString(R.string.range),
+                    subtitle = name,
+                    actions = listOf(
+                        SheetAction(context.getString(R.string.ayah_range_start), Ic.Forward) { Graph.ranges.set(f.id, SubRange(index, maxOf(index, range.to))) },
+                        SheetAction(context.getString(R.string.ayah_range_end), Ic.Back) { Graph.ranges.set(f.id, SubRange(minOf(index, range.from), index)) },
+                    ),
+                )
             }),
+            if (p.started) null else SheetAction(context.getString(R.string.ayah_mark_known), Ic.Check) {
+                Graph.progress.record(Event.Rate(System.currentTimeMillis(), ref.key, Rating.EASY, Mode.LEARN))
+                Graph.toast(R.string.ayah_marked)
+            },
+            SheetAction(context.getString(R.string.tajweed_of_aya), Ic.Palette, next = { ayahTajweedSheet(context, name, c.text(ref)) }),
         ),
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+/** Over a passage's text: its name, and on glass how each of its āyāt is known, with what to do next. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Intro(f: Fadila, app: AppViewModel) {
+private fun Intro(f: Fadila, c: Content, app: AppViewModel, onAya: (AyahRef) -> Unit) {
     val progress by Graph.progress.state.collectAsStateWithLifecycle()
     val now = System.currentTimeMillis()
     val p = Stats.fadila(progress, f, Graph.progress.fsrs, now)
     val lang = uiLanguage
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-        Text(
-            f.title.ar.orEmpty(),
-            style = Type.arabicTitle.copy(textAlign = TextAlign.Center),
-            color = P.text,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(f.title.text, style = Type.titleLarge, color = P.text, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(6.dp))
-        Text(rangesLabel(f), style = Type.label, color = P.textDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(12.dp))
-        if (f.isLong) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { Chip(stringResource(R.string.label_long)) }
-        }
-
-        // Memorisation: progress, next review, and the practice flows.
-        Spacer(Modifier.height(16.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ProgressRing(p.fraction, Modifier.size(34.dp), color = P.saveColor(p.fraction))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.progress_memorised, p.memorised, p.total), style = Type.title, color = P.text)
-                p.nextDue?.let { d ->
-                    Text(
-                        stringResource(R.string.progress_next_due, if (d <= now) stringResource(R.string.due_now) else stringResource(R.string.due_in, formatInterval(d - now, lang))),
-                        style = Type.label,
-                        color = P.textDim,
-                    )
+    val single = f.ranges.singleOrNull()?.takeIf { "sura" !in f.tags }
+    val where = (single?.let { c.sura(it.sura).tname + ", " } ?: "") + rangesLabel(f)
+    Column(Modifier.fillMaxWidth()) {
+        TextTitle(f.title.ar.orEmpty(), f.title.text, where)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).glass(32.dp).padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 18.dp)) {
+            if (f.size in 2..4) {
+                Row(Modifier.fillMaxWidth()) {
+                    f.ayat.forEach { ref ->
+                        val a = progress[ref.key]
+                        Column(
+                            Modifier.weight(1f).pane(20.dp, transparent = true).clickable { onAya(ref) }.padding(vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            FillStar(if (a.started) Graph.progress.fsrs.strength(a.card, now).toFloat() else 0f, 44.dp)
+                            Text(ref.aya.toString(), style = Type.title, color = P.text, modifier = Modifier.padding(top = 5.dp))
+                            Text(
+                                stringResource(if (!a.started) R.string.ayah_state_new else if (a.memorised && a.card.due > now) R.string.ayah_state_known else R.string.ayah_state_due),
+                                style = Type.label.copy(fontSize = 13.sp, lineHeight = 17.sp), color = P.textDim, maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FillStar(p.fraction, 48.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (f.size == 1) stringResource(if (p.started == 0) R.string.ayah_state_new else if (p.memorised == 1 && (p.nextDue ?: 0) > now) R.string.ayah_state_known else R.string.ayah_state_due).replaceFirstChar { it.uppercase() }
+                            else stringResource(R.string.passage_known, p.memorised, p.total),
+                            style = Type.title.copy(fontSize = 17.sp), color = P.text,
+                        )
+                        p.nextDue?.let { d ->
+                            Text(if (d <= now) stringResource(R.string.progress_due_today) else stringResource(R.string.progress_due_in, formatInterval(d - now, lang)), style = Type.label, color = P.textDim)
+                        }
+                    }
+                }
+                // (A passage of a page or two: one star an āya; a long sūra's would be a wall.)
+                if (f.size in 5..24) {
+                    FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        f.ayat.forEach { ref ->
+                            val a = progress[ref.key]
+                            FillStar(
+                                if (a.started) Graph.progress.fsrs.strength(a.card, now).toFloat() else 0f, 32.dp,
+                                Modifier.pane(16.dp, transparent = true).clickable { onAya(ref) }, text = ref.aya.toString(),
+                            )
+                        }
+                    }
                 }
             }
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton(stringResource(R.string.learn), { app.learn(f) }, Modifier.weight(1.4f), make = Make.Lamp)
+                if (p.started > 0) PillButton(stringResource(R.string.test), { app.test(f) }, Modifier.weight(1f))
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(stringResource(R.string.learn), { app.learn(f) }, style = PillStyle.Filled)
-            if (p.started > 0) PillButton(stringResource(R.string.test), { app.test(f) })
-        }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
     }
 }

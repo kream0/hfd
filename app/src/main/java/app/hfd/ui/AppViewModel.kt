@@ -19,7 +19,16 @@ enum class Tab(@StringRes val label: Int) {
     FADAIL(R.string.tab_fadail),
     QURAN(R.string.tab_quran),
     STATS(R.string.tab_stats),
-    SETTINGS(R.string.tab_settings),
+}
+
+/** The settings' pages: the first one leads to the others. */
+enum class SettingsPage(@StringRes val title: Int) {
+    ROOT(R.string.tab_settings),
+    GOAL(R.string.settings_goal_page),
+    PASSAGES(R.string.fadail_edit_title),
+    RECITE(R.string.settings_recite_page),
+    AUDIO(R.string.settings_audio_page),
+    APP(R.string.settings_app_page),
 }
 
 /** Full-screen practice flows, over everything else. */
@@ -38,8 +47,20 @@ class AppViewModel : ViewModel() {
     private var _fadila by mutableStateOf<String?>(null)
     private var _flow by mutableStateOf<PracticeFlow?>(null)
 
-    /** The list of which passages show is open (Settings, or the passages' tab). */
-    var editingFadail by mutableStateOf(false)
+    /** The settings' pages open, the last one shown; Back goes to the one before (or closes them). */
+    var settings by mutableStateOf<List<SettingsPage>>(emptyList())
+        private set
+
+    fun openSettings(page: SettingsPage = SettingsPage.ROOT) {
+        settings = settings + page
+    }
+
+    fun closeSettings() {
+        settings = settings.dropLast(1)
+    }
+
+    /** The muṣḥaf's page alone, without the bars over it ([app.hfd.data.QuranLayout.PAGES]). */
+    var pageAlone by mutableStateOf(false)
 
     var tab: Tab
         get() = _tab
@@ -53,6 +74,7 @@ class AppViewModel : ViewModel() {
         get() = _fadila
         set(v) {
             _fadila = v
+            if (v == null) pageAlone = false
             persist()
         }
 
@@ -154,6 +176,7 @@ class AppViewModel : ViewModel() {
         val id = Graph.nowPlaying.value?.fadilaId ?: return
         if (Graph.content.content.value?.fadila(id) != null || QuranListening.suraOf(id) != null) {
             flow = null
+            settings = emptyList()
             fadila = id
         }
     }

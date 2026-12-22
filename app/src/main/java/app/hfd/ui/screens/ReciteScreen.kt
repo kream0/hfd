@@ -1,5 +1,22 @@
 package app.hfd.ui.screens
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextDirection
+import app.hfd.core.recite.Arabic
+import app.hfd.ui.components.FillStar
+import app.hfd.ui.components.Light
+import app.hfd.ui.components.LitScreen
+import app.hfd.ui.components.Make
+import app.hfd.ui.components.RoundBtn
+import app.hfd.ui.components.SeekBar
+import app.hfd.ui.components.TopLine
+import app.hfd.ui.components.Veil
+import app.hfd.ui.components.frostedLetters
+import app.hfd.ui.components.glass
+import app.hfd.ui.components.softEdges
+import app.hfd.ui.components.lamp
+import app.hfd.ui.components.voicePanes
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -21,7 +38,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -91,7 +107,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.hfd.Graph
 import app.hfd.R
 import app.hfd.core.playback.QuranListening
-import app.hfd.core.recite.AyahResult
 import app.hfd.core.recite.ReciteTarget
 import app.hfd.core.recite.WordStatus
 import app.hfd.recite.ModelState
@@ -113,12 +128,8 @@ import androidx.compose.ui.unit.sp
 import app.hfd.ui.components.KeepScreenOn
 import app.hfd.ui.components.Ic
 import app.hfd.core.quran.QuranSearch
-import app.hfd.ui.components.IconBtn
 import app.hfd.ui.components.PillButton
-import app.hfd.ui.components.PillStyle
 import app.hfd.ui.components.SectionLabel
-import app.hfd.ui.components.Star
-import app.hfd.ui.components.card
 import app.hfd.ui.text
 import app.hfd.ui.theme.P
 import app.hfd.ui.theme.Type
@@ -187,32 +198,19 @@ fun ReciteScreen(onClose: () -> Unit) {
         sura != null -> content?.suras?.getOrNull(sura - 1)?.tname?.let { n -> ui.targets.getOrNull(ui.next?.first ?: 0)?.ref?.let { stringResource(R.string.reader_place, n, it.aya) } ?: n }
         else -> content?.fadila(ui.id)?.title?.text
     }
-    Column(Modifier.fillMaxSize().background(P.background).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(Ic.Close, onClose, contentDescription = stringResource(R.string.close))
-            Text(
-                name?.let { stringResource(R.string.recite_title, it) } ?: stringResource(R.string.recite),
-                style = Type.name,
-                color = P.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(start = 4.dp),
-            )
+    LitScreen(Light.TITLE) { Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        TopLine(
+            Ic.Close, stringResource(R.string.close), onClose, name ?: stringResource(R.string.recite),
+            subtitle = { StatusLine(ui) },
             // What a mistake does (free: the recitation waits; strict: it is marked; tajwīd).
-            Text(
-                stringResource(levelName(settings.reciteLevel)), style = Type.labelBold, color = P.accent,
-                modifier = Modifier
-                    .padding(end = 8.dp)
-                    .clip(CircleShape)
-                    .background(P.selected)
-                    .clickable(onClickLabel = stringResource(R.string.recite_level), role = Role.Button) { sheets(reciteLevelSheet(context)) }
-                    .padding(horizontal = 14.dp, vertical = 7.dp)
-                    .testTag("recite-level"),
-            )
+            trailing = { PillButton(stringResource(levelName(settings.reciteLevel)), { sheets(reciteLevelSheet(context)) }, Modifier.testTag("recite-level"), make = Make.Glass, height = 48.dp) },
+        )
+        if (ui.done && ui.results.isNotEmpty()) {
+            Summary(ui, tajweed = settings.reciteLevel == ReciteLevel.TAJWEED, settings.arabicSize, onAgain = { Graph.openRecite(ui.id, ui.targets.map { t -> t.ref }) }, onClose, Modifier.weight(1f))
+            return@Column
         }
-        Text(statusLine(ui, s), style = Type.label, color = P.textDim, modifier = Modifier.padding(horizontal = 20.dp))
         // (How far through a passage; a sūra recited from anywhere has no such end.)
-        if (sura == null && !ui.locating) ProgressLine(ui, Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) else Spacer(Modifier.height(8.dp))
+        if (sura == null && !ui.locating) ProgressLine(ui, Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp))
         when {
             tilawa -> {}
             !best -> ModelCard(Graph.speech, whisperModel, R.string.recite_model_needed)
@@ -235,20 +233,19 @@ fun ReciteScreen(onClose: () -> Unit) {
         val firstWord = remember(ui.targets) { ui.targets.runningFold(0) { n, t -> n + t.words.size } }
         // No place yet. Nothing to show meanwhile: what to do. A page was open: it stays, to read from.
         if (ui.locating && ui.targets.isEmpty()) Locating(ui, content, onChoose = { s.choose(it) }, Modifier.weight(1f))
-        else LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
+        else Box(Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(Modifier.fillMaxSize().softEdges(22.dp, 22.dp), state = list, contentPadding = PaddingValues(top = 22.dp, bottom = 40.dp)) {
             itemsIndexed(ui.targets) { a, t ->
                 val faults = if (ui.tajweed.isEmpty()) emptyMap() else t.words.indices.mapNotNull { w -> ui.tajweed[firstWord[a] + w]?.let { w to it } }.toMap()
                 val unclear = if (ui.unclear.isEmpty()) emptyMap() else t.words.indices.mapNotNull { w -> ui.unclear[firstWord[a] + w]?.let { w to it } }.toMap()
                 AyahWords(
-                    t, ui.status.getOrNull(a).orEmpty(), current = ui.next?.takeIf { it.first == a }?.second, showText, settings.arabicSize,
+                    t, ui.status.getOrNull(a).orEmpty(), current = ui.next?.takeIf { it.first == a }?.second, showText, settings.arabicSize, Modifier.padding(horizontal = 16.dp),
                     faults = faults, onFault = { w, f -> sheets(faultSheet(context, t.words[w], f)) },
                     unclear = unclear, onUnclear = { w, at -> sheets(unclearSheet(t.words[w], at)) },
                 )
             }
-            if (ui.done && ui.results.isNotEmpty()) item {
-                Summary(ui.results, onAgain = { Graph.openRecite(ui.id, ui.targets.map { t -> t.ref }) }, onClose)
-                if (settings.reciteLevel == ReciteLevel.TAJWEED) TajweedSummary(ui, firstWord)
             }
+            Veil(36.dp, Modifier.align(Alignment.BottomCenter))
         }
 
         // Looked for under the page: what is heard, and the places that say it when there are several.
@@ -259,7 +256,7 @@ fun ReciteScreen(onClose: () -> Unit) {
             if (ui.candidates.isNotEmpty() && content != null) {
                 Text(stringResource(R.string.recite_places), style = Type.label, color = P.textDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp))
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
-                    ui.candidates.forEach { hit -> PillButton(stringResource(R.string.quran_at, content!!.sura(hit.ref.sura).tname, hit.ref.aya), { s.choose(hit) }) }
+                    ui.candidates.forEach { hit -> PillButton(stringResource(R.string.quran_at, content!!.sura(hit.ref.sura).tname, hit.ref.aya), { s.choose(hit) }, make = Make.Glass, height = 44.dp) }
                 }
             }
         }
@@ -294,22 +291,22 @@ fun ReciteScreen(onClose: () -> Unit) {
         }
         NoticeLine(notice)
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             // The next word, asked for: from memory only (reading, it is on the screen).
-            if (!showText && !ui.locating) IconBtn(Ic.Hint, { s.hint() }, bordered = true, size = 48.dp, contentDescription = stringResource(R.string.recite_hint))
+            if (!showText && !ui.locating) RoundBtn(Ic.Hint, stringResource(R.string.recite_hint), { s.hint() })
             else Spacer(Modifier.size(48.dp))
             MicButton(listening = ui.listening, speaking = speaking, level = level, enabled = ready && !ui.done) {
                 if (ui.listening) s.stop() else listen()
             }
-            IconBtn(
-                if (showText) Ic.Hidden else Ic.Visible, { Graph.settings.update { it.copy(reciteShowText = !it.reciteShowText) } }, bordered = true, size = 48.dp,
-                contentDescription = stringResource(if (showText) R.string.recite_hide_text else R.string.recite_show_text),
+            RoundBtn(
+                if (showText) Ic.Hidden else Ic.Visible, stringResource(if (showText) R.string.recite_hide_text else R.string.recite_show_text),
+                { Graph.settings.update { it.copy(reciteShowText = !it.reciteShowText) } },
             )
         }
-    }
+    } }
 }
 
 private enum class Tone { INFO, WARN, ERROR, QUIET }
@@ -330,29 +327,27 @@ private fun NoticeLine(notice: Notice?) {
         ) { n ->
             if (n == null) Spacer(Modifier.height(1.dp)) else {
                 val color = when (n.tone) {
-                    Tone.INFO -> P.wordMark
-                    Tone.WARN -> P.saveOrange
+                    Tone.INFO, Tone.WARN -> P.wordMark
                     Tone.ERROR -> P.error
                     Tone.QUIET -> P.textDim
                 }
                 val quiet = n.tone == Tone.QUIET
-                val shape = RoundedCornerShape(16.dp)
                 Row(
                     Modifier
-                        .clip(shape)
-                        .then(if (quiet) Modifier else Modifier.background(color.copy(alpha = if (P.isDark) 0.16f else 0.13f)))
+                        .heightIn(min = 42.dp)
+                        .then(if (quiet) Modifier.clip(RoundedCornerShape(21.dp)) else Modifier.glass(21.dp))
                         .then(if (n.onClick != null) Modifier.clickable(role = Role.Button, onClick = n.onClick) else Modifier)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (!quiet) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(color))
-                        Spacer(Modifier.width(9.dp))
-                    }
-                    Text(n.text, style = Type.label, color = if (quiet) color else P.text, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (n.action != null) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
                         Spacer(Modifier.width(10.dp))
-                        Text(n.action, style = Type.labelBold, color = color, maxLines = 1)
+                    }
+                    Text(n.text, style = Type.label.copy(fontSize = 15.sp), color = if (quiet) color else P.text, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (n.action != null) {
+                        Spacer(Modifier.width(12.dp))
+                        Text(n.action, style = Type.labelBold.copy(fontSize = 15.sp), color = P.accent, maxLines = 1)
                     }
                 }
             }
@@ -360,22 +355,28 @@ private fun NoticeLine(notice: Notice?) {
     }
 }
 
+/** Under the title: how far the recitation is and its mistakes, or what the microphone is at. */
 @Composable
-private fun statusLine(ui: ReciteUi, s: ReciteSession): String {
-    val next = ui.next
-    return when {
+private fun StatusLine(ui: ReciteUi) {
+    val total = remember(ui.targets) { ui.targets.sumOf { it.words.size } }
+    val recited = ui.status.sumOf { a -> a.count { it != WordStatus.PENDING } }
+    val mistakes = ui.status.sumOf { a -> a.count { it == WordStatus.WRONG || it == WordStatus.MISSED || it == WordStatus.HINTED } }
+    val whole = QuranListening.suraOf(ui.id) != null
+    val text = when {
         ui.download != null -> stringResource(R.string.recite_downloading, (ui.download * 100).toInt())
         ui.loading -> stringResource(R.string.recite_loading)
         ui.locating && ui.listening && ui.heard != null -> stringResource(R.string.recite_locating)
         ui.locating && ui.listening -> stringResource(R.string.recite_listening_anywhere)
         ui.locating -> stringResource(R.string.recite_tap)
-        next == null -> stringResource(R.string.recite_done)
-        ui.listening -> stringResource(R.string.recite_listening)
-        // (A sūra's place is in the title.)
-        QuranListening.suraOf(ui.id) != null -> stringResource(R.string.recite_tap)
-        // (From the state shown: a session just replaced by another may not have the same āyāt.)
-        else -> stringResource(R.string.recite_position, next.first + 1, ui.targets.size, ui.targets.getOrNull(next.first)?.ref?.toString().orEmpty())
+        ui.next == null -> stringResource(R.string.recite_done)
+        !ui.listening && recited == 0 -> stringResource(R.string.recite_tap)
+        // (A sūra's place is in the title, and it has no end to count towards.)
+        recited == 0 || whole && ui.listening && mistakes == 0 -> stringResource(if (ui.listening) R.string.recite_listening else R.string.recite_tap)
+        whole && mistakes == 0 -> stringResource(R.string.recite_tap)
+        mistakes > 0 -> pluralStringResource(R.plurals.recite_progress_mistakes, mistakes, recited, total, mistakes)
+        else -> stringResource(R.string.recite_progress, recited, total)
     }
+    Text(text, style = Type.label, color = if (mistakes > 0 && ui.next != null) P.error else P.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /**
@@ -384,31 +385,41 @@ private fun statusLine(ui: ReciteUi, s: ReciteSession): String {
  */
 @Composable
 private fun Locating(ui: ReciteUi, content: app.hfd.data.Content?, onChoose: (QuranSearch.Recited) -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Star(Modifier.size(52.dp), color = if (ui.listening) P.accent else P.outline, outline = true)
-        Spacer(Modifier.height(18.dp))
-        Text(stringResource(R.string.recite_anywhere_title), style = Type.displaySmall, color = P.text, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.recite_anywhere_body), style = Type.body, color = P.textDim, textAlign = TextAlign.Center)
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Once there are places to choose from, only them.
+        if (ui.candidates.isEmpty()) {
+            Text(stringResource(R.string.recite_anywhere_title), style = Type.display.copy(fontSize = 30.sp, lineHeight = 37.sp), color = P.text, textAlign = TextAlign.Center, modifier = Modifier.padding(start = 44.dp, end = 44.dp, top = 72.dp))
+            Text(stringResource(R.string.recite_anywhere_body), style = Type.body.copy(lineHeight = 24.sp), color = P.textDim, textAlign = TextAlign.Center, modifier = Modifier.padding(start = 30.dp, end = 30.dp, top = 10.dp))
+        }
         ui.heard?.let { heard ->
-            Spacer(Modifier.height(22.dp))
             Text(
-                heard, style = Type.arabicTitle.copy(fontSize = 22.sp, lineHeight = 40.sp, textAlign = TextAlign.Center), color = P.text,
-                maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().testTag("recite-heard"),
+                heard, style = Type.arabicTitle.copy(fontSize = 24.sp, lineHeight = 44.sp, textAlign = TextAlign.Center), color = P.wordMark,
+                maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 24.dp).testTag("recite-heard"),
             )
         }
         if (ui.candidates.isNotEmpty() && content != null) {
-            Spacer(Modifier.height(18.dp))
-            Text(stringResource(R.string.recite_places), style = Type.label, color = P.textDim, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(8.dp))
-            ui.candidates.forEach { hit ->
-                PillButton(stringResource(R.string.quran_at, content.sura(hit.ref.sura).tname, hit.ref.aya), { onChoose(hit) }, modifier = Modifier.padding(vertical = 3.dp))
+            Text(stringResource(R.string.recite_places), style = Type.label, color = P.textDim, textAlign = TextAlign.Center, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 10.dp))
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).glass(30.dp).padding(vertical = 6.dp)) {
+                ui.candidates.forEach { hit ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable(role = Role.Button) { onChoose(hit) }.heightIn(min = 60.dp).padding(horizontal = 18.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FillStar(0f, 36.dp, text = hit.ref.sura.toString())
+                        Spacer(Modifier.width(14.dp))
+                        Text(stringResource(R.string.quran_at, content.sura(hit.ref.sura).tname, hit.ref.aya), style = Type.name.copy(fontSize = 17.sp), color = P.text, maxLines = 1)
+                        Spacer(Modifier.width(12.dp))
+                        // From the word said, as the place says it.
+                        val words = remember(hit) { Arabic.words(content.text(hit.ref)).drop(hit.word).take(4).joinToString(" ") }
+                        Text(
+                            words, style = Type.arabicTitle.copy(fontSize = 20.sp, lineHeight = 34.sp, textAlign = TextAlign.Right, textDirection = TextDirection.Rtl),
+                            color = P.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
         }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -421,29 +432,31 @@ private fun ModelCard(store: ModelStore, state: ModelState, text: Int, keepOld: 
     if (state is ModelState.Ready) return
     val mb = (store.model.bytes / 1_000_000).toInt()
     Column(
-        Modifier.fillMaxWidth().padding(16.dp).card().padding(16.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).glass(30.dp).padding(20.dp),
     ) {
         Text(stringResource(text, mb), style = Type.body, color = P.text)
         Spacer(Modifier.height(10.dp))
         if (state is ModelState.Downloading) {
-            Text(stringResource(R.string.recite_downloading, (state.progress * 100).toInt()), style = Type.labelBold, color = P.textDim)
+            Text(stringResource(R.string.recite_downloading, (state.progress * 100).toInt()), style = Type.labelBold, color = P.accent)
+            SeekBar(progress = state.progress, modifier = Modifier.padding(top = 6.dp), height = 6.dp, thickness = 4.dp, showHead = false)
         } else {
             if (state is ModelState.Failed) {
                 Text(stringResource(R.string.recite_download_failed, state.message), style = Type.label, color = P.error)
                 Spacer(Modifier.height(8.dp))
             }
-            PillButton(stringResource(R.string.recite_download, mb), { store.download() }, style = PillStyle.Accent)
+            Spacer(Modifier.height(4.dp))
+            PillButton(stringResource(R.string.recite_download, mb), { store.download() }, Modifier.fillMaxWidth(), icon = Ic.Download, make = Make.Lamp)
             if (keepOld) {
                 Spacer(Modifier.height(8.dp))
-                PillButton(stringResource(R.string.recite_model_keep), { Graph.settings.update { it.copy(reciteEngine = ReciteEngine.WHISPER) } })
+                PillButton(stringResource(R.string.recite_model_keep), { Graph.settings.update { it.copy(reciteEngine = ReciteEngine.WHISPER) } }, Modifier.fillMaxWidth())
             }
         }
     }
 }
 
 /**
- * An āya's words, right to left: dim until recited (or hidden, without [showText]), then in full
- * colour; mistakes in red, hints in yellow. The word to say next is in the marker's turquoise.
+ * An āya's words, right to left: dim until recited (without [showText]: behind frosted glass, and
+ * clearing as they are said), then in full colour; mistakes in red. The word to say next is marked in gold.
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -453,6 +466,7 @@ private fun AyahWords(
     current: Int?,
     showText: Boolean,
     size: Int,
+    modifier: Modifier = Modifier,
     faults: Map<Int, TajweedCheck.Finding> = emptyMap(),
     onFault: (Int, TajweedCheck.Finding) -> Unit = { _, _ -> },
     /** Words with a letter or a short vowel not heard as written, and where in the word. */
@@ -460,6 +474,7 @@ private fun AyahWords(
     onUnclear: (Int, Int) -> Unit = { _, _ -> },
 ) {
     val unclearColor = P.error
+    val veiled = stringResource(R.string.text_hidden)
     val style = Type.quran(size)
     // The word to say next: turquoise on a pill of the same colour, as the word being recited
     // while listening (QuranText); hidden text keeps the pill only.
@@ -476,8 +491,8 @@ private fun AyahWords(
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         FlowRow(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier.fillMaxWidth().padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
         ) {
             t.words.forEachIndexed { w, word ->
                 val st = status.getOrElse(w) { WordStatus.PENDING }
@@ -485,7 +500,6 @@ private fun AyahWords(
                 val next = w == current
                 val hidden = st == WordStatus.PENDING && !showText
                 val color = when {
-                    hidden -> Color.Transparent
                     // (The word waited at, where mistakes are marked: a mistake, under the marker.)
                     next && (st == WordStatus.WRONG || st == WordStatus.MISSED) -> P.error
                     next -> mark
@@ -493,11 +507,14 @@ private fun AyahWords(
                         WordStatus.PENDING -> P.textFaint
                         WordStatus.OK -> P.text
                         WordStatus.WRONG, WordStatus.MISSED -> P.error
-                        WordStatus.HINTED -> P.saveYellow
+                        WordStatus.HINTED -> mark
                     }
                 }
                 // A word lights up (or the marker moves onto it) over a moment, not at a stroke.
-                val shown by animateColorAsState(color, tween(if (hidden) 0 else 160), label = "word")
+                val shown by animateColorAsState(if (hidden && !next) P.text else color, tween(160), label = "word")
+                // From memory, the glass over a word clears as it is said.
+                val frost by animateFloatAsState(if (hidden) 1f else 0f, tween(260), label = "glass")
+                val letters = frostedLetters(shown, frost)
                 val marked by animateFloatAsState(if (next) 1f else 0f, tween(140), label = "marker")
                 // A long vowel of this word not held as its rule asks: a line under it in the rule's colour, a tap says more.
                 val fault = faults[w]
@@ -506,9 +523,10 @@ private fun AyahWords(
                 val faultColor = fault?.let { tajweedColor(it.rule.family, P.isDark) }
                 Text(
                     word,
-                    style = style.copy(textDecoration = if (st == WordStatus.MISSED) TextDecoration.LineThrough else null),
-                    color = shown,
+                    style = style.copy(textDecoration = if (st == WordStatus.MISSED) TextDecoration.LineThrough else null, shadow = letters.shadow),
+                    color = letters.color,
                     modifier = Modifier
+                        .then(if (hidden) Modifier.clearAndSetSemantics { contentDescription = veiled } else Modifier)
                         .then(if (next) Modifier.bringIntoViewRequester(inView).onSizeChanged { markSize[0] = it } else Modifier)
                         .then(
                             when {
@@ -517,7 +535,6 @@ private fun AyahWords(
                                 else -> Modifier
                             },
                         )
-                        .then(if (hidden) Modifier.clip(RoundedCornerShape(8.dp)).background(P.surfaceHigh) else Modifier)
                         // Drawn as QuranText draws it: hugging the letters, a little wider than
                         // the word, without moving the words around it.
                         .drawBehind {
@@ -536,10 +553,10 @@ private fun AyahWords(
                             val inset = box.height * 0.12f
                             val pad = 2.dp.toPx()
                             drawRoundRect(
-                                mark.copy(alpha = (if (hidden) 0.45f else 0.16f) * marked),
+                                mark.copy(alpha = (if (hidden) 0.26f else 0.17f) * marked),
                                 topLeft = Offset(-pad, inset),
                                 size = Size(box.width + 2 * pad, box.height - 2 * inset),
-                                cornerRadius = CornerRadius(10.dp.toPx()),
+                                cornerRadius = CornerRadius(14.dp.toPx()),
                             )
                         }
                         .padding(horizontal = 2.dp),
@@ -551,7 +568,7 @@ private fun AyahWords(
                 when {
                     !recited -> P.textDim
                     status.any { it == WordStatus.WRONG || it == WordStatus.MISSED } -> P.error
-                    status.any { it == WordStatus.HINTED } -> P.saveYellow
+                    status.any { it == WordStatus.HINTED } -> mark
                     else -> P.accent
                 },
                 tween(300), label = "end",
@@ -561,71 +578,84 @@ private fun AyahWords(
     }
 }
 
-/** How far the recitation is: a thin bar of the words recited, and the mistakes so far. */
+/** How far the recitation is: a thin line of light, by the words recited. */
 @Composable
 private fun ProgressLine(ui: ReciteUi, modifier: Modifier = Modifier) {
     val total = remember(ui.targets) { ui.targets.sumOf { it.words.size } }
     val recited = ui.status.sumOf { a -> a.count { it != WordStatus.PENDING } }
-    val mistakes = ui.status.sumOf { a -> a.count { it == WordStatus.WRONG || it == WordStatus.MISSED || it == WordStatus.HINTED } }
     val fraction by animateFloatAsState(if (total == 0) 0f else recited.toFloat() / total, tween(250), label = "progress")
-    val track = P.track
-    val bar = P.accent
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.weight(1f).height(4.dp)) {
-            val r = CornerRadius(size.height / 2)
-            drawRoundRect(track, cornerRadius = r)
-            // From the right, as the text is read.
-            val w = size.width * fraction
-            if (w > 0f) drawRoundRect(bar, topLeft = Offset(size.width - w, 0f), size = Size(w, size.height), cornerRadius = r)
+    SeekBar(progress = fraction, modifier = modifier, height = 4.dp, thickness = 4.dp, showHead = false)
+}
+
+/**
+ * How it went: the words right, and for each āya with something to work on, the āya with those
+ * words marked and what each asks for.
+ */
+@Composable
+private fun Summary(ui: ReciteUi, tajweed: Boolean, size: Int, onAgain: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val sheets = LocalSheets.current
+    val words = ui.results.sumOf { it.words }
+    val missed = ui.results.sumOf { it.mistakes.size }
+    val points = missed + if (tajweed) ui.tajweed.size + ui.unclear.size else 0
+    val firstWord = remember(ui.targets) { ui.targets.runningFold(0) { n, t -> n + t.words.size } }
+    fun <V> of(all: Map<Int, V>, a: Int) = all.filterKeys { it >= firstWord[a] && it < firstWord[a + 1] }.mapKeys { it.key - firstWord[a] }.toSortedMap()
+    Column(modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Canvas(Modifier.padding(top = 26.dp).size(96.dp)) {
+                voicePanes(this.size.minDimension * 0.31f, 0f, 0.95f)
+                drawPath(starPath(center, this.size.minDimension * 0.15f), Color.White)
+            }
+            Text(stringResource(R.string.recite_total, words - missed), style = Type.display.copy(fontSize = 38.sp, lineHeight = 46.sp), color = P.text, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 14.dp))
+            Text(
+                if (points == 0) stringResource(R.string.recite_total_all, words) else pluralStringResource(R.plurals.recite_total_points, points, points, words),
+                style = Type.body, color = P.textDim, textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(26.dp))
+            ui.targets.forEachIndexed { a, t ->
+                val faults = if (tajweed) of(ui.tajweed, a) else sortedMapOf()
+                val unclear = if (tajweed) of(ui.unclear, a) else sortedMapOf()
+                val mistakes = ui.results.firstOrNull { it.ref == t.ref }?.mistakes.orEmpty()
+                if (mistakes.isEmpty() && faults.isEmpty() && unclear.isEmpty()) return@forEachIndexed
+                Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).glass(34.dp).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 18.dp)) {
+                    SectionLabel(stringResource(R.string.recite_aya, t.ref.aya))
+                    AyahWords(
+                        t, ui.status.getOrNull(a).orEmpty(), current = null, showText = true, size,
+                        faults = faults, onFault = { w, f -> sheets(faultSheet(context, t.words[w], f)) },
+                        unclear = unclear, onUnclear = { w, at -> sheets(unclearSheet(t.words[w], at)) },
+                    )
+                    if (mistakes.isNotEmpty()) Point(P.error, stringResource(R.string.recite_mistakes), mistakes.mapNotNull { t.words.getOrNull(it) }.joinToString("، "), arabic = true)
+                    faults.forEach { (_, f) -> Point(tajweedColor(f.rule.family, P.isDark), stringResource(ruleName(f.rule)), faultText(f)) }
+                    if (unclear.isNotEmpty()) Point(P.error, stringResource(R.string.recite_sound), stringResource(R.string.recite_sound_short))
+                }
+            }
+            if (tajweed && ui.timed > 0 && ui.tajweed.isEmpty()) {
+                Text(pluralStringResource(R.plurals.recite_tajweed_all, ui.timed, ui.timed), style = Type.label, color = P.textDim, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+            }
+            Spacer(Modifier.height(24.dp))
         }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            if (mistakes == 0) stringResource(R.string.recite_progress, recited, total)
-            else pluralStringResource(R.plurals.recite_progress_mistakes, mistakes, recited, total, mistakes),
-            style = Type.label, color = if (mistakes == 0) P.textDim else P.error,
-        )
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PillButton(stringResource(R.string.recite_again), onAgain, Modifier.weight(1f), make = Make.Glass)
+            PillButton(stringResource(R.string.recite_finish), onClose, Modifier.weight(1f), make = Make.Lamp)
+        }
     }
 }
 
+/** One thing to work on in an āya: a dot in its colour, its name, what to do. */
 @Composable
-private fun Summary(results: List<AyahResult>, onAgain: () -> Unit, onClose: () -> Unit) {
-    val targets = Graph.recite.value?.targets.orEmpty()
-    Column(Modifier.fillMaxWidth().padding(20.dp)) {
-        SectionLabel(stringResource(R.string.recite_done))
-        Spacer(Modifier.height(8.dp))
-        val words = results.sumOf { it.words }
-        val right = words - results.sumOf { it.mistakes.size }
-        Text(
-            stringResource(R.string.recite_total, right, words, if (words == 0) 100 else right * 100 / words),
-            style = Type.displaySmall, color = if (right == words) P.accent else P.text,
-        )
-        Spacer(Modifier.height(10.dp))
-        results.forEach { r ->
-            Text(
-                stringResource(R.string.recite_result, r.ref.toString(), r.words - r.mistakes.size, r.words),
-                style = Type.title,
-                color = if (r.mistakes.isEmpty()) P.text else P.error,
-            )
-            val words = targets.firstOrNull { it.ref == r.ref }?.words.orEmpty()
-            if (r.mistakes.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.recite_mistakes, r.mistakes.mapNotNull { words.getOrNull(it) }.joinToString("، ")),
-                    style = Type.body,
-                    color = P.textDim,
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(stringResource(R.string.recite_again), onAgain, style = PillStyle.Filled)
-            PillButton(stringResource(R.string.close), onClose)
+private fun Point(color: Color, title: String, body: String, arabic: Boolean = false) {
+    Row(Modifier.padding(top = 8.dp)) {
+        Box(Modifier.padding(top = 6.dp).size(10.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(title, style = Type.title, color = P.text)
+            Text(body, style = if (arabic) Type.arabicTitle.copy(fontSize = 20.sp, lineHeight = 36.sp) else Type.label.copy(fontSize = 14.5.sp, lineHeight = 20.sp), color = P.textDim)
         }
     }
 }
 
 /**
- * The microphone's button. Listening, it is alive: behind it the app's eight-pointed star, twice,
+ * The microphone's button. Listening, it is alive: behind the lamp the logo's two panes of glass,
  * turning slowly one against the other, breathing in silence and swelling with the voice; on it,
  * five bars that rise and fall with what is said (a tap stops). Nothing else on the screen shows
  * the sound.
@@ -640,23 +670,18 @@ private fun MicButton(listening: Boolean, speaking: Boolean, level: Float, enabl
     val turn by clock.animateFloat(0f, 360f, infiniteRepeatable(tween(26_000, easing = LinearEasing)), label = "turn")
     val breath by clock.animateFloat(0f, 1f, infiniteRepeatable(tween(2_400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
     val beat by clock.animateFloat(0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(1_100, easing = LinearEasing)), label = "beat")
-    val halo = P.accent
-    val disc by animateColorAsState(if (listening) P.accent else if (enabled) P.primary else P.surfaceHigh, tween(240), label = "disc")
-    val ink = if (listening) P.background else if (enabled) P.onPrimary else P.textFaint
+    val ink = P.onPrimary
     Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             if (on <= 0f) return@Canvas
-            val r = 38.dp.toPx()
-            val swell = 0.05f * breath + (0.10f + 0.34f * voice) * loud
-            rotate(turn) { drawPath(starPath(center, r * (1.24f + swell)), halo.copy(alpha = (0.13f + 0.10f * loud) * on)) }
-            rotate(22.5f - turn * 1.5f) { drawPath(starPath(center, r * (1.10f + 0.6f * swell)), halo.copy(alpha = (0.22f + 0.14f * loud) * on)) }
+            val swell = 0.05f * breath + (0.08f + 0.26f * voice) * loud
+            voicePanes(43.dp.toPx() * (1f + swell), turn, (0.62f + 0.28f * loud) * on)
         }
         Box(
             Modifier
-                .size(76.dp)
+                .size(84.dp)
                 .graphicsLayer { val k = 1f + 0.05f * loud * voice; scaleX = k; scaleY = k }
-                .clip(CircleShape)
-                .background(disc)
+                .lamp(42.dp, enabled || listening)
                 .clickable(enabled = enabled || listening, role = Role.Button, onClickLabel = stringResource(if (listening) R.string.recite_stop else R.string.recite_start), onClick = onClick)
                 .testTag("recite-mic"),
             contentAlignment = Alignment.Center,
@@ -675,7 +700,7 @@ private fun MicButton(listening: Boolean, speaking: Boolean, level: Float, enabl
                     }
                 }
             } else {
-                Icon(Ic.Mic, contentDescription = stringResource(R.string.recite_start), tint = ink, modifier = Modifier.size(32.dp))
+                Icon(Ic.Mic, contentDescription = stringResource(R.string.recite_start), tint = ink.copy(alpha = if (enabled) 1f else 0.5f), modifier = Modifier.size(33.dp))
             }
         }
     }
@@ -734,50 +759,3 @@ private fun unclearSheet(word: String, at: Int) = SheetSpec(
         }
     },
 )
-
-/** After the recitation: how the long vowels were held, and the words to say again. */
-@Composable
-private fun TajweedSummary(ui: ReciteUi, firstWord: List<Int>) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
-        SectionLabel(stringResource(R.string.recite_tajweed))
-        Spacer(Modifier.height(8.dp))
-        if (ui.unclear.isNotEmpty()) {
-            Text(pluralStringResource(R.plurals.recite_sound_words, ui.unclear.size, ui.unclear.size), style = Type.title, color = P.text)
-            for ((flat, at) in ui.unclear.entries.sortedBy { it.key }) {
-                val a = firstWord.indexOfLast { it <= flat }.coerceIn(0, ui.targets.lastIndex)
-                val word = ui.targets[a].words.getOrNull(flat - firstWord[a]) ?: continue
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(ui.targets[a].ref.toString() + " · " + stringResource(R.string.recite_sound), style = Type.labelBold, color = P.error, modifier = Modifier.weight(1f))
-                    Text(letterAt(word, at), style = Type.quran(22), color = P.error, maxLines = 1)
-                    Spacer(Modifier.width(16.dp))
-                    Text(word, style = Type.quran(24), color = P.text, maxLines = 1)
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-        }
-        if (ui.timed == 0 && ui.tajweed.isEmpty()) {
-            Text(stringResource(R.string.recite_tajweed_nothing), style = Type.body, color = P.textDim)
-            return@Column
-        }
-        val short = ui.tajweed.size
-        Text(
-            if (ui.tajweed.isEmpty()) pluralStringResource(R.plurals.recite_tajweed_all, ui.timed, ui.timed)
-            else stringResource(R.string.recite_tajweed_some, ui.timed - short, ui.timed),
-            style = Type.title, color = if (ui.tajweed.isEmpty()) P.accent else P.text,
-        )
-        for ((flat, f) in ui.tajweed.entries.sortedBy { it.key }) {
-            val a = firstWord.indexOfLast { it <= flat }.coerceIn(0, ui.targets.lastIndex)
-            val word = ui.targets[a].words.getOrNull(flat - firstWord[a]) ?: continue
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(ui.targets[a].ref.toString() + " · " + stringResource(ruleName(f.rule)), style = Type.labelBold, color = tajweedColor(f.rule.family, P.isDark))
-                    Text(faultText(f), style = Type.label, color = P.textDim)
-                }
-                Spacer(Modifier.width(12.dp))
-                Text(word, style = Type.quran(24), color = P.text, maxLines = 1)
-            }
-        }
-    }
-}

@@ -2,7 +2,6 @@ package app.hfd.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +23,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -48,13 +48,13 @@ import app.hfd.ui.theme.Type
  * what is not said, deep blue for the heavy rāʾ), each tuned to read on the night and on the paper.
  */
 fun tajweedColor(family: Family, dark: Boolean): Color = when (family) {
-    Family.GHUNNAH -> if (dark) Color(0xFF63D697) else Color(0xFF16803F)
-    Family.QALQALAH -> if (dark) Color(0xFF6DBDFF) else Color(0xFF1272C4)
-    Family.MADD_2 -> if (dark) Color(0xFFE0B85A) else Color(0xFF9A6E0A)
-    Family.MADD_246 -> if (dark) Color(0xFFFFA347) else Color(0xFFCB6200)
-    Family.MADD_45 -> if (dark) Color(0xFFFF7A5C) else Color(0xFFD23A1E)
+    Family.GHUNNAH -> if (dark) Color(0xFF8BE07A) else Color(0xFF157A3C)
+    Family.QALQALAH -> if (dark) Color(0xFF6DBDFF) else Color(0xFF1068B4)
+    Family.MADD_2 -> if (dark) Color(0xFFE0B85A) else Color(0xFF8F6508)
+    Family.MADD_246 -> if (dark) Color(0xFFFFA347) else Color(0xFFB95900)
+    Family.MADD_45 -> if (dark) Color(0xFFFF7A5C) else Color(0xFFC8351A)
     Family.MADD_6 -> if (dark) Color(0xFFFF5C8A) else Color(0xFFA5083A)
-    Family.SILENT -> if (dark) Color(0xFF7C8A83) else Color(0xFFA29F93)
+    Family.SILENT -> if (dark) Color(0xFF7D929A) else Color(0xFF76868C)
     Family.TAFKHIM -> if (dark) Color(0xFF9AA5FF) else Color(0xFF27409C)
 }
 
@@ -132,10 +132,15 @@ private val Family.body: Int
 /** The order of a muṣḥaf's legend: the long vowels from the longest, then the rest. */
 private val LEGEND = listOf(Family.MADD_6, Family.MADD_45, Family.MADD_246, Family.MADD_2, Family.GHUNNAH, Family.QALQALAH, Family.TAFKHIM, Family.SILENT)
 
-/** The colours' legend, which is also where they are chosen: the whole, then each colour. */
+/** The colours' legend, which is also where they are chosen: the whole ([SheetSpec.trailing]), then each colour. */
 fun tajweedSheet(context: android.content.Context) = SheetSpec(
-    title = context.getString(R.string.tajweed_title),
+    title = context.getString(R.string.recite_tajweed),
     subtitle = context.getString(R.string.tajweed_body),
+    trailing = {
+        val settings by Graph.settings.state.collectAsStateWithLifecycle()
+        val name = stringResource(R.string.tajweed_switch)
+        Toggle(settings.tajweed, { on -> Graph.settings.update { it.copy(tajweed = on) } }, Modifier.semantics { contentDescription = name })
+    },
     content = { TajweedLegend() },
 )
 
@@ -144,38 +149,31 @@ fun TajweedLegend() {
     val settings by Graph.settings.state.collectAsStateWithLifecycle()
     val dark = P.isDark
     Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { Graph.settings.update { it.copy(tajweed = !it.tajweed) } }.padding(vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.tajweed_switch), style = Type.title, color = P.text, modifier = Modifier.weight(1f))
-            Toggle(settings.tajweed, null)
-        }
         // A line of the Book in the colours chosen, to see what they give.
         Graph.content.content.collectAsStateWithLifecycle().value?.quran?.text(SAMPLE)?.let { sample ->
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 QuranText(
-                    sample, null, Type.quran(24).copy(textAlign = TextAlign.Center), P.text,
-                    Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(16.dp)).background(P.background).padding(horizontal = 12.dp, vertical = 8.dp),
+                    sample, null, Type.quran(22).copy(textAlign = TextAlign.Center), P.text,
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(P.background).padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         for (family in LEGEND) {
             val on = family.name !in settings.tajweedOff
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .clickable(enabled = settings.tajweed) {
                         Graph.settings.update { it.copy(tajweedOff = if (on) it.tajweedOff + family.name else it.tajweedOff - family.name) }
                     }
-                    .padding(vertical = 9.dp),
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val color = tajweedColor(family, dark)
-                Box(Modifier.size(18.dp).clip(CircleShape).background(if (settings.tajweed && on) color else color.copy(alpha = 0.25f)))
-                Spacer(Modifier.width(14.dp))
+                Star(Modifier.size(22.dp), if (settings.tajweed && on) color else color.copy(alpha = 0.25f))
+                Spacer(Modifier.width(13.dp))
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(family.label), style = Type.title, color = if (settings.tajweed) P.text else P.textDim)
                     Text(stringResource(family.body), style = Type.label, color = P.textDim)
@@ -184,8 +182,7 @@ fun TajweedLegend() {
                 Toggle(settings.tajweed && on, null)
             }
         }
-        Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.tajweed_note), style = Type.label, color = P.textFaint)
+        Text(stringResource(R.string.tajweed_note), style = Type.label, color = P.textDim, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp))
     }
 }
 
@@ -253,15 +250,12 @@ private val Rule.body: Int
 fun ayahTajweedSheet(context: android.content.Context, title: String, text: String): SheetSpec = SheetSpec(
     title = context.getString(R.string.tajweed_of_aya),
     subtitle = title,
-    content = {
-        // The legend, and which colours show: from here (and the settings), not a button on every
-        // text. Before the rules: a long āya has dozens, and it was out of sight under them.
+    // The legend, and which colours show: from here (and Display), not a button on every text.
+    trailing = {
         val sheets = LocalSheets.current
-        Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 8.dp)) {
-            PillButton(stringResource(R.string.tajweed_open), { sheets(tajweedSheet(context)) }, icon = Ic.Palette)
-        }
-        AyahTajweed(text)
+        RoundBtn(Ic.Palette, stringResource(R.string.tajweed_open), { sheets(tajweedSheet(context)) }, make = Make.Flat)
     },
+    content = { AyahTajweed(text) },
 )
 
 @Composable
@@ -296,17 +290,15 @@ private fun AyahTajweed(text: String) {
                 text.substring(from, to),
                 group.map { AnnotatedString.Range(SpanStyle(color = tajweedColor(it.family, dark)), it.from - from, it.to - from) },
             )
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Star(Modifier.size(22.dp), tajweedColor(group.last().family, dark))
+                Spacer(Modifier.width(13.dp))
                 Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(tajweedColor(group.last().family, dark)))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(rule.label), style = Type.title, color = P.text)
-                    }
+                    Text(stringResource(rule.label), style = Type.title, color = P.text)
                     Text(stringResource(rule.body), style = Type.label, color = P.textDim)
                 }
                 Spacer(Modifier.width(12.dp))
-                Text(shown, style = Type.quran(24), color = P.text, maxLines = 1)
+                Text(shown, style = Type.quran(26), color = P.text, maxLines = 1)
             }
         }
     }

@@ -1,38 +1,30 @@
 package app.hfd.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,20 +53,24 @@ fun timesLabel(n: Int): String = if (n == PlanSpec.INFINITE) "∞" else n.toStri
 
 fun gapLabel(g: GapMode): String = when (g) {
     GapMode.NONE -> "0"
-    GapMode.HALF -> "½×"
-    GapMode.ONE -> "1×"
-    GapMode.ONE_HALF -> "1½×"
+    GapMode.HALF -> "× ½"
+    GapMode.ONE -> "× 1"
+    GapMode.ONE_HALF -> "× 1½"
 }
 
-fun speedLabel(s: Float): String = if (s == 1f) "1×" else "${"%.2f".format(java.util.Locale.US, s).trimEnd('0').trimEnd('.')}×"
+fun speedLabel(s: Float): String = if (s == 1f) "× 1" else "× ${"%.2f".format(java.util.Locale.US, s).trimEnd('0').trimEnd('.')}"
 
-/** "2:255 · 3/5" for the playing item. */
+/** "2:255, reading 3 of 5" for the playing item. */
 @Composable
 fun itemLabel(item: PlanItem?): String = when (item) {
     null -> ""
     is PlanItem.Basmala -> stringResource(R.string.basmala_label)
-    is PlanItem.Ayah -> item.ref.toString() + if (item.of == 1) "" else " · ${item.rep}/${timesLabel(item.of)}"
-    is PlanItem.Gap -> item.ref.toString() + " · ${item.cursor.rep} · …"
+    is PlanItem.Ayah -> when (item.of) {
+        1 -> item.ref.toString()
+        PlanSpec.INFINITE -> stringResource(R.string.player_reading_nth, item.ref.toString(), item.rep)
+        else -> stringResource(R.string.player_reading_of, item.ref.toString(), item.rep, item.of)
+    }
+    is PlanItem.Gap -> stringResource(R.string.player_silence, item.ref.toString())
 }
 
 /** "18:1–10", "2:255", or "All" for the whole faḍīla. */
@@ -121,7 +117,7 @@ private fun OfflineLine(reciter: Reciter, refs: List<AyahRef>, optional: Boolean
         active -> stringResource(R.string.offline_saving, (progress * 100).toInt())
         else -> stringResource(R.string.offline_partial, (progress * 100).toInt())
     }
-    Choice(stringResource(R.string.offline), value, lit = failed, enabled = !saved) { Graph.downloads.ensure(reciter, refs) }
+    SheetLine(Ic.Download, stringResource(R.string.offline), value, lit = failed, enabled = !saved, arrow = false) { Graph.downloads.ensure(reciter, refs) }
 }
 
 /** The āya files a faḍīla needs with the current settings (its āyāt, plus the basmala). */
@@ -149,10 +145,10 @@ private const val LONG_PREFETCH = 10
 fun NowPlaying.plays(id: String): Boolean = fadilaId == id && session.tag == null
 
 /** What listening to a text is, for the bar and the full player: a passage, or a sūra of the Qur'an section. */
-private class Listening(val id: String, val title: String, val fadila: Fadila?, val sura: Int?, val ayat: List<AyahRef>)
+internal class Listening(val id: String, val title: String, val fadila: Fadila?, val sura: Int?, val ayat: List<AyahRef>)
 
 @Composable
-private fun listening(id: String): Listening? {
+internal fun listening(id: String): Listening? {
     val content by Graph.content.content.collectAsStateWithLifecycle()
     val c = content ?: return null
     val sura = QuranListening.suraOf(id)
@@ -166,271 +162,44 @@ private fun listening(id: String): Listening? {
 }
 
 /** Starts listening to [l] as its screen does: a sūra from the āya at the top of its text (where it is being read), a passage's chosen range. */
-private fun start(l: Listening) {
+internal fun startListening(l: Listening) {
     val f = l.fadila
     if (f != null) Graph.player.play(sessionFor(f, l.title, Graph.ranges.get(f.id, f.size)))
     else l.sura?.let { n -> Graph.playSura(n, Graph.reading.of(n)?.takeIf { it.aya > 1 }) }
 }
 
-/** The round button that listens or pauses: the bar's and the full player's. */
+/** The app listening to [l], as [l] says it: the āya and which reading of it; a sūra's āya. */
 @Composable
-private fun PlayButton(playing: Boolean, size: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
-    val description = stringResource(if (playing) R.string.player_pause else R.string.player_listen)
-    Box(
-        Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(P.primary)
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(if (playing) Ic.Pause else Ic.Play, contentDescription = null, tint = P.onPrimary, modifier = Modifier.size(size / 2))
-    }
-}
-
-/** What the bar's one button does when nothing sounds: listens (the app is listening, [Graph.listening]), or recites aloud. */
-private enum class DockAct { LISTEN, RECITE }
-
-/** What the bar is now, read by the bar itself and by its menu ([DockMenu]). */
-private class Dock(
-    /** The text listened to or to listen to: the player's, or the open one. Null: nothing to listen to here. */
-    val of: Listening?,
-    val title: String?,
-    /** The player holds [of] (playing or paused). */
-    val loaded: Boolean,
-    val playing: Boolean,
-    /** [of] is the open text's own (a tap on the bar opens its full player; else it opens that text). */
-    val here: Boolean,
-    val act: DockAct,
-)
-
-@Composable
-private fun dock(open: String?): Dock {
-    val np by Graph.nowPlaying.collectAsStateWithLifecycle()
-    val ui by Graph.player.state.collectAsStateWithLifecycle()
-    val app by Graph.listening.collectAsStateWithLifecycle()
-    val held = np
-    val sounding = ui.playWhenReady && !ui.ended
-    // The app is listening, playing or paused: the button is Play / Pause, whatever screen is
-    // open and however the listening began (the bar, an āya's sheet, the notification). Else
-    // (nothing played in this run, or a recitation since) it recites.
-    val listens = sounding || app
-    val own = open != null && held != null && held.plays(open)
-    // Another text than the open one, listened to: the bar stays with it, paused too, on every
-    // screen (2.8.0 kept it only on the screen it was heard on: back on a text, the microphone).
-    // (An āya of the open text left by a lesson is neither: the bar offers the text.)
-    val foreign = open != null && held != null && held.fadilaId != open
-    val other = foreign && listens
-    val loaded = held != null && (open == null || own || other)
-    val id = if (loaded) held!!.fadilaId else open
-    val of = id?.let { listening(it) }
-    val title = if (loaded) held!!.title else of?.title
-    val can = of != null && title != null
-    return Dock(of.takeIf { can }, title.takeIf { can }, loaded && can, loaded && can && sounding, open != null && !other, if (loaded && can && listens) DockAct.LISTEN else DockAct.RECITE)
-}
-
-private fun listen(d: Dock) {
-    if (d.loaded) { if (!d.playing) Graph.player.togglePlay() } else d.of?.let(::start)
-}
-
-/**
- * The one bar the app listens and recites from, above the tabs, and its one button: there is no
- * other player on a screen. The button does what was done last (listen, or recite aloud: its
- * icon says which), pauses what sounds, and held down opens the choice between them ([onMenu],
- * [DockMenu]). Beside it, the text it is about: what plays or would (a tap opens the full player,
- * [playerSheet], or on a tab the text itself), or the open text to recite. With nothing to say
- * (a tab, nothing sounding, the button reciting anywhere) the bar is the button alone, floating
- * over the screen ([floating]: drawn there, and only then; else in its place above the tabs).
- * [quiet]: a tab that isn't about the texts (Stats, Settings) only shows it while something sounds.
- */
-@Composable
-fun PlayerDock(
-    open: String?,
-    floating: Boolean,
-    quiet: Boolean,
-    onOpen: () -> Unit,
-    onRecite: () -> Unit,
-    onMenu: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val sheets = LocalSheets.current
-    val ui by Graph.player.state.collectAsStateWithLifecycle()
-    val np by Graph.nowPlaying.collectAsStateWithLifecycle()
-    val settings by Graph.settings.state.collectAsStateWithLifecycle()
-    val ranges by Graph.ranges.ranges.collectAsStateWithLifecycle()
-    val place by Graph.reading.place.collectAsStateWithLifecycle()
-    val d = dock(open)
-    val of = d.of
-    val title = d.title
-    // The bar has something to say: what sounds, what was listened to (the button listens), the open text.
-    val bar = of != null && title != null && (d.playing || open != null || (d.loaded && d.act == DockAct.LISTEN))
-    if (bar == floating) return
-    if (quiet && !d.playing) return
-    val button: @Composable () -> Unit = {
-        DockButton(
-            icon = if (d.playing) Ic.Pause else if (d.act == DockAct.LISTEN) Ic.Play else Ic.Mic,
-            label = stringResource(if (d.playing) R.string.player_pause else if (d.act == DockAct.LISTEN) R.string.player_listen else R.string.recite),
-            // (Said beside the button while it is alone; in the bar, the room is the text's.)
-            hint = !settings.barMenuSeen && floating,
-            onClick = { if (d.playing) Graph.player.togglePlay() else if (d.act == DockAct.LISTEN) listen(d) else onRecite() },
-            onHold = {
-                Graph.settings.update { it.copy(barMenuSeen = true) }
-                onMenu()
-            },
-        )
-    }
-    if (!bar || of == null || title == null) {
-        Box(modifier.padding(end = 14.dp, bottom = 12.dp)) { button() }
-        return
-    }
-    val full = { sheets(playerSheet(of.id, title, strict = open == of.id)) }
-    val status = when {
-        d.loaded && (d.playing || d.act == DockAct.LISTEN) -> listOf(itemLabel(np?.item), np?.reciter?.short.orEmpty())
-        d.act == DockAct.RECITE -> listOf(stringResource(if (settings.reciteShowText) R.string.recite_way_reading_do else R.string.recite_way_memory_do))
-        else -> {
-            val reciter = if (of.sura != null) remember(settings.quranChoice, of.ayat) { Graph.quranReciter(of.ayat, settings) } else settings.reciterInfo
-            val resume = place?.takeIf { it.sura == of.sura && it.aya > 1 }
-            val range = of.fadila?.let { f -> remember(ranges, f) { Graph.ranges.get(f.id, f.size) }.takeIf { it.from != 0 || it.to != f.ayat.lastIndex }?.let { rangeLabel(f, it) } }
-            listOf(resume?.let { stringResource(R.string.player_from_aya, it.aya) } ?: range ?: stringResource(R.string.player_listen), reciter.short)
-        }
-    }.filter { it.isNotBlank() }.joinToString("  ·  ")
-    val opens = stringResource(if (d.here) R.string.player_open else R.string.player_show)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(P.surfaceHigh),
-    ) {
-        Row(Modifier.padding(start = 8.dp, end = 6.dp, top = 6.dp, bottom = if (d.loaded) 0.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .padding(end = 6.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickable(onClickLabel = opens) { if (d.here) full() else onOpen() }
-                    .semantics { contentDescription = opens }
-                    .testTag("player-open")
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            ) {
-                Text(title, style = Type.name.copy(fontSize = 16.sp), color = P.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(status, style = Type.label, color = P.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            button()
-        }
-        if (d.loaded) DockProgress(ui.durationMs)
-    }
-}
-
-/**
- * The bar's button: a tap does [onClick] ([label] names it), held down it opens the choice
- * ([onHold]). [hint]: until it has been held once, a line beside it says it can be.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun DockButton(icon: ImageVector, label: String, hint: Boolean, onClick: () -> Unit, onHold: () -> Unit) {
-    val hold = stringResource(R.string.dock_hold)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (hint) {
-            Text(
-                hold, style = Type.label.copy(fontSize = 12.sp), color = P.textDim, maxLines = 1,
-                modifier = Modifier.clip(CircleShape).background(P.surfaceHigh).padding(horizontal = 10.dp, vertical = 5.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-        }
-        Box(
-            Modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(P.primary)
-                .combinedClickable(onClickLabel = label, onLongClickLabel = hold, onClick = onClick, onLongClick = onHold)
-                .semantics { contentDescription = label }
-                .testTag("dock-button"),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = P.onPrimary, modifier = Modifier.size(26.dp))
-        }
-    }
-}
-
-/**
- * The choice the bar's button opens when held: listen (to the text open, or what the player
- * holds), recite from memory (the text hidden, each word showing as it is said) or recite
- * reading (the text shown, followed by the voice). Choosing one does it, and the button does the
- * same from then on. Floating over the screen, above the button ([open] the text open, as the bar's).
- */
-@Composable
-fun DockMenu(open: String?, onRecite: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
-    val settings by Graph.settings.state.collectAsStateWithLifecycle()
-    val d = dock(open)
-    @Composable
-    fun item(icon: ImageVector, label: Int, detail: String?, chosen: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(if (chosen) P.accent.copy(alpha = if (P.isDark) 0.16f else 0.14f) else Color.Transparent)
-                .clickable(enabled = enabled) {
-                    onClose()
-                    onClick()
-                }
-                .padding(horizontal = 12.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(icon, contentDescription = null, tint = if (!enabled) P.textFaint else if (chosen) P.accent else P.textDim, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(label), style = Type.title, color = if (enabled) P.text else P.textFaint, maxLines = 1)
-                if (detail != null) Text(detail, style = Type.label, color = if (enabled) P.textDim else P.textFaint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-    Column(
-        modifier
-            .width(280.dp)
-            .shadow(12.dp, RoundedCornerShape(28.dp))
-            .clip(RoundedCornerShape(28.dp))
-            .background(P.surfaceHigh)
-            .padding(6.dp)
-            .testTag("dock-menu"),
-    ) {
-        val reciting = d.act == DockAct.RECITE
-        item(Ic.Hidden, R.string.recite_way_memory_do, stringResource(R.string.recite_way_memory_body), chosen = reciting && !settings.reciteShowText) {
-            Graph.settings.update { it.copy(reciteShowText = false) }
-            onRecite()
-        }
-        item(Ic.Visible, R.string.recite_way_reading_do, stringResource(R.string.recite_way_reading_body), chosen = reciting && settings.reciteShowText) {
-            Graph.settings.update { it.copy(reciteShowText = true) }
-            onRecite()
-        }
-        item(Ic.Play, R.string.player_listen, d.title ?: stringResource(R.string.dock_listen_none), chosen = !reciting, enabled = d.of != null) { listen(d) }
-    }
-}
-
-/** The āya's progress under the bar (on its own, as [PositionBar]: it moves ten times a second). */
-@Composable
-private fun DockProgress(durationMs: Long) {
-    val progress by Graph.player.progress.collectAsStateWithLifecycle()
-    SeekBar(
-        progress = if (durationMs > 0) progress.positionMs.toFloat() / durationMs else 0f,
-        modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 2.dp),
-        height = 10.dp,
-        thickness = 3.dp,
-        showHead = false,
-    )
+internal fun nowReading(np: NowPlaying?, sura: Boolean): String {
+    val item = np?.item
+    return if (sura && item is PlanItem.Ayah) stringResource(R.string.player_aya, item.ref.aya) else itemLabel(item)
 }
 
 /**
  * The full player, behind the bar: where the listening is, the transport, and how it is listened
  * to. [strict]: opened from the text's own screen, where an āya of it left by a lesson isn't the
- * text being listened to (Play then starts the text).
+ * text being listened to (Play then starts the text). [onShow]: opened elsewhere, a button that
+ * opens the text.
  */
-fun playerSheet(id: String, title: String, strict: Boolean): SheetSpec =
-    SheetSpec(title = title, content = { FullPlayer(id, title, strict) })
+fun playerSheet(id: String, title: String, strict: Boolean, onShow: (() -> Unit)? = null): SheetSpec = SheetSpec(
+    title = title,
+    trailing = onShow?.let { show ->
+        {
+            val close = LocalSheetClose.current
+            RoundBtn(Ic.Book, stringResource(R.string.player_show), {
+                close()
+                show()
+            }, make = Make.Flat)
+        }
+    },
+    content = { FullPlayer(id, title, strict, onShow) },
+)
+
+/** The settings chosen on the player itself: a tile shows each, pressed it opens its choices under the tiles. */
+private enum class Tile { EACH, WHOLE, GAP, SPEED }
 
 @Composable
-private fun FullPlayer(id: String, title: String, strict: Boolean) {
+private fun FullPlayer(id: String, title: String, strict: Boolean, onShow: (() -> Unit)?) {
     val sheets = LocalSheets.current
     val context = LocalContext.current
     val np by Graph.nowPlaying.collectAsStateWithLifecycle()
@@ -443,68 +212,88 @@ private fun FullPlayer(id: String, title: String, strict: Boolean) {
     val sura = of?.sura
     val held = np
     val loaded = held != null && held.fadilaId == id && (!strict || held.session.tag == null)
-    val playing = loaded && ui.playWhenReady
+    val playing = loaded && ui.playWhenReady && !ui.ended
     val range = remember(ranges, f) { f?.let { Graph.ranges.get(it.id, it.size) } }
     val resumeAt = place?.takeIf { it.sura == sura && it.aya > 1 }
     // A sūra: the reciter chosen for the section, or the one who takes over where that one has no āyāt.
     val choice = settings.quranChoice
     val reciter = if (of != null && sura != null) remember(choice, of.ayat) { Graph.quranReciter(of.ayat, settings) } else settings.reciterInfo
     // A setting's own sheet comes back here once chosen.
-    val back = { playerSheet(id, title, strict) }
+    val back = { playerSheet(id, title, strict, onShow) }
+    var tile by rememberSaveable { mutableStateOf<Tile?>(null) }
 
     Column(Modifier.fillMaxWidth()) {
-        // Where the recitation is, once there is one (what would play is the bar's line, and the settings below).
-        if (loaded) Text(itemLabel(held?.item), style = Type.clock, color = P.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Where the recitation is; before it, where it would begin.
+        val where = if (loaded) nowReading(held, sura != null)
+            else resumeAt?.let { stringResource(R.string.player_from_aya, it.aya) } ?: range?.let { r -> f?.let { rangeLabel(it, r) } }
+        if (where != null) Text(
+            where, style = Type.label.copy(fontSize = 15.sp), color = P.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp),
+        )
         if (loaded) PositionBar(ui.durationMs) else Spacer(Modifier.height(10.dp))
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.Center,
+            Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(26.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TransportButton(Ic.Previous, stringResource(R.string.player_previous), enabled = loaded) { Graph.player.previousAyah() }
-            Spacer(Modifier.width(22.dp))
-            PlayButton(playing, 60.dp) { if (loaded) Graph.player.togglePlay() else of?.let(::start) }
-            Spacer(Modifier.width(22.dp))
-            TransportButton(Ic.Next, stringResource(R.string.player_next), enabled = loaded) { Graph.player.nextAyah() }
+            RoundBtn(Ic.Previous, stringResource(R.string.player_previous), { Graph.player.previousAyah() }, make = Make.Bare, iconSize = 28.dp, enabled = loaded)
+            RoundBtn(
+                if (playing) Ic.Pause else Ic.Play, stringResource(if (playing) R.string.player_pause else R.string.player_listen),
+                { if (loaded) Graph.player.togglePlay() else of?.let(::startListening) }, make = Make.Lamp, size = 78.dp, iconSize = 34.dp,
+            )
+            RoundBtn(Ic.Next, stringResource(R.string.player_next), { Graph.player.nextAyah() }, make = Make.Bare, iconSize = 28.dp, enabled = loaded)
         }
-        Spacer(Modifier.height(8.dp))
+        @Composable
+        fun tile(which: Tile, icon: ImageVector, label: Int, value: String, modifier: Modifier) =
+            SettingTile(icon, stringResource(label), value, tile == which, modifier) { tile = if (tile == which) null else which }
         // A sūra plays through, then the next: the repeats and the pauses are the passages'.
         if (f != null) {
-            val each = AppSettings.REPEAT_EACH
-            Setting(stringResource(R.string.repeat_each)) {
-                Segmented(each.map { "×" + timesLabel(it) }, each.indexOf(settings.repeatEach).coerceAtLeast(0), { i -> Graph.settings.update { it.copy(repeatEach = each[i]) } })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                tile(Tile.EACH, Ic.Repeat, R.string.repeat_each_short, "× " + timesLabel(settings.repeatEach), Modifier.weight(1f))
+                tile(Tile.WHOLE, Ic.Range, R.string.repeat_range_short, "× " + timesLabel(settings.repeatRange), Modifier.weight(1f))
             }
-            val whole = AppSettings.REPEAT_RANGE
-            Setting(stringResource(R.string.repeat_range)) {
-                Segmented(whole.map { "×" + timesLabel(it) }, whole.indexOf(settings.repeatRange).coerceAtLeast(0), { i -> Graph.settings.update { it.copy(repeatRange = whole[i]) } })
-            }
-            Setting(stringResource(R.string.gap)) {
-                Segmented(
-                    GapMode.entries.map { if (it == GapMode.NONE) stringResource(R.string.gap_none) else gapLabel(it) },
-                    settings.gap.ordinal,
-                    { i -> Graph.settings.update { it.copy(gap = GapMode.entries[i]) } },
-                )
+            Spacer(Modifier.height(8.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (f != null) tile(Tile.GAP, Ic.Gap, R.string.gap_short, if (settings.gap == GapMode.NONE) stringResource(R.string.gap_none) else gapLabel(settings.gap), Modifier.weight(1f))
+            tile(Tile.SPEED, Ic.Speed, R.string.speed, speedLabel(settings.speed), Modifier.weight(1f))
+        }
+        AnimatedVisibility(tile != null) {
+            val shown = remember { mutableStateOf(tile) }.also { if (tile != null) it.value = tile }.value
+            Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                val note = when (shown) {
+                    Tile.EACH -> R.string.repeat_each_body
+                    Tile.WHOLE -> R.string.repeat_range_body
+                    Tile.GAP -> R.string.gap_body
+                    else -> null
+                }
+                if (note != null) Text(stringResource(note), style = Type.label, color = P.textDim, modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp))
+                when (shown) {
+                    Tile.EACH -> AppSettings.REPEAT_EACH.let { v -> Segmented(v.map { timesLabel(it) }, v.indexOf(settings.repeatEach).coerceAtLeast(0), { i -> Graph.settings.update { it.copy(repeatEach = v[i]) } }) }
+                    Tile.WHOLE -> AppSettings.REPEAT_RANGE.let { v -> Segmented(v.map { timesLabel(it) }, v.indexOf(settings.repeatRange).coerceAtLeast(0), { i -> Graph.settings.update { it.copy(repeatRange = v[i]) } }) }
+                    Tile.GAP -> Segmented(
+                        GapMode.entries.map { if (it == GapMode.NONE) stringResource(R.string.gap_none) else gapLabel(it) }, settings.gap.ordinal,
+                        { i -> Graph.settings.update { it.copy(gap = GapMode.entries[i]) } },
+                    )
+                    Tile.SPEED -> AppSettings.SPEEDS.let { v -> Segmented(v.map { speedLabel(it).removePrefix("× ") }, v.indexOf(settings.speed).let { if (it < 0) v.indexOf(1f) else it }, { i -> Graph.settings.update { it.copy(speed = v[i]) } }) }
+                    null -> Unit
+                }
             }
         }
-        val speeds = AppSettings.SPEEDS
-        Setting(stringResource(R.string.speed)) {
-            Segmented(speeds.map { speedLabel(it) }, speeds.indexOf(settings.speed).let { if (it < 0) speeds.indexOf(1f) else it }, { i -> Graph.settings.update { it.copy(speed = speeds[i]) } })
-        }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(12.dp))
         if (sura != null) {
-            Choice(
-                stringResource(R.string.reciter),
+            SheetLine(
+                Ic.Person, stringResource(R.string.reciter),
                 if (reciter.id == choice.id) reciter.name else stringResource(R.string.quran_reciter_instead, reciter.short, choice.short),
             ) { sheets(quranReciterSheet(context, choice.id).thenBack(back)) }
         } else {
-            Choice(stringResource(R.string.reciter), settings.reciterInfo.name) { sheets(reciterSheet(context, settings.reciter).thenBack(back)) }
+            SheetLine(Ic.Person, stringResource(R.string.reciter), settings.reciterInfo.name) { sheets(reciterSheet(context, settings.reciter).thenBack(back)) }
         }
         if (f != null && range != null) {
-            Choice(stringResource(R.string.range), rangeLabel(f, range), lit = range.from != 0 || range.to != f.ayat.lastIndex) { sheets(rangeSheet(context, f, title)) }
+            SheetLine(Ic.Range, stringResource(R.string.range), rangeLabel(f, range), lit = range.from != 0 || range.to != f.ayat.lastIndex) { sheets(rangeSheet(context, f, title)) }
         }
         val sleep = if (loaded) held?.sleep else null
-        Choice(stringResource(R.string.sleep), sleepLabel(sleep).ifEmpty { stringResource(R.string.sleep_off) }, lit = sleep != null) {
-            sheets((if (sura != null) sleepSheet(context, context.getString(R.string.sleep_end_sura)) else sleepSheet(context)).thenBack(back))
+        SheetLine(Ic.Moon, stringResource(R.string.sleep), sleepLabel(sleep).ifEmpty { stringResource(R.string.sleep_off) }, lit = sleep != null) {
+            sheets((if (sura != null) sleepSheet(context, sleep, context.getString(R.string.sleep_end_sura)) else sleepSheet(context, sleep)).thenBack(back))
         }
         if (f != null) OfflineLine(settings.reciterInfo, neededAudio(f, settings), optional = false)
         else if (of != null && sura != null) {
@@ -513,34 +302,25 @@ private fun FullPlayer(id: String, title: String, strict: Boolean) {
     }
 }
 
+/** How it is listened to, one tile a setting: its name, what is chosen; lit while its choices are open. */
+@Composable
+private fun SettingTile(icon: ImageVector, label: String, value: String, open: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.then(if (open) Modifier.chosen(24.dp) else Modifier.pane(24.dp, high = true)).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = P.textDim, modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(label, style = Type.label.copy(fontWeight = FontWeight.Medium), color = P.textDim, maxLines = 1)
+        }
+        Spacer(Modifier.height(5.dp))
+        Text(value, style = Type.figure.copy(fontSize = 23.sp, lineHeight = 28.sp), color = if (open) P.onSelected else P.text, maxLines = 1)
+    }
+}
+
 /** A sheet whose choices come back to [back] (the full player) once made, where they closed everything. */
 private fun SheetSpec.thenBack(back: () -> SheetSpec): SheetSpec =
     copy(actions = actions.map { a -> if (a.next != null) a else a.copy(next = { a.onClick(); back() }) })
-
-/** A listening setting with its choices under its name. */
-@Composable
-private fun Setting(label: String, control: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Text(label, style = Type.label, color = P.textDim)
-        Spacer(Modifier.height(6.dp))
-        control()
-    }
-}
-
-/** A listening setting chosen in its own sheet: its name, what is chosen ([lit]: other than the usual). */
-@Composable
-private fun Choice(label: String, value: String, lit: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled, onClick = onClick).padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = Type.label, color = P.textDim)
-        Spacer(Modifier.width(12.dp))
-        Text(value, style = Type.title, color = if (lit) P.accent else P.text, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(6.dp))
-        Text("›", style = Type.title, color = if (enabled) P.textFaint else Color.Transparent)
-    }
-}
 
 /**
  * Where the āya playing is, to drag. On its own: the position changes ten times a second, and
@@ -553,8 +333,8 @@ private fun PositionBar(durationMs: Long) {
     SeekBar(
         progress = fraction,
         onSeek = { p -> if (durationMs > 0) Graph.player.seekTo((p * durationMs).toLong()) },
-        modifier = Modifier.padding(horizontal = 14.dp),
-        height = 22.dp,
+        modifier = Modifier.padding(top = 6.dp),
+        height = 24.dp,
     )
 }
 
@@ -565,28 +345,13 @@ private fun sleepLabel(sleep: Sleep?): String = when (sleep) {
     is Sleep.At -> stringResource(R.string.sleep_minutes, ((sleep.endsAtMs - System.currentTimeMillis()) / 60_000 + 1).coerceAtLeast(1).toInt())
 }
 
-@Composable
-private fun TransportButton(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, onClick = onClick)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = if (enabled) P.text else P.textFaint, modifier = Modifier.size(28.dp))
-    }
-}
-
 // ---------------------------------------------------------------------- sheets
 
 fun reciterSheet(context: android.content.Context, current: String) = SheetSpec(
     title = context.getString(R.string.reciter),
     actions = Reciters.ALL.map { r ->
         SheetAction(
-            label = "${r.name} · ${r.style}",
-            icon = if (r.id == current) Ic.Check else null,
+            label = r.name, body = r.style, chosen = r.id == current,
         ) { Graph.settings.update { it.copy(reciter = r.id) } }
     },
 )
@@ -609,22 +374,21 @@ fun quranReciterSheet(context: android.content.Context, current: String): SheetS
         actions = Reciters.ALL.map { r ->
             val partial = cut[r]?.let { " · " + context.getString(R.string.quran_reciter_suras, it, sizes.size) }.orEmpty()
             SheetAction(
-                label = "${r.name} · ${r.style}$partial",
-                icon = if (r.id == current) Ic.Check else null,
+                label = r.name, body = r.style + partial, chosen = r.id == current,
             ) { Graph.settings.update { it.copy(quranReciter = r.id) } }
         },
     )
 }
 
 /** The timer; [end]: what "at the end" stops after (the faḍīla, or the sūra in the Qur'an section). */
-fun sleepSheet(context: android.content.Context, end: String = context.getString(R.string.sleep_end)) = SheetSpec(
+fun sleepSheet(context: android.content.Context, now: Sleep?, end: String = context.getString(R.string.sleep_end)) = SheetSpec(
     title = context.getString(R.string.sleep),
     actions = listOf(
-        SheetAction(end) { Graph.player.sleepAtEnd() },
-        SheetAction(context.getString(R.string.sleep_minutes, 15)) { Graph.player.sleepAfter(15) },
-        SheetAction(context.getString(R.string.sleep_minutes, 30)) { Graph.player.sleepAfter(30) },
-        SheetAction(context.getString(R.string.sleep_minutes, 60)) { Graph.player.sleepAfter(60) },
-        SheetAction(context.getString(R.string.sleep_off), Ic.Close) { Graph.player.cancelSleep() },
+        SheetAction(context.getString(R.string.sleep_off), chosen = now == null) { Graph.player.cancelSleep() },
+        SheetAction(end, chosen = now == Sleep.EndOfFadila) { Graph.player.sleepAtEnd() },
+        SheetAction(context.getString(R.string.sleep_minutes, 15), chosen = false) { Graph.player.sleepAfter(15) },
+        SheetAction(context.getString(R.string.sleep_minutes, 30), chosen = false) { Graph.player.sleepAfter(30) },
+        SheetAction(context.getString(R.string.sleep_minutes, 60), chosen = false) { Graph.player.sleepAfter(60) },
     ),
 )
 
@@ -635,6 +399,7 @@ fun rangeSheet(context: android.content.Context, f: Fadila, title: String) = She
         val ranges by Graph.ranges.ranges.collectAsStateWithLifecycle()
         val r = remember(ranges) { Graph.ranges.get(f.id, f.size) }
         val ayat = f.ayat
+        val close = LocalSheetClose.current
         Column {
             RangeStepper(context.getString(R.string.range_from), ayat[r.from], r.from > 0, r.from < r.to,
                 onMinus = { Graph.ranges.set(f.id, r.copy(from = r.from - 1)) },
@@ -643,12 +408,13 @@ fun rangeSheet(context: android.content.Context, f: Fadila, title: String) = She
             RangeStepper(context.getString(R.string.range_to), ayat[r.to], r.to > r.from, r.to < ayat.lastIndex,
                 onMinus = { Graph.ranges.set(f.id, r.copy(to = r.to - 1)) },
                 onPlus = { Graph.ranges.set(f.id, r.copy(to = r.to + 1)) })
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(context.getString(R.string.range_whole), { Graph.ranges.set(f.id, null) })
+                PillButton(context.getString(R.string.range_whole), { Graph.ranges.set(f.id, null) }, Modifier.weight(1f))
                 PillButton(context.getString(R.string.player_listen), {
                     Graph.player.play(sessionFor(f, title, Graph.ranges.get(f.id, f.size)))
-                }, style = PillStyle.Accent)
+                    close()
+                }, Modifier.weight(1f), make = Make.Lamp)
             }
         }
     },
@@ -657,19 +423,9 @@ fun rangeSheet(context: android.content.Context, f: Fadila, title: String) = She
 @Composable
 private fun RangeStepper(label: String, ref: AyahRef, canMinus: Boolean, canPlus: Boolean, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = Type.label, color = P.textDim, modifier = Modifier.width(56.dp))
-        StepCircle("−", canMinus, onMinus)
-        Text(ref.toString(), style = Type.clock, color = P.text, modifier = Modifier.padding(horizontal = 14.dp).width(84.dp), maxLines = 1)
-        StepCircle("+", canPlus, onPlus)
-    }
-}
-
-@Composable
-private fun StepCircle(label: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.size(40.dp).clip(CircleShape).background(P.surfaceHigh).clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, style = Type.title, color = if (enabled) P.text else P.textFaint)
+        Text(label, style = Type.title, color = P.textDim, modifier = Modifier.weight(1f))
+        StepButton("−", label, canMinus, onMinus)
+        Text(ref.toString(), style = Type.figure.copy(fontSize = 25.sp), color = P.text, modifier = Modifier.width(104.dp), maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        StepButton("+", label, canPlus, onPlus)
     }
 }

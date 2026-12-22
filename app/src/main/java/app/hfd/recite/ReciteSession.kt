@@ -1,7 +1,6 @@
 package app.hfd.recite
 
 import android.media.AudioManager
-import app.hfd.BuildConfig
 import app.hfd.core.progress.Event
 import app.hfd.core.playback.QuranListening
 import app.hfd.core.quran.AyahRef
@@ -38,7 +37,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.util.concurrent.Executors
 
 /** What the Recite screen shows. */

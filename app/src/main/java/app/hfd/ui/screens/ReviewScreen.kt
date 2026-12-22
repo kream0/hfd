@@ -1,9 +1,14 @@
 package app.hfd.ui.screens
 
+import app.hfd.ui.components.Light
+import app.hfd.ui.components.LitScreen
+import app.hfd.ui.components.Make
+import app.hfd.ui.components.QueueBar
+import app.hfd.ui.components.ReciteCard
+import app.hfd.ui.components.TopLine
+import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +28,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,13 +56,10 @@ import app.hfd.ui.components.KeepScreenOn
 import app.hfd.ui.components.Loader
 import app.hfd.ui.components.EmptyState
 import app.hfd.ui.components.Ic
-import app.hfd.ui.components.IconBtn
 import app.hfd.ui.components.PillButton
-import app.hfd.ui.components.PillStyle
 import app.hfd.ui.components.RatingButtons
 import app.hfd.ui.components.ReciteAyah
 import app.hfd.ui.components.rememberPlayingWord
-import app.hfd.ui.components.StepDots
 import app.hfd.ui.components.Visibility
 import app.hfd.ui.text
 import app.hfd.ui.theme.P
@@ -114,34 +115,24 @@ fun ReviewScreen(testOf: String?, only: List<AyahRef>?, onClose: () -> Unit) {
     val index = if (testOf != null) testState?.index ?: 0 else reviewIndex
     val good = if (testOf != null) testState?.good ?: 0 else reviewGood
 
-    Column(Modifier.fillMaxSize().background(P.background).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(Ic.Close, close, contentDescription = stringResource(R.string.close))
-            Text(
-                if (test != null) stringResource(R.string.test_title, test.title.text) else stringResource(R.string.review_title),
-                style = Type.name,
-                color = P.text,
-                maxLines = 1,
-                modifier = Modifier.weight(1f).padding(start = 4.dp),
-            )
-        }
+    LitScreen(Light.TITLE) {
         if (c == null || queue == null) {
-            Box(Modifier.fillMaxSize()) { Loader(Modifier.align(Alignment.Center)) }
-            return@Column
+            Loader(Modifier.align(Alignment.Center))
+            return@LitScreen
         }
         if (queue.isEmpty()) {
-            EmptyState(stringResource(R.string.review_empty), stringResource(R.string.review_empty_body)) {
+            EmptyState(stringResource(R.string.review_empty), stringResource(R.string.review_empty_body), Modifier.align(Alignment.Center), lit = true) {
                 PillButton(stringResource(R.string.close), close)
             }
-            return@Column
+            return@LitScreen
         }
         if (index >= queue.size) {
             val summary = if (test != null) stringResource(R.string.test_summary, good, queue.size)
             else stringResource(R.string.review_summary, queue.size, good)
-            EmptyState(stringResource(R.string.done), summary) {
-                PillButton(stringResource(R.string.done), close, style = PillStyle.Accent)
+            EmptyState(stringResource(R.string.done), summary, Modifier.align(Alignment.Center), lit = true) {
+                PillButton(stringResource(R.string.done), close, make = Make.Lamp)
             }
-            return@Column
+            return@LitScreen
         }
         ReviewCard(
             c = c,
@@ -152,6 +143,7 @@ fun ReviewScreen(testOf: String?, only: List<AyahRef>?, onClose: () -> Unit) {
             translation = if (settings.showTranslation) translations[lang]?.text(queue[index]) else null,
             card = progress[queue[index].key].card,
             test = test,
+            onClose = close,
             onRated = { rating ->
                 val ok = rating != Rating.AGAIN
                 if (test != null) {
@@ -180,6 +172,7 @@ private fun ReviewCard(
     translation: String?,
     card: app.hfd.core.srs.SrsCard,
     test: Fadila?,
+    onClose: () -> Unit,
     onRated: (Rating) -> Unit,
 ) {
     var revealed by remember(ref, position) { mutableStateOf(false) }
@@ -190,19 +183,18 @@ private fun ReviewCard(
     val fadila = test ?: c.fadail.firstOrNull { f -> f.ranges.any { ref in it } }
     val playTitle = fadila?.title?.text ?: sura.tname
 
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        TopLine(Ic.Close, stringResource(R.string.close), onClose, if (test != null) stringResource(R.string.test_title, test.title.text) else stringResource(R.string.review_title), subtitle = {
             Text(stringResource(R.string.review_position, position + 1, total), style = Type.label, color = P.textDim)
-            Spacer(Modifier.height(8.dp))
-            if (total <= 40) StepDots(total, position)
-            Spacer(Modifier.height(12.dp))
-            Text("${sura.tname} · $ref", style = Type.clock, color = P.text)
-            fadila?.let { Text(it.title.text, style = Type.body, color = P.textDim) }
-            Spacer(Modifier.height(4.dp))
-            if (!revealed) Text(stringResource(R.string.review_recite), style = Type.body, color = P.textDim)
+        })
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
+            QueueBar(total, position)
+            Spacer(Modifier.height(18.dp))
+            Text(stringResource(R.string.quran_at, sura.tname, ref.aya), style = Type.name.copy(fontSize = 21.sp, lineHeight = 27.sp), color = P.text)
+            Text(stringResource(if (revealed) R.string.learn_step_revealed else R.string.review_recite), style = Type.label.copy(fontSize = 15.sp), color = P.textDim)
         }
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 40.dp),
         ) {
             val visibility = when {
                 revealed -> Visibility.FULL
@@ -211,31 +203,30 @@ private fun ReviewCard(
             }
             // What comes just before, as the cue: the end of the āya before it (the joins between
             // āyāt are what a memoriser loses first). Not for a sūra's first āya.
-            if (!revealed && ref.aya > 1) {
+            if (ref.aya > 1) {
                 val before = remember(ref) { Hiding.lastWords(c.text(AyahRef(ref.sura, ref.aya - 1)), CUE_WORDS) }
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Text(
                         "… " + before + ayahEnd(ref.aya - 1),
                         style = Type.quran((arabicSize * 0.72f).toInt()),
-                        color = P.textFaint,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        color = P.textDim,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
                     )
                 }
                 Spacer(Modifier.height(6.dp))
             }
-            ReciteAyah(ref, c.text(ref), visibility, arabicSize, translation, word = playing.at(ref))
+            ReciteCard { ReciteAyah(ref, c.text(ref), visibility, arabicSize, translation, word = playing.at(ref)) }
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp)) {
             if (!revealed) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillButton(stringResource(R.string.hint), { hint = !hint })
-                    Spacer(Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PillButton(stringResource(R.string.hint), { hint = !hint }, icon = Ic.Hint, make = Make.Glass)
                     PillButton(stringResource(R.string.reveal), {
                         revealed = true
                         Graph.player.play(
                             PlaySession(fadila?.id ?: "review", playTitle, listOf(ref), 0, 0, repeatEach = 1, repeatRange = 1, gap = GapMode.NONE, basmala = false, tag = "review:$ref"),
                         )
-                    }, style = PillStyle.Accent)
+                    }, Modifier.weight(1f), make = Make.Lamp)
                 }
             } else {
                 RatingButtons(card, onRate = { rating ->

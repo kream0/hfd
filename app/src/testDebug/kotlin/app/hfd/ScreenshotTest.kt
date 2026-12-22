@@ -1,7 +1,6 @@
 package app.hfd
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +12,10 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
@@ -36,7 +39,7 @@ import java.io.FileOutputStream
 
 /**
  * Renders the main screens with Robolectric's native graphics, in French (the website's language)
- * and in both themes (`<screen>.png` black, `<screen>-paper.png` paper, in the same state), so
+ * and in both themes (`<screen>.png` night, `<screen>-paper.png` day, in the same state), so
  * layouts and the Qur'an text rendering can be checked without a phone. Run by
  * .github/workflows/screenshots.yml, which turns them into the website's WebPs in docs/screenshots.
  */
@@ -72,11 +75,27 @@ class ScreenshotTest {
             rule.waitForIdle()
         }
         rule.runOnUiThread {
-            val view = rule.activity.window.decorView
-            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-            view.draw(Canvas(bitmap))
+            val window = rule.activity.window
+            val bitmap = Bitmap.createBitmap(window.decorView.width, window.decorView.height, Bitmap.Config.ARGB_8888)
+            // (Copied from the window, drawn as a GPU would: drawn into a software canvas, the
+            // glass has no blur. Robolectric's hardware mode, set in app/build.gradle.kts.)
+            android.view.PixelCopy.request(window, bitmap, { copied -> check(copied == android.view.PixelCopy.SUCCESS) { "Not copied: $copied" } }, android.os.Handler(android.os.Looper.getMainLooper()))
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             FileOutputStream(File(out, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+        // What a reader of the screen is given (text | description): the labels tools/smoke/tour.py looks for.
+        val labels = ArrayList<String>()
+        // (As Compose gives them to Android: nothing under a node that clears what is in it. That list isn't public.)
+        val children = SemanticsNode::class.java.methods.first { it.name.startsWith("getReplacedChildren") }
+        @Suppress("UNCHECKED_CAST")
+        fun read(node: SemanticsNode) {
+            val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }.orEmpty()
+            val said = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
+            if (text.isNotEmpty() || said.isNotEmpty()) labels += "$text | $said"
+            (children.invoke(node) as List<SemanticsNode>).forEach(::read)
+        }
+        read(rule.onRoot(useUnmergedTree = true).fetchSemanticsNode())
+        File(out, "$name.txt").writeText(labels.joinToString("\n"))
     }
 
     /** If the test stalls, writes every thread's stack to hang.txt next to the screenshots. */
@@ -101,10 +120,13 @@ class ScreenshotTest {
         rule.waitForIdle()
     }
 
+    /** [text] is on the screen (whole, wherever it is said). */
+    private fun shown(text: String) = org.junit.Assert.assertTrue(text, rule.onAllNodes(androidx.compose.ui.test.hasText(text)).fetchSemanticsNodes().isNotEmpty())
+
     @Test
     fun screens() {
         File(out, "hang.txt").delete()
-        val watchdog = watchdog(180_000)
+        val watchdog = watchdog(300_000)
         Graph.player.connectable = false
         // (No microphone here: Recite's screen is shown as opened, not listening.)
         app.hfd.recite.ReciteSession.listensAtOnce = false
@@ -219,11 +241,11 @@ class ScreenshotTest {
         both("go")
         ui { rule.activity.onBackPressedDispatcher.onBackPressed() }
         // The colours of tajwīd: one āya's rules (from the āya's sheet), and from there their legend, where they are chosen.
-        rule.onNodeWithText("18:2", substring = true).performSemanticsAction(SemanticsActions.OnClick)
-        rule.mainClock.advanceTimeBy(600)
+        rule.onNodeWithText(content.text(app.hfd.core.quran.AyahRef(18, 2)), substring = true).performSemanticsAction(SemanticsActions.OnClick)
+        both("sura-aya")
         rule.onNodeWithText(rule.activity.getString(R.string.tajweed_of_aya)).performSemanticsAction(SemanticsActions.OnClick)
         both("tajweed-aya")
-        rule.onNodeWithText(rule.activity.getString(R.string.tajweed_open)).performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithContentDescription(rule.activity.getString(R.string.tajweed_open)).performSemanticsAction(SemanticsActions.OnClick)
         both("tajweed")
         ui { rule.activity.onBackPressedDispatcher.onBackPressed() }
         // The full player, behind the one bar the app listens from; then a passage's, with its repeats.
@@ -254,7 +276,7 @@ class ScreenshotTest {
         }
         fun at(aya: Int) {
             rule.mainClock.advanceTimeBy(2_000)
-            rule.onNodeWithText("Al-Kahf · $aya").assertExists()
+            shown("Al-Kahf $aya")
         }
         recited(10)
         at(75)
@@ -270,10 +292,11 @@ class ScreenshotTest {
         recited(48)
         at(48)
         ui { Graph.playingPreview.value = null }
-        // How the text is laid out, chosen from the bar: an āya at a time, the muṣḥaf's pages, the text running on.
+        // How the text is shown, chosen from its bar: an āya at a time, the muṣḥaf's pages, the text running on; its size, its colours.
         rule.onNodeWithTag("layout").performSemanticsAction(SemanticsActions.OnClick)
         both("sura-layout")
         rule.onNodeWithText(rule.activity.getString(R.string.layout_pages)).performSemanticsAction(SemanticsActions.OnClick)
+        ui { rule.activity.onBackPressedDispatcher.onBackPressed() }
         // The pages, each whole on the screen: Āyat al-Kursī's (the āya asked for lit); the last, three sūras on it.
         ui { vm.openSura(2, 255) }
         rule.mainClock.advanceTimeBy(1_000)
@@ -298,7 +321,7 @@ class ScreenshotTest {
         ui { Graph.settings.update { it.copy(quranLayout = app.hfd.data.QuranLayout.FLOW) } }
         ui { vm.openSura(2, 5) }
         rule.mainClock.advanceTimeBy(1_000)
-        rule.onNodeWithText("Al-Baqara · 5", substring = true).assertExists()
+        shown("Al-Baqara 5")
         both("sura-flow")
         ui { vm.openSura(18, 40) }
         at(40)
@@ -308,24 +331,24 @@ class ScreenshotTest {
             vm.selectTab(Tab.STATS)
         }
         both("stats")
-        ui { vm.selectTab(Tab.SETTINGS) }
-        both("settings")
-        // performScrollTo() waits for an animated scroll that the hand-driven clock never
-        // advances; ScrollBy only starts it, and shot() runs the clock.
-        // (positionInRoot: boundsInRoot is clipped to the viewport, empty for an off-screen node.)
-        val top = rule.onNodeWithText(rule.activity.getString(R.string.remind_reviews)).fetchSemanticsNode().positionInRoot.y
-        rule.onNodeWithTag("settings").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, top - 300f) }
-        both("reminders")
-        // The recogniser, Tilawa chosen (2.12.0): three choices in one row.
-        ui { Graph.settings.update { it.copy(reciteEngine = app.hfd.recite.ReciteEngine.TILAWA) } }
-        val engine = rule.onNodeWithText(rule.activity.getString(R.string.settings_recite_engine)).fetchSemanticsNode().positionInRoot.y
-        rule.onNodeWithTag("settings").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, engine - 300f) }
-        both("settings-recite")
-        ui { Graph.settings.update { it.copy(reciteEngine = app.hfd.recite.ReciteEngine.BEST) } }
+        // The settings, a page for each thing.
+        for ((page, name) in listOf(
+            app.hfd.ui.SettingsPage.ROOT to "settings", app.hfd.ui.SettingsPage.GOAL to "settings-goal", app.hfd.ui.SettingsPage.RECITE to "settings-recite",
+            app.hfd.ui.SettingsPage.AUDIO to "settings-audio", app.hfd.ui.SettingsPage.APP to "settings-app",
+        )) {
+            ui { vm.openSettings(page) }
+            both(name)
+            ui { vm.closeSettings() }
+        }
         ui { vm.learn(content.fadila("ikhlas")!!) }
         both("learn")
+        // A step later on: only the first word, the rest behind the glass.
+        ui { Graph.sessions.update { it.copy(learn = it.learn!!.copy(step = app.hfd.core.progress.LearnStep.FIRST_WORDS)) } }
+        both("learn-first-word")
         ui { vm.review() }
         both("review")
+        rule.onNodeWithText(rule.activity.getString(R.string.reveal)).performSemanticsAction(SemanticsActions.OnClick)
+        both("review-revealed")
         // Recite mode after three recognised chunks, the last one skipping "wa-lam". Reciting
         // freely nothing is marked: the recitation waits at the word left out.
         fun reciteIkhlas() = ui {
@@ -430,7 +453,7 @@ class ScreenshotTest {
         }
         ui {
             Graph.settings.update { it.copy(reciteLevel = app.hfd.recite.ReciteLevel.TAJWEED) }
-            Graph.openRecite("sura:1", listOf(app.hfd.core.quran.AyahRef(1, 6), app.hfd.core.quran.AyahRef(1, 7)))
+            Graph.openRecite("sura:1", listOf(app.hfd.core.quran.AyahRef(1, 6), app.hfd.core.quran.AyahRef(1, 7), app.hfd.core.quran.AyahRef(2, 2)))
             vm.flow = app.hfd.ui.PracticeFlow.Recite("sura:1")
             Graph.recite.value!!.run {
                 onHeard(content.text(app.hfd.core.quran.AyahRef(1, 6)))
@@ -439,14 +462,16 @@ class ScreenshotTest {
             }
         }
         both("recite-tajweed")
+        // How it went: the words right, and what to work on.
+        ui { Graph.recite.value!!.onHeard(content.text(app.hfd.core.quran.AyahRef(2, 2))) }
+        org.junit.Assert.assertTrue(Graph.recite.value!!.ui.value.done)
+        both("recite-done")
         ui { Graph.settings.update { it.copy(reciteLevel = app.hfd.recite.ReciteLevel.FREE) } }
         ui {
             Graph.closeRecite()
             vm.flow = null
         }
         // The bar's one button, held: the choice between listening and reciting, floating above it.
-        // (Not on Settings or Stats, where nothing is to listen to or recite: the button isn't there.)
-        rule.onNodeWithTag("dock-button").assertDoesNotExist()
         ui { vm.selectTab(Tab.QURAN) }
         rule.onNodeWithTag("dock-button").performSemanticsAction(SemanticsActions.OnLongClick)
         both("dock-menu")
@@ -473,7 +498,7 @@ class ScreenshotTest {
         // Closed, the sūra found is open at the āya reached: reciting is also how a passage is found.
         ui { vm.closeRecite() }
         rule.mainClock.advanceTimeBy(1_500)
-        rule.onNodeWithText("Al-Anfāl · 4").assertExists()
+        shown("Al-Anfāl 4")
         ui { vm.fadila = null }
         // From a sūra's page (its bar's microphone): the page stays shown where it was read while the place is looked for.
         ui { vm.reciteAnywhere(near = app.hfd.core.quran.AyahRef(18, 10), show = true) }
@@ -536,12 +561,12 @@ class ScreenshotTest {
         // Which passages show: the list with its switches, al-Kahf switched off.
         ui {
             Graph.hideFadila("kahf", hide = true)
-            vm.editingFadail = true
+            vm.openSettings(app.hfd.ui.SettingsPage.PASSAGES)
         }
         both("passages")
         ui {
             Graph.hideFadila("kahf", hide = false)
-            vm.editingFadail = false
+            vm.closeSettings()
         }
         watchdog.interrupt()
     }

@@ -1,8 +1,6 @@
 package app.hfd.ui.components
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.foundation.clickable
@@ -35,6 +33,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -51,6 +51,10 @@ import app.hfd.data.Content
 import app.hfd.ui.ayahEnd
 import app.hfd.ui.theme.P
 import app.hfd.ui.theme.Type
+
+/** Where the text shows in a list, in its items' offsets: between the room left for what floats over its top and its foot. */
+internal val LazyListLayoutInfo.textTop: Int get() = viewportStartOffset + beforeContentPadding
+internal val LazyListLayoutInfo.textFoot: Int get() = viewportEndOffset - afterContentPadding
 
 /** Key of the list item showing [ref], for scrolling the reading view to it. */
 fun ayahKey(ref: AyahRef): String = "a-${ref.key}"
@@ -81,17 +85,16 @@ fun LazyListScope.readingItems(
     current: AyahRef? = null,
     playing: PlayingWord? = null,
     marks: (AyahRef) -> (@Composable () -> Unit)? = { null },
-    /** What is said under a sūra's name, in place of its number and range (a whole sūra says its kind and length). */
-    caption: (@Composable (Int) -> String)? = null,
+    /** The text's own title, in the first sūra heading's place (a whole sūra's; a passage's is its introduction's, over the list). */
+    title: (@Composable () -> Unit)? = null,
     /** A line over an āya (a juzʾ or a ḥizb begins there), or null. */
     heading: @Composable (AyahRef) -> String? = { null },
     onTap: ((AyahRef) -> Unit)? = null,
-    onLongPress: ((AyahRef) -> Unit)? = null,
 ) {
     fadila.ranges.forEachIndexed { i, range ->
         val sura = content.sura(range.sura)
         item(key = "s-$i-${range.sura}-${range.from}") {
-            SuraHeader(sura.name, caption?.invoke(range.sura) ?: stringResource(R.string.sura_header, range.sura, sura.tname, range.toString()))
+            if (title != null) title() else if (fadila.ranges.size > 1) SuraHeader(sura.name, stringResource(R.string.sura_header, range.sura, sura.tname, range.toString()))
         }
         val basmala = if (range.from == 1) content.quran.basmalaOf(range.sura) else null
         if (basmala != null) {
@@ -99,7 +102,7 @@ fun LazyListScope.readingItems(
         }
         for (ref in range.ayat()) {
             item(key = ayahKey(ref)) {
-                heading(ref)?.let { PartHeading(it) }
+                heading(ref)?.let { PartLine(it, Modifier.padding(top = 14.dp, bottom = 6.dp)) }
                 AyahBlock(
                     ref = ref,
                     text = content.text(ref),
@@ -109,50 +112,45 @@ fun LazyListScope.readingItems(
                     word = playing?.at(ref),
                     mark = marks(ref),
                     onTap = onTap?.let { tap -> { tap(ref) } },
-                    onLongPress = onLongPress?.let { press -> { press(ref) } },
                 )
             }
         }
     }
 }
 
-/** A sūra's heading as a muṣḥaf sets it: its name on a gold-tinted cartouche, a star at each end (no line around it). */
+/** A sūra's heading within a passage made of several: its name between two stars, and which of its āyāt. */
 @Composable
 internal fun SuraHeader(arabic: String, caption: String) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 14.dp, bottom = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(
-                    androidx.compose.ui.graphics.Brush.horizontalGradient(
-                        listOf(P.accent.copy(alpha = if (P.isDark) 0.10f else 0.12f), P.accent.copy(alpha = if (P.isDark) 0.20f else 0.22f), P.accent.copy(alpha = if (P.isDark) 0.10f else 0.12f)),
-                    ),
-                )
-                .padding(horizontal = 18.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Star(Modifier.size(14.dp))
-            Text("سورة $arabic", style = Type.arabicTitle, color = P.text, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            Star(Modifier.size(14.dp))
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Star(Modifier.size(11.dp), P.star.copy(alpha = 0.6f))
+            Text("سورة $arabic", style = Type.arabicTitle, color = P.text)
+            Star(Modifier.size(11.dp), P.star.copy(alpha = 0.6f))
         }
-        Spacer(Modifier.height(8.dp))
         Text(caption, style = Type.label, color = P.textDim, textAlign = TextAlign.Center)
     }
 }
 
-/** Where a part of the muṣḥaf begins: its name between two fine lines, over the āya. */
+/** A sūra's or a passage's title over its text: its name in Arabic, large, the same in Latin letters, what it is. */
 @Composable
-private fun PartHeading(text: String) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f).height(1.dp).background(P.accent.copy(alpha = 0.35f)))
-        Star(Modifier.padding(horizontal = 8.dp).size(10.dp), outline = true)
-        Text(text, style = Type.overline, color = P.textDim, maxLines = 1)
-        Star(Modifier.padding(horizontal = 8.dp).size(10.dp), outline = true)
-        Box(Modifier.weight(1f).height(1.dp).background(P.accent.copy(alpha = 0.35f)))
+internal fun TextTitle(arabic: String, name: String, caption: String, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (arabic.isNotEmpty()) Text(arabic, style = Type.arabicTitle.copy(fontSize = 40.sp, lineHeight = 66.sp), color = P.text, textAlign = TextAlign.Center)
+        Text(name, style = Type.display.copy(fontSize = 30.sp, lineHeight = 37.sp), color = P.text, textAlign = TextAlign.Center)
+        Text(caption, style = Type.label, color = P.textDim, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+/** Where a part of the muṣḥaf begins (a juzʾ, a ḥizb, a page): its name between two small stars, on a line that fades at both ends. */
+@Composable
+fun PartLine(text: String, modifier: Modifier = Modifier) {
+    val line = P.textFaint.copy(alpha = 0.5f)
+    Row(modifier.fillMaxWidth().padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.weight(1f).height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, line))))
+        Star(Modifier.size(9.dp), P.star.copy(alpha = 0.5f))
+        Text(text, style = Type.label, color = P.textDim, maxLines = 1)
+        Star(Modifier.size(9.dp), P.star.copy(alpha = 0.5f))
+        Box(Modifier.weight(1f).height(1.dp).background(Brush.horizontalGradient(listOf(line, Color.Transparent))))
     }
 }
 
@@ -167,7 +165,7 @@ internal fun Basmala(text: String, arabicSize: Int, word: Int?) {
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/** An āya and its meaning under it. [highlighted]: recited now, or the place asked for: on lit glass. [mark]: a small sign of its own (a favourite's). */
 @Composable
 fun AyahBlock(
     ref: AyahRef,
@@ -178,53 +176,34 @@ fun AyahBlock(
     word: Int? = null,
     mark: (@Composable () -> Unit)? = null,
     onTap: (() -> Unit)? = null,
-    onLongPress: (() -> Unit)? = null,
 ) {
-    val clickable = if (onTap != null || onLongPress != null) {
-        Modifier.combinedClickable(onClick = { onTap?.invoke() }, onLongClick = onLongPress)
-    } else {
-        Modifier
-    }
+    val lit = P.accent
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 2.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(if (highlighted) P.selected.copy(alpha = if (P.isDark) 0.55f else 0.6f) else Color.Transparent)
-            .then(clickable)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .drawBehind { if (highlighted) drawRect(Brush.verticalGradient(listOf(lit.copy(alpha = 0.15f), lit.copy(alpha = 0.05f)))) }
+            .then(if (onTap != null) Modifier.clickable(onClick = onTap) else Modifier)
+            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 14.dp),
     ) {
-        // RTL row: the āya starts on the right; the gutter on the left holds its reference, the
-        // highlight dot and optional marks (e.g. memorisation strength).
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Row(verticalAlignment = Alignment.Top) {
-                QuranText(
-                    text,
-                    word,
-                    style = Type.quran(arabicSize),
-                    color = P.text,
-                    modifier = Modifier.weight(1f).padding(end = 10.dp),
-                    end = ayahEnd(ref.aya),
-                )
-                Column(Modifier.padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Star(Modifier.size(8.dp), color = if (highlighted) P.accent else Color.Transparent)
-                    Spacer(Modifier.height(4.dp))
-                    Text(ref.key, style = Type.label.copy(fontSize = 12.sp), color = if (highlighted) P.accent else P.textFaint)
-                    if (mark != null) {
-                        Spacer(Modifier.height(6.dp))
-                        mark()
-                    }
+            QuranText(text, word, style = Type.quran(arabicSize), color = P.text, modifier = Modifier.fillMaxWidth(), end = ayahEnd(ref.aya))
+        }
+        if (mark != null || !translation.isNullOrBlank()) {
+            Row(Modifier.padding(top = 4.dp)) {
+                if (mark != null) {
+                    Box(Modifier.padding(top = 4.dp, end = 8.dp)) { mark() }
+                }
+                if (!translation.isNullOrBlank()) {
+                    Text(
+                        translation,
+                        style = Type.translation.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left),
+                        color = P.textDim,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
-        }
-        if (!translation.isNullOrBlank()) {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                translation,
-                style = Type.translation.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left),
-                color = P.textDim,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }
@@ -260,10 +239,10 @@ class Follow internal constructor(private val state: LazyListState, private val 
             if (shown.isEmpty()) return 0
             val item = shown.firstOrNull { it.index == i }
             if (item != null) {
-                val top = item.offset + (within ?: return 0)
+                val top = item.offset + (within ?: return if (item.offset + item.size <= info.textTop) -1 else if (item.offset >= info.textFoot) 1 else 0)
                 return when {
-                    top < info.viewportStartOffset -> -1
-                    top > info.viewportEndOffset - lowest(info.viewportEndOffset - info.viewportStartOffset) -> 1
+                    top < info.textTop -> -1
+                    top > info.textFoot - lowest(info.textFoot - info.textTop) -> 1
                     else -> 0
                 }
             }
@@ -276,8 +255,8 @@ class Follow internal constructor(private val state: LazyListState, private val 
     internal fun inView(i: Int): Boolean {
         val info = state.layoutInfo
         val item = info.visibleItemsInfo.firstOrNull { it.index == i } ?: return false
-        val top = item.offset + (within ?: return true)
-        return top >= info.viewportStartOffset && top <= info.viewportEndOffset - lowest(info.viewportEndOffset - info.viewportStartOffset)
+        val top = item.offset + (within ?: return item.offset + item.size > info.textTop && item.offset < info.textFoot)
+        return top >= info.textTop && top <= info.textFoot - lowest(info.textFoot - info.textTop)
     }
 
     /** What to scroll to for item [i]: its top, or the āya's line a little under the screen's top. */
@@ -326,7 +305,7 @@ fun rememberFollow(state: LazyListState, index: Int?, fromStart: Boolean = false
         val item = info.visibleItemsInfo.firstOrNull { it.index == i }
         if (within != null) {
             if (follow.inView(i)) return@LaunchedEffect
-        } else if (item != null && item.offset >= info.viewportStartOffset && item.offset + item.size <= info.viewportEndOffset) return@LaunchedEffect
+        } else if (item != null && item.offset >= info.textTop && item.offset + item.size <= info.textFoot) return@LaunchedEffect
         state.animateScrollToItem(i, follow.offsetIn())
     }
     return follow
@@ -351,16 +330,16 @@ fun PlayingPill(visible: Boolean, arrow: String, label: String, modifier: Modifi
     ) {
         Row(
             Modifier
-                .padding(bottom = 10.dp)
-                .clip(CircleShape)
-                .background(P.surfaceHighest)
+                .padding(bottom = LocalFoot.current + 12.dp)
+                .height(44.dp)
+                .glass(22.dp)
                 .clickable(onClick = onClick)
-                .padding(start = 12.dp, end = 16.dp, top = 9.dp, bottom = 9.dp),
+                .padding(start = 15.dp, end = 19.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(arrow, style = Type.title, color = P.wordMark)
-            Spacer(Modifier.width(8.dp))
-            Text(label, style = Type.labelBold, color = P.text, maxLines = 1)
+            Spacer(Modifier.width(9.dp))
+            Text(label, style = Type.title.copy(fontSize = 15.sp), color = P.text, maxLines = 1)
         }
     }
 }

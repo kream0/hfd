@@ -9,7 +9,7 @@ import android.os.LocaleList
 /**
  * The app's language: French by default (the owner's), English, or the phone's. From Android 13
  * it is the system's per-app language (the whole app follows it: screens, notifications, and
- * Android's own Settings → Apps → HFD → Language, which [adopt] reads back); each activity is
+ * Android's own Settings → Apps → Waraqa → Language, which [adopt] reads back); each activity is
  * also given it ([wrap]).
  */
 object AppLocale {

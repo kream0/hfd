@@ -1,7 +1,14 @@
 package app.hfd.ui.screens
 
+import app.hfd.ui.components.Light
+import app.hfd.ui.components.LitScreen
+import app.hfd.ui.components.Make
+import app.hfd.ui.components.ReciteCard
+import app.hfd.ui.components.StepTrack
+import app.hfd.ui.components.TopLine
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,18 +49,13 @@ import app.hfd.data.AppMode
 import app.hfd.data.Content
 import app.hfd.playback.PlaySession
 import app.hfd.ui.components.KeepScreenOn
-import app.hfd.ui.components.ChoiceButton
 import app.hfd.ui.components.Loader
 import app.hfd.ui.components.EmptyState
 import app.hfd.ui.components.Ic
-import app.hfd.ui.components.IconBtn
 import app.hfd.ui.components.PillButton
-import app.hfd.ui.components.PillStyle
 import app.hfd.ui.components.RatingButtons
 import app.hfd.ui.components.ReciteAyah
 import app.hfd.ui.components.rememberPlayingWord
-import app.hfd.ui.components.SectionLabel
-import app.hfd.ui.components.StepDots
 import app.hfd.ui.components.Visibility
 import app.hfd.ui.text
 import app.hfd.ui.theme.P
@@ -103,20 +105,10 @@ fun LearnScreen(onClose: () -> Unit) {
     val f = s?.let { c?.fadila(it.fadilaId) }
     // Saved for a passage that no longer exists (the list changed): nothing to resume.
     LaunchedEffect(c, s, f) { if (c != null && s != null && f == null) onClose() }
-    Column(Modifier.fillMaxSize().background(P.background).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(Ic.Close, close, contentDescription = stringResource(R.string.close))
-            Text(
-                f?.let { stringResource(R.string.learn_title, it.title.text) }.orEmpty(),
-                style = Type.name,
-                color = P.text,
-                maxLines = 1,
-                modifier = Modifier.weight(1f).padding(start = 4.dp),
-            )
-        }
+    LitScreen(Light.TITLE) {
         if (c == null || s == null || f == null) {
-            Box(Modifier.fillMaxSize()) { Loader(Modifier.align(Alignment.Center)) }
-            return@Column
+            Loader(Modifier.align(Alignment.Center))
+            return@LitScreen
         }
         LearnBody(c, f, s, settings.arabicSize, if (settings.showTranslation) translations[lang] else null, np, progress, settings.learnRepeats, close)
     }
@@ -174,8 +166,10 @@ private fun LearnBody(
     }
 
     if (s.step == LearnStep.DONE) {
-        EmptyState(stringResource(R.string.learn_done), stringResource(R.string.learn_done_body)) {
-            PillButton(stringResource(R.string.done), close, style = PillStyle.Accent)
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            EmptyState(stringResource(R.string.learn_done), stringResource(R.string.learn_done_body), lit = true) {
+                PillButton(stringResource(R.string.done), close, make = Make.Lamp)
+            }
         }
         return
     }
@@ -191,30 +185,24 @@ private fun LearnBody(
         LearnStep.DONE -> R.string.learn_done to ""
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 20.dp)) {
-            Text(
-                stringResource(R.string.learn_position, s.index - s.from + 1, s.to - s.from + 1, ref.toString()),
-                style = Type.label,
-                color = P.textDim,
-            )
-            Spacer(Modifier.height(10.dp))
-            val stepIndex = LearnFlow.MAIN_STEPS.indexOf(s.step).let { if (it < 0) LearnFlow.MAIN_STEPS.size else it }
-            StepDots(LearnFlow.MAIN_STEPS.size + if (s.index > s.from) 1 else 0, stepIndex)
-            Spacer(Modifier.height(14.dp))
-            SectionLabel(stringResource(stepTitle))
-            if (stepBody.isNotBlank()) {
-                Spacer(Modifier.height(4.dp))
-                Text(stepBody, style = Type.body, color = P.textDim)
-            }
-        }
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        TopLine(Ic.Close, stringResource(R.string.close), close, title, subtitle = {
+            Text(stringResource(R.string.learn_position, s.index - s.from + 1, s.to - s.from + 1), style = Type.label, color = P.textDim)
+        })
+        val stepIndex = LearnFlow.MAIN_STEPS.indexOf(s.step).let { if (it < 0) LearnFlow.MAIN_STEPS.size else it }
+        StepTrack(LearnFlow.MAIN_STEPS.size + if (s.index > s.from) 1 else 0, minOf(stepIndex, LearnFlow.MAIN_STEPS.size - if (s.index > s.from) 0 else 1), Modifier.padding(horizontal = 28.dp, vertical = 12.dp))
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Text(stringResource(stepTitle), style = Type.display.copy(fontSize = 30.sp, lineHeight = 36.sp), color = P.text, textAlign = TextAlign.Center, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
+            if (stepBody.isNotBlank()) {
+                Text(stepBody, style = Type.body, color = P.textDim, textAlign = TextAlign.Center, modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 6.dp))
+            }
+            Spacer(Modifier.height(28.dp))
             val cumulative = s.step == LearnStep.CUMULATIVE || s.step == LearnStep.CUMULATIVE_REVEALED
             val shown = if (cumulative) (s.from..s.index) else (s.index..s.index)
-            for (i in shown) {
+            ReciteCard { for (i in shown) {
                 val r = ayat[i]
                 val visibility = when (s.step) {
                     LearnStep.LISTEN, LearnStep.REPEAT, LearnStep.REVEALED, LearnStep.CUMULATIVE_REVEALED -> Visibility.FULL
@@ -222,35 +210,34 @@ private fun LearnBody(
                     else -> if (hint) Visibility.FIRST_WORD else Visibility.HIDDEN
                 }
                 ReciteAyah(r, c.text(r), visibility, arabicSize, translation?.text(r), word = playing.at(r))
-            }
+            } }
+            Spacer(Modifier.height(40.dp))
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp)) {
             when (s.step) {
-                LearnStep.LISTEN, LearnStep.REPEAT, LearnStep.FIRST_WORDS -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LearnStep.LISTEN, LearnStep.REPEAT, LearnStep.FIRST_WORDS -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(stringResource(R.string.replay), {
                         Graph.sessions.update { it.copy(learn = s.copy(attempt = s.attempt + 1)) }
-                    })
-                    PillButton(stringResource(R.string.skip), { dispatch(LearnInput.Skip) })
-                    Spacer(Modifier.weight(1f))
-                    PillButton(stringResource(R.string.next), { dispatch(LearnInput.Next) }, style = PillStyle.Filled)
+                    }, make = Make.Glass)
+                    PillButton(stringResource(R.string.skip), { dispatch(LearnInput.Skip) }, make = Make.Glass)
+                    PillButton(stringResource(R.string.next), { dispatch(LearnInput.Next) }, Modifier.weight(1f), make = Make.Lamp)
                 }
-                LearnStep.RECITE, LearnStep.CUMULATIVE -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillButton(stringResource(R.string.hint), { hint = !hint })
-                    Spacer(Modifier.weight(1f))
-                    PillButton(stringResource(R.string.reveal), { dispatch(LearnInput.Reveal) }, style = PillStyle.Accent)
+                LearnStep.RECITE, LearnStep.CUMULATIVE -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PillButton(stringResource(R.string.hint), { hint = !hint }, icon = Ic.Hint, make = Make.Glass)
+                    PillButton(stringResource(R.string.reveal), { dispatch(LearnInput.Reveal) }, Modifier.weight(1f), make = Make.Lamp)
                 }
                 LearnStep.REVEALED -> RatingButtons(progress[ref.key].card, onRate = { rating ->
                     Graph.progress.record(Event.Rate(System.currentTimeMillis(), ref.key, rating, Mode.LEARN, System.currentTimeMillis() - reciteStart))
                     dispatch(LearnInput.Rated(rating))
                 })
-                LearnStep.CUMULATIVE_REVEALED -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LearnStep.CUMULATIVE_REVEALED -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     fun chain(ok: Boolean) {
                         val keys = (s.from..s.index).map { ayat[it].key }
                         Graph.progress.record(Event.Chain(System.currentTimeMillis(), keys, ok, System.currentTimeMillis() - reciteStart))
                         dispatch(LearnInput.ChainResult(ok))
                     }
-                    ChoiceButton(stringResource(R.string.chain_mistakes), { chain(false) }, Modifier.weight(1f))
-                    ChoiceButton(stringResource(R.string.chain_ok), { chain(true) }, Modifier.weight(1f), strong = true)
+                    PillButton(stringResource(R.string.chain_mistakes), { chain(false) }, Modifier.weight(1f), make = Make.Glass)
+                    PillButton(stringResource(R.string.chain_ok), { chain(true) }, Modifier.weight(1f), make = Make.Lamp)
                 }
                 LearnStep.DONE -> Unit
             }
