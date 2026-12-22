@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [plain, r8]
+        kind: [plain, r8, upgrade]
     env:
       KIND: ${{ matrix.kind }}
       # Above any release: the updater has nothing to offer the build under test.
@@ -74,7 +74,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p dist
-          minify=false; if [ $KIND = r8 ]; then minify=true; fi
+          minify=true; if [ $KIND = plain ]; then minify=false; fi
           ./gradlew --no-daemon :app:assembleRelease -Pwaraqa.minify=$minify 2>&1 | tee build-$KIND.log | tail -15
           cp app/build/outputs/apk/release/app-release.apk dist/$KIND.apk
           ls -l dist/$KIND.apk
@@ -96,7 +96,7 @@ jobs:
 
       # What phones have now: the build under test is installed over it, as an update.
       - name: The published release, to update from
-        if: matrix.kind == 'r8'
+        if: matrix.kind == 'upgrade'
         run: |
           curl -sSfL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/version.json" -o released.json
           curl -sSfL "$(jq -r .apkUrl released.json)" -o dist/released.apk
@@ -114,8 +114,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # Google's image: it runs arm64 code (the app's native libraries are arm64 only). The tour,
-      # then its starts once more, twice (runners differ too much to compare the two jobs').
+      # Google's image: it runs arm64 code (the app's native libraries are arm64 only). What runs
+      # there: tools/smoke/run.sh.
       - name: The app on Android 16
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -126,16 +126,7 @@ jobs:
           ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          # (Each line is a shell of its own.)
-          script: |
-            python3 tools/smoke/tour.py dist/$KIND.apk smoke-out $KIND; echo $? > smoke-out/$KIND.exit
-            python3 tools/smoke/tour.py dist/$KIND.apk smoke-out $KIND starts
-            python3 tools/smoke/tour.py dist/$KIND.apk smoke-out $KIND starts
-            if [ $KIND = r8 ]; then python3 tools/smoke/tour.py dist/r8-old.apk smoke-out r8-old update; echo $? > smoke-out/update.exit; fi
-            if [ $KIND = r8 ]; then python3 tools/smoke/tour.py dist/released.apk smoke-out upgrade upgrade dist/r8.apk; echo $? > smoke-out/upgrade.exit; fi
-            test "$(cat smoke-out/$KIND.exit)" = 0
-            if [ $KIND = r8 ]; then test "$(cat smoke-out/update.exit)" = 0; fi
-            if [ $KIND = r8 ]; then test "$(cat smoke-out/upgrade.exit)" = 0; fi
+          script: bash tools/smoke/run.sh
 
       # An emulator that died says nothing itself: the machine may.
       - name: What became of the emulator

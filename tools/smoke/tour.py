@@ -330,12 +330,13 @@ if len(sys.argv) > 5 and sys.argv[4] == "upgrade":
         failures.append(f"upgrade: the launcher's entry changed: {before} then {launcher()}")
     # Started as the home screen's icon does: by the name it kept.
     cold_start()
-    if not wait(is_("Coran"), 40):
-        # (It reopens as it was left: at the āya.)
-        sh("input keyevent 4")
-        time.sleep(1.5)
-        sh("input keyevent 4")
+    if not wait(is_("Al-Baqara 255"), 40):
+        failures.append("after: it didn't reopen at the āya it was left at")
     shot("after")
+    # Back to the tabs, no further: one more would leave the app.
+    if not find(is_("Coran")):
+        sh("input keyevent 4")
+        wait(is_("Coran"), 20)
     clear = find(is_("Effacer la recherche"))
     if clear:
         tap(clear)

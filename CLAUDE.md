@@ -375,7 +375,7 @@ again**, but not the website's.
   unminified classes). It covers every screen, playing a sūra, Recite with each recogniser (model
   downloaded, loaded, the reference clip read: `ctc.selftest`, `whisper.load`), and an old build's
   updater offering the latest release. Not covered: reminders firing, installing an update, a
-  backup read back, the NPU (no emulator has one). Since 3.0.1 also "upgrade": the published release
+  backup read back, the NPU (no emulator has one). Since 3.0.1 also "upgrade" (a job of its own, some 12 minutes; `tools/smoke/run.sh` says what each job runs): the published release
   installed, an āya kept, the new build over it (a smoke build has version code 999000000).
 - Baseline profiles (2.2.1): Compose brought `androidx.profileinstaller` 1.3.1, whose
   `MAX_SUPPORTED_SDK` is 34: on Android 15 and 16 it installs nothing (the emulator:
