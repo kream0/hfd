@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Where per-āya recitations can come from, for a reciter the dev sandbox can't look up: the
-everyayah.com folders (what HFD plays today) and the other public Qur'an audio APIs. Runs in CI
+everyayah.com folders (what Waraqa plays today) and the other public Qur'an audio APIs. Runs in CI
 (.github/workflows/reference.yml); read the output in the job log. Only reads public pages.
 """
 import json, re, sys, urllib.request
@@ -40,7 +40,7 @@ def everyayah():
         print(f"--- {url} HTTP {status}, {len(names)} links")
         print("matching:", [n for n in names if matches(n)])
         print("all:", " ".join(names)[:6000])
-    # The folders HFD offers: a few āyāt of the passages in each, to be sure the folder is whole.
+    # The folders Waraqa offers: a few āyāt of the passages in each, to be sure the folder is whole.
     for folder in ["MaherAlMuaiqly128kbps", "Yasser_Ad-Dussary_128kbps", "Abdurrahmaan_As-Sudais_192kbps",
                    "Saood_ash-Shuraym_128kbps", "Nasser_Alqatami_128kbps", "Abu_Bakr_Ash-Shaatree_128kbps",
                    "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net", "Hudhaify_128kbps", "Salah_Al_Budair_128kbps",

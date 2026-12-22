@@ -16,7 +16,7 @@ API = "https://api.quran.com/api/v4/verses/by_page/{page}?mushaf={mushaf}&words=
 def get(url):
     for attempt in range(5):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "hfd-data"}), timeout=60) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "waraqa-data"}), timeout=60) as r:
                 return json.load(r)
         except Exception as e:  # noqa: BLE001
             print(f"retry {attempt + 1}: {e}", file=sys.stderr)

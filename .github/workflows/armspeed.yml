@@ -26,7 +26,7 @@ jobs:
       - name: Build three ways, time each
         run: |
           git clone -q --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp
-          curl -sSfL -o model.bin https://github.com/kream0/hfd/releases/download/speech-model/ggml-tiny-ar-quran-q8_0.bin
+          curl -sSfL -o model.bin https://github.com/$GITHUB_REPOSITORY/releases/download/speech-model/ggml-tiny-ar-quran-q8_0.bin
           # The app's reference clip (al-Ikhlās 112:1), 2.9 s: the reading's cost hardly depends on the audio (30 s window).
           cp app/src/main/assets/diag/112001.wav clip.wav
           for arch in armv8.2-a+dotprod+fp16 armv8.6-a+dotprod+fp16+i8mm armv8.2-a+dotprod+fp16+i8mm; do

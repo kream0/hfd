@@ -4,16 +4,16 @@
  
      WHISPER_API struct whisper_state * whisper_init_state(struct whisper_context * ctx);
  
-+    // HFD (app.hfd, whisper-encoder.patch): a state whose encoder runs elsewhere (the phone's
++    // Waraqa (app.waraqa, whisper-encoder.patch): a state whose encoder runs elsewhere (the phone's
 +    // NPU). [encoder] gets the log-mel input (n_mel rows of n_frames) and writes the encoder's
 +    // output (n_ctx rows of n_state); false fails the reading. The cross-attention and the
 +    // decoder stay here.
-+    typedef bool (*whisper_hfd_encoder_callback)(const float * mel, int n_mel, int n_frames, float * out, int n_ctx, int n_state, void * user_data);
-+    WHISPER_API struct whisper_state * whisper_hfd_init_state(struct whisper_context * ctx, whisper_hfd_encoder_callback encoder, void * user_data);
++    typedef bool (*whisper_waraqa_encoder_callback)(const float * mel, int n_mel, int n_frames, float * out, int n_ctx, int n_state, void * user_data);
++    WHISPER_API struct whisper_state * whisper_waraqa_init_state(struct whisper_context * ctx, whisper_waraqa_encoder_callback encoder, void * user_data);
 +
-+    // HFD: the encoder's output from [state]'s last reading (n_ctx rows of n_state), or NULL: what
++    // Waraqa: the encoder's output from [state]'s last reading (n_ctx rows of n_state), or NULL: what
 +    // the NPU gave against the CPU's, for the app's diagnostics.
-+    WHISPER_API const float * whisper_hfd_encoder_output(struct whisper_state * state, int * n_ctx, int * n_state);
++    WHISPER_API const float * whisper_waraqa_encoder_output(struct whisper_state * state, int * n_ctx, int * n_state);
 +
      // Given a context, enable use of OpenVINO for encode inference.
      // model_path: Optional path to OpenVINO encoder IR model. If set to nullptr,
@@ -24,9 +24,9 @@
  };
  
  struct whisper_state {
-+    // HFD: the encoder run elsewhere (whisper_hfd_init_state)
-+    whisper_hfd_encoder_callback hfd_encoder = nullptr;
-+    void * hfd_encoder_user = nullptr;
++    // Waraqa: the encoder run elsewhere (whisper_waraqa_init_state)
++    whisper_waraqa_encoder_callback waraqa_encoder = nullptr;
++    void * waraqa_encoder_user = nullptr;
 +
      int64_t t_sample_us = 0;
      int64_t t_encode_us = 0;
@@ -36,7 +36,7 @@
  #endif
  
 -    return use_coreml || use_openvino;
-+    return use_coreml || use_openvino || wstate.hfd_encoder != nullptr;
++    return use_coreml || use_openvino || wstate.waraqa_encoder != nullptr;
  }
  
  static struct ggml_cgraph * whisper_build_graph_conv(
@@ -44,10 +44,10 @@
              if (!ggml_graph_compute_helper(sched, gf, n_threads)) {
                  return false;
              }
-+        } else if (wstate.hfd_encoder != nullptr) {
-+            if (!wstate.hfd_encoder((const float *) mel->data, (int) mel->ne[1], (int) mel->ne[0],
++        } else if (wstate.waraqa_encoder != nullptr) {
++            if (!wstate.waraqa_encoder((const float *) mel->data, (int) mel->ne[1], (int) mel->ne[0],
 +                                    (float *) wstate.embd_enc->data, (int) wstate.embd_enc->ne[1], (int) wstate.embd_enc->ne[0],
-+                                    wstate.hfd_encoder_user)) {
++                                    wstate.waraqa_encoder_user)) {
 +                return false;
 +            }
          } else {
@@ -57,19 +57,19 @@
  }
  #endif
  
-+static thread_local whisper_hfd_encoder_callback hfd_pending_encoder = nullptr;
-+static thread_local void * hfd_pending_user = nullptr;
++static thread_local whisper_waraqa_encoder_callback waraqa_pending_encoder = nullptr;
++static thread_local void * waraqa_pending_user = nullptr;
 +
-+struct whisper_state * whisper_hfd_init_state(struct whisper_context * ctx, whisper_hfd_encoder_callback encoder, void * user_data) {
-+    hfd_pending_encoder = encoder;
-+    hfd_pending_user = user_data;
++struct whisper_state * whisper_waraqa_init_state(struct whisper_context * ctx, whisper_waraqa_encoder_callback encoder, void * user_data) {
++    waraqa_pending_encoder = encoder;
++    waraqa_pending_user = user_data;
 +    whisper_state * state = whisper_init_state(ctx);
-+    hfd_pending_encoder = nullptr;
-+    hfd_pending_user = nullptr;
++    waraqa_pending_encoder = nullptr;
++    waraqa_pending_user = nullptr;
 +    return state;
 +}
 +
-+const float * whisper_hfd_encoder_output(struct whisper_state * state, int * n_ctx, int * n_state) {
++const float * whisper_waraqa_encoder_output(struct whisper_state * state, int * n_ctx, int * n_state) {
 +    const ggml_tensor * t = state != nullptr ? state->embd_enc : nullptr;
 +    if (t == nullptr || t->data == nullptr || t->buffer == nullptr || !ggml_backend_buffer_is_host(t->buffer)) {
 +        return nullptr;
@@ -81,8 +81,8 @@
 +
  struct whisper_state * whisper_init_state(whisper_context * ctx) {
      whisper_state * state = new whisper_state;
-+    state->hfd_encoder = hfd_pending_encoder;
-+    state->hfd_encoder_user = hfd_pending_user;
++    state->waraqa_encoder = waraqa_pending_encoder;
++    state->waraqa_encoder_user = waraqa_pending_user;
  
      state->backends = whisper_backend_init(ctx->params);
      if (state->backends.empty()) {

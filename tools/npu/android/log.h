@@ -1,6 +1,6 @@
 // Android's log on a PC (tools/npu/npurun.c builds the app's npu.c there): to stderr.
-#ifndef HFD_ANDROID_LOG_SHIM_H
-#define HFD_ANDROID_LOG_SHIM_H
+#ifndef WARAQA_ANDROID_LOG_SHIM_H
+#define WARAQA_ANDROID_LOG_SHIM_H
 #include <stdarg.h>
 #include <stdio.h>
 enum { ANDROID_LOG_INFO = 4, ANDROID_LOG_WARN = 5, ANDROID_LOG_ERROR = 6 };

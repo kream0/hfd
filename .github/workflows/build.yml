@@ -3,7 +3,7 @@ name: Build APK
 # Branch pushes: run the JVM tests and build a test APK (downloadable from the run's artifacts),
 # unless the push sets VERSION to a version that has no release yet, which publishes that
 # release. Releases can also come from publishing a GitHub release, pushing a vX.Y.Z tag, or
-# running this workflow by hand. Each release gets hfd.apk + version.json attached; the app's
+# running this workflow by hand. Each release gets waraqa.apk + version.json attached; the app's
 # updater only looks at the latest published (non-pre)release.
 on:
   push:
@@ -90,8 +90,8 @@ jobs:
     env:
       MODE: ${{ needs.plan.outputs.mode }}
       TAG: ${{ needs.plan.outputs.tag }}
-      HFD_VERSION_NAME: ${{ needs.plan.outputs.name }}
-      HFD_VERSION_CODE: ${{ needs.plan.outputs.code }}
+      WARAQA_VERSION_NAME: ${{ needs.plan.outputs.name }}
+      WARAQA_VERSION_CODE: ${{ needs.plan.outputs.code }}
     steps:
       - uses: actions/checkout@v6
 
@@ -129,17 +129,17 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "HFD_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "WARAQA_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
             echo "Signing with the private key from repository secrets"
           else
-            echo "No KEYSTORE_BASE64 secret: signing with the public dev key (keystore/hfd-dev.jks)"
+            echo "No KEYSTORE_BASE64 secret: signing with the public dev key (keystore/waraqa-dev.jks)"
           fi
 
       - name: Unit tests + release APK
         env:
-          HFD_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          HFD_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          HFD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          WARAQA_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          WARAQA_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          WARAQA_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -o pipefail
           ./gradlew --no-daemon :core:test :app:testReleaseUnitTest :app:assembleRelease 2>&1 | tee build.log
@@ -153,17 +153,17 @@ jobs:
       - name: Collect APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/hfd.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/waraqa.apk
           # ONNX Runtime's Android library phones home from 1.29.0 (libs.versions.toml): no build with that.
-          if [ "$(unzip -p dist/hfd.apk 'lib/arm64-v8a/libonnxruntime.so' | strings -n 12 | grep -c OneCollector || true)" != 0 ]; then echo "::error::ONNX Runtime with telemetry in the APK"; exit 1; fi
-          if [ "$(unzip -p dist/hfd.apk 'classes*.dex' | strings -n 12 | grep -c TelemetryInitializer || true)" != 0 ]; then echo "::error::ONNX Runtime's telemetry provider in the APK"; exit 1; fi
+          if [ "$(unzip -p dist/waraqa.apk 'lib/arm64-v8a/libonnxruntime.so' | strings -n 12 | grep -c OneCollector || true)" != 0 ]; then echo "::error::ONNX Runtime with telemetry in the APK"; exit 1; fi
+          if [ "$(unzip -p dist/waraqa.apk 'classes*.dex' | strings -n 12 | grep -c TelemetryInitializer || true)" != 0 ]; then echo "::error::ONNX Runtime's telemetry provider in the APK"; exit 1; fi
           ls -la dist
-          unzip -l dist/hfd.apk 'lib/*'
+          unzip -l dist/waraqa.apk 'lib/*'
 
       - uses: actions/upload-artifact@v7
         with:
-          name: hfd-${{ needs.plan.outputs.tag || format('dev-{0}', github.run_number) }}
-          path: dist/hfd.apk
+          name: waraqa-${{ needs.plan.outputs.tag || format('dev-{0}', github.run_number) }}
+          path: dist/waraqa.apk
 
       - name: Publish release
         if: env.MODE == 'create' || env.MODE == 'upload'
@@ -173,7 +173,7 @@ jobs:
         run: |
           if [ "$MODE" = create ]; then
             # Notes: this version's section of CHANGELOG.md ("## 1.2.0" up to the next "## ").
-            NOTES=$(awk -v v="## $HFD_VERSION_NAME" '
+            NOTES=$(awk -v v="## $WARAQA_VERSION_NAME" '
               index($0, v) == 1 { on = 1; next }
               on && /^## / { exit }
               on { print }' CHANGELOG.md 2>/dev/null | sed -e '/./,$!d')
@@ -186,14 +186,14 @@ jobs:
 
           # Read by the in-app updater: newer versionCode => offer the update.
           jq -n \
-            --argjson code "$HFD_VERSION_CODE" \
-            --arg name "$HFD_VERSION_NAME" \
+            --argjson code "$WARAQA_VERSION_CODE" \
+            --arg name "$WARAQA_VERSION_NAME" \
             --arg tag "$TAG" \
             --arg commit "${GITHUB_SHA::7}" \
             --arg notes "${NOTES:0:600}" \
-            --arg sha256 "$(sha256sum dist/hfd.apk | cut -d' ' -f1)" \
-            --argjson size "$(stat -c %s dist/hfd.apk)" \
-            --arg apk "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/hfd.apk" \
+            --arg sha256 "$(sha256sum dist/waraqa.apk | cut -d' ' -f1)" \
+            --argjson size "$(stat -c %s dist/waraqa.apk)" \
+            --arg apk "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/waraqa.apk" \
             '{versionCode: $code, versionName: $name, tag: $tag, commit: $commit, notes: $notes, sha256: $sha256, size: $size, apkUrl: $apk}' \
             > dist/version.json
           cat dist/version.json
@@ -205,11 +205,11 @@ jobs:
               D=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null) || D=""
               if [ "$D" = false ]; then break; fi
               if [ "$D" = true ]; then gh release delete "$TAG" --yes || true; fi
-              if gh release create "$TAG" dist/hfd.apk dist/version.json \
-                --target "$GITHUB_SHA" --title "Waraqa $HFD_VERSION_NAME" --notes "$NOTES"; then break; fi
+              if gh release create "$TAG" dist/waraqa.apk dist/version.json \
+                --target "$GITHUB_SHA" --title "Waraqa $WARAQA_VERSION_NAME" --notes "$NOTES"; then break; fi
               if [ "$attempt" = 3 ]; then exit 1; fi
               sleep $((attempt * 20))
             done
           else
-            gh release upload "$TAG" dist/hfd.apk dist/version.json --clobber
+            gh release upload "$TAG" dist/waraqa.apk dist/version.json --clobber
           fi

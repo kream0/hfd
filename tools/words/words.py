@@ -35,7 +35,7 @@ MIN_HEARD = 0.5  # under this share of an āya's words heard, it goes in the rep
 
 def reciters():
     """The app's reciters (core Reciters.kt): id → (folder, byte-range asset or None)."""
-    src = open(os.path.join(ROOT, "core/src/main/kotlin/app/hfd/core/playback/Reciters.kt"), encoding="utf-8").read()
+    src = open(os.path.join(ROOT, "core/src/main/kotlin/app/waraqa/core/playback/Reciters.kt"), encoding="utf-8").read()
     out = {}
     for m in re.finditer(r'^\s+Reciter\("([^"]+)", "([^"]+)"(.*)\),?\s*$', src, re.M):
         timings = re.search(r'timings = "([^"]+)"', m[3])

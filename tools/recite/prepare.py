@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Recordings for the Recite bench (core/src/test/kotlin/app/hfd/core/recite/ReciteBench.kt), made
+Recordings for the Recite bench (core/src/test/kotlin/app/waraqa/core/recite/ReciteBench.kt), made
 from EveryAyah's per-āya recitations, whose text is known exactly: each case is a passage recited
 through (the basmala first at the start of a sūra), with the short pauses between āyāt of someone
 reciting from memory, brought down to what the owner's phone microphone gives (voice around
@@ -19,7 +19,7 @@ RATE = 16000
 # When each word starts in each reciter's āyāt (tools/words/words.py, the app's word highlighting):
 # the bench times how soon each word shows from when it was said, not from a guess.
 WORDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "app", "src", "main", "assets", "audio", "words")
-UA = "Mozilla/5.0 (X11; Linux x86_64) HFD-recite-bench"
+UA = "Mozilla/5.0 (X11; Linux x86_64) Waraqa-recite-bench"
 RECITERS = {
     "maher": "MaherAlMuaiqly128kbps",
     "alafasy": "Alafasy_128kbps",

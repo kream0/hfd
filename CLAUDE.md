@@ -1,8 +1,15 @@
 # Waraqa (was HFD) — notes for Claude
 
-The app's visible name is **Waraqa** since 3.0.0 (the owner, 22 Dec); the package (`app.hfd`), the
-repository, `hfd.apk`, the backup's `"app": "hfd"` and the code's names stay HFD: the updater, the
-saved progress and old backups depend on them.
+Called HFD until 3.0.0; everything is Waraqa since 3.0.1 (the owner, 22 Dec: "rename the repo and what carries
+the old name"): the code (`app.waraqa`), `waraqa.apk`, the benches' `WARAQA_*`. What keeps the old name, because
+phones or GitHub hold it: the application id (**`app.hfd`: another id is another app for Android, without the
+progress nor the updates**), the launcher's entry (the alias `app.hfd.MainActivity`), the preferences' files
+(`hfd_settings`, `hfd_updater`), the planned reminders' names (`Reminders.TAG`…; the workers' old classes:
+`OldNames`), old backups (`"app": "hfd"`, still read), the diagnostics' ntfy topic, the signing key's alias, the
+working branch. `OldNamesTest` and the smoke test's "upgrade" (the new build installed over the published
+release) check that. The repository: this session can't rename it (403, "Repository settings writes are not
+permitted"); GitHub redirects the old address (releases, git) as long as **no repository named `hfd` is made
+again**, but not the website's.
 
 ## How the owner works
 - No manual steps for them (GitHub UI, git, CI buttons, adb). Do everything yourself: commit,
@@ -23,7 +30,7 @@ saved progress and old backups depend on them.
 
 ## Releasing
 - Bump `VERSION` (e.g. `0.1.0` → `0.2.0`) and push to the working branch. CI tags that commit
-  `vX.Y.Z` and publishes the GitHub release with `hfd.apk` + `version.json`. Release notes come
+  `vX.Y.Z` and publishes the GitHub release with `waraqa.apk` + `version.json`. Release notes come
   from the matching `## X.Y.Z` section of `CHANGELOG.md` (the first line is what the in-app
   update sheet shows).
 - A release build is never cancelled by a later push (its concurrency group includes the plan
@@ -47,7 +54,7 @@ saved progress and old backups depend on them.
   --proxy_port=<the https.proxyPort of JAVA_TOOL_OPTIONS> "platforms;android-36"
   "build-tools;35.0.0" "platform-tools"` (`yes |` for the licences). Then, with
   `ANDROID_HOME=<sdk>`: `gradle --no-daemon -q -I tools/local/init.gradle :app:compileDebugKotlin`
-  (1 min) and `… :app:testDebugUnitTest --tests app.hfd.ScreenshotTest` (1 min; PNGs in
+  (1 min) and `… :app:testDebugUnitTest --tests app.waraqa.ScreenshotTest` (1 min; PNGs in
   `build/screenshots`, 1200 px wide: look at them before pushing). The init script puts Google's
   mirror of Maven Central first, for Gradle and for Robolectric's Android images:
   repo.maven.apache.org answers 429 here, and the plugin portal redirects to it. No NDK is needed
@@ -126,15 +133,15 @@ saved progress and old backups depend on them.
   (`tools/recite/prepare.py`) cover noise, a muffled microphone, rumble, restarts, repetitions and
   skipped āyāt. Run it after any change to Recite's logic, and compare with the previous run
   before releasing. Pushing core changes while a bench runs cancels it. Each config runs in four
-  parts at once (`HFD_BENCH_SHARD` k/n; one job passed 240 min with the NPU's reading times); the
+  parts at once (`WARAQA_BENCH_SHARD` k/n; one job passed 240 min with the NPU's reading times); the
   summary job adds them up (`tools/recite/summary.py`: read its log, not the parts'). Every case runs steered
   (below); the owner's sessions and the hard cases also free ("free" lines, SUBSET totals). The
   owner's sessions are scored on the words they recited (`tools/recite/owner.tsv`: add each new
-  session there, from diag.yml's large-v3 transcription). `HFD_BENCH_ONLY` (a regular
+  session there, from diag.yml's large-v3 transcription). `WARAQA_BENCH_ONLY` (a regular
   expression) picks cases for a quick local run (`gradle :core:cleanTest :core:test --tests
-  …ReciteBench` with HFD_BENCH, HFD_DECODER, HFD_MODEL: whisper.cpp and the model build and
+  …ReciteBench` with WARAQA_BENCH, WARAQA_DECODER, WARAQA_MODEL: whisper.cpp and the model build and
   download here, and since 10 Nov EveryAyah too: `prepare.py <dir>` makes the cases (60 since 2.10.1) in 2 min,
-  a 30 s case then runs in about a minute with `HFD_BENCH_FREE=0`; one gradle run at a time).
+  a 30 s case then runs in about a minute with `WARAQA_BENCH_FREE=0`; one gradle run at a time).
   Iterate here, then confirm on CI (a full run takes over an hour).
 - GitHub's `ubuntu-latest` is 26.04 since November; on 11 Nov its apt mirrors didn't resolve from
   the runners for hours (apt waits an hour before failing: the bench run of 79d2e42 died there, all
@@ -154,7 +161,7 @@ saved progress and old backups depend on them.
   of 29 words, lag p90 3.5 s). When readings stop moving the recitation while 1.2 s are said past
   a pause of 160 ms or more, the utterance is ended at that pause (`Segmenter.splitAt`; the app:
   `recite.stall`, `mic.split`). Ending every utterance at a shorter pause was measured and not
-  kept (`HFD_PAUSE_FRAMES`, one run, 58 cases): 400 ms 94.5 % (wrong 42, missed 19, lag p90
+  kept (`WARAQA_PAUSE_FRAMES`, one run, 58 cases): 400 ms 94.5 % (wrong 42, missed 19, lag p90
   0.3 s), 300 ms 93.8 % (47, 20, 0.1 s), 240 ms 93.1 % (63, 29, 0.1 s): words show sooner but a
   muffled voice's fragments are too short to make out (al-Baqara 1–5 muffled: 33 → 28 of 36).
   Ending an utterance sooner showed a hole: a word read right twice while it was still being said
@@ -204,7 +211,7 @@ saved progress and old backups depend on them.
   80.4 % → 79.3 %).
 - Checking mistakes (10 Oct): most of the owner's marked mistakes were the model's (الحي القيوم read
   حيظهم). After a final reading that leaves WRONG/MISSED words, `Follower.toCheck` gives the text it
-  covered; the recogniser reads the utterance again held to it letter for letter (`bias.h` hfd_check,
+  covered; the recogniser reads the utterance again held to it letter for letter (`bias.h` waraqa_check,
   expected "?\n<text>", costs per word after a tab) and a mistake costing ≤ `CHECK_TOLERANCE` nats is
   right; a reading that falls off the text (`CHECK_FAILED`, 99) rights nothing (a skipped āya's
   short words cost 1–5 on any voice). The app logs each check (`recite.check`, with the costs).
@@ -227,8 +234,8 @@ saved progress and old backups depend on them.
   the forced prefix in one batch (`tools/speed`) is the next lever.
 - NPU (11 Oct, the owner: go): the encoder runs on the Snapdragon's Hexagon (v73) through QNN's C
   API (`npu.c`), the CPU's state kept as the fallback. whisper.cpp is patched for an external
-  encoder (`whisper-encoder.patch`: `whisper_hfd_init_state`, a second state of the same model;
-  `whisper_hfd_encoder_output` for the diagnostics). **The SM7750's NPU runs no half floats**
+  encoder (`whisper-encoder.patch`: `whisper_waraqa_init_state`, a second state of the same model;
+  `whisper_waraqa_encoder_output` for the diagnostics). **The SM7750's NPU runs no half floats**
   (Qualcomm's compiler with soc_model 86: "The SocModel doesn't support FP16"): 1.15.1's float16
   encoder (`…-qnn242-v73.bin`, compiled for a v68 as "htp_arch" isn't a config key) loaded, ran in
   42 ms and read garbage; the self-test caught it. The keys are `"devices":[{"soc_model":86,
@@ -236,7 +243,7 @@ saved progress and old backups depend on them.
   right as an SM7750), but integer graphs are exact there. So `npu.yml` quantizes (16-bit
   activations, 8-bit weights, per channel) on EveryAyah calibration inputs (`calibrate.py`, never
   the owner's recordings), compiles for the SM7750, runs it through the app's own `npu.c` on the
-  emulator (`tools/npu/npurun.c`, `HFD_NPU_EMULATE_SOC`; ~8 min a reading) and reads it with
+  emulator (`tools/npu/npurun.c`, `WARAQA_NPU_EMULATE_SOC`; ~8 min a reading) and reads it with
   whisper.cpp (`tools/npu/decode.c`); it publishes `…-sm7750-w8a16.bin` only if the reference
   clip and two held-out āyāt read as with the float encoder (`check.py`). 1.15.2 uses it (10.6 MB,
   u16 in and out, SHA-256 in `NpuEncoder`): on the emulator cosine 0.998 against the float encoder
@@ -280,7 +287,7 @@ saved progress and old backups depend on them.
   marker in an āya while it is said again) 158/205 vs 157: EveryAyah repeats rarely misread.
 - Red flashes on held vowels (1.15.4): a word turns red only once a final reading has passed it
   (`ReciteSession.decided`, the bench's `redShown`); a partial reading's trailing non-right words
-  stay pending (`Follower.holdsEdges`, `HFD_HOLD_EDGE`). Bench "red then right N (shown M)": 577
+  stay pending (`Follower.holdsEdges`, `WARAQA_HOLD_EDGE`). Bench "red then right N (shown M)": 577
   (shown 7) without holding, 53 (shown 7) with; ok % and the owner's words unchanged.
 - `LogReplayTest` replays the owner's logged readings (`core/src/test/resources/recite/*.log`,
   from `recite.partial` / `recite.heard`) through `Follower`: add a log there when a session goes
@@ -321,7 +328,7 @@ saved progress and old backups depend on them.
   words said, 624 replaced, 5 swapped in the audio): said p99 5.8, swapped 8.4–14; at 7, 99.5 % of
   the said pass, no swapped, 8 % of random others. The mean loss per frame (the first try) let 3
   of the 5 swapped pass: a long vowel's frames dilute the two letters that differ.
-- The bench with the app's code (`HFD_CTC`, in process; `recite.yml`'s `ctc` config, reading time
+- The bench with the app's code (`WARAQA_CTC`, in process; `recite.yml`'s `ctc` config, reading time
   30 ms + 26 ms/s): 98.8 %, then **99.6 %** (2043/2052; wrong 4, missed 0, pending 5; swaps 4/5;
   red shown 7) with three fixes to the follower, all from al-Baqara's opening
   (`FollowerLettersTest`): a reading still inside the isti'ādha or basmala says nothing of the
@@ -354,7 +361,7 @@ saved progress and old backups depend on them.
 
 ## The smoke test (10 Nov)
 - `.github/workflows/smoke.yml` (on pushes touching it, `tools/smoke/**`, the app's build files):
-  the release APK, plain and with R8 (`-Phfd.minify=true`, names kept), a job and an Android 16
+  the release APK, plain and with R8 (`-Pwaraqa.minify=true`, names kept), a job and an Android 16
   emulator each, at the same time (since 3.0.0; one emulator for both took 45 minutes) (Google's x86_64 image runs the arm64 libraries). `tools/smoke/tour.py` installs,
   times cold starts (first frame; "fully drawn" = the text loaded, `ReportDrawnWhen`), walks the
   screens by their French labels, plays a sūra, starts Recite, scrolls al-Baqara, and fails on a
@@ -362,13 +369,14 @@ saved progress and old backups depend on them.
   …/artifacts/<id>/zip` works here). Runners differ too much to compare two jobs, and one
   emulator's starts vary ±300 ms: R8's effect on the start can't be read there (plain 2.0–2.3 s,
   R8 1.8–2.1 s). What R8 gives for sure: APK 19.8 → 12.4 MB, dex 27 → 4.7 MB.
-- R8 is on since 2.2.0 (`isMinifyEnabled` unless `-Phfd.minify=false`; `app/proguard-rules.pro`:
+- R8 is on since 2.2.0 (`isMinifyEnabled` unless `-Pwaraqa.minify=false`; `app/proguard-rules.pro`:
   no obfuscation, the JNI's classes and ONNX Runtime's kept). Before a release, the smoke run on
   that code must have passed: it is the only check of the minified APK (the unit tests run
   unminified classes). It covers every screen, playing a sūra, Recite with each recogniser (model
   downloaded, loaded, the reference clip read: `ctc.selftest`, `whisper.load`), and an old build's
   updater offering the latest release. Not covered: reminders firing, installing an update, a
-  backup read back, the NPU (no emulator has one).
+  backup read back, the NPU (no emulator has one). Since 3.0.1 also "upgrade": the published release
+  installed, an āya kept, the new build over it (a smoke build has version code 999000000).
 - Baseline profiles (2.2.1): Compose brought `androidx.profileinstaller` 1.3.1, whose
   `MAX_SUPPORTED_SDK` is 34: on Android 15 and 16 it installs nothing (the emulator:
   `INSTALL_PROFILE` → "result=3", unsupported ART version), so after each update the owner's phone
@@ -377,7 +385,7 @@ saved progress and old backups depend on them.
   `app/src/main/baseline-prof.txt` adds the app's own methods (wildcards; names are kept by R8)
   to the libraries' rules: 1,928 of its 2,191 are in the built profile (decoded from the APK's
   `assets/dexopt/baseline.prof`: "pro\0010\0", zlib, per dex the hot methods, the class ids, the
-  startup bitmap). Its class line (`Lapp/hfd/**;`) matches nothing: 0 of the app's 553 classes
+  startup bitmap). Its class line (`Lapp/waraqa/**;`) matches nothing: 0 of the app's 553 classes
   are in the class set (2,476 library classes are); to fix or drop.
 - dl.google.com/android/maven2 answers from this sandbox since 10 Nov (group-index.xml, AARs):
   a library's bytecode can be read here (`javap`) before changing its version.
@@ -395,7 +403,7 @@ saved progress and old backups depend on them.
   letter) and `recited` (a recogniser's writing of a phrase: each word votes for the places it
   occurs at, weighted by rarity, the best 24 are aligned by letters, kept at 70 %). 8 ms a search
   on the JVM once `prepare` has run.
-- `RecitedSearchBench` (HFD_BENCH + HFD_CTC, writes search.txt; `benchctc.sh`'s variables): the
+- `RecitedSearchBench` (WARAQA_BENCH + WARAQA_CTC, writes search.txt; `benchctc.sh`'s variables): the
   bench's recordings cut every 7 s into clips (wherever they fall, often inside a word), read by
   the CTC recogniser, looked for in the whole text. 11 Nov: 6 s clips, the first place right 76 %,
   the āya among those listed 81 %; 10 s clips 88 % and 94 %. What is left: the disconnected
@@ -674,7 +682,7 @@ saved progress and old backups depend on them.
   next one, with its sound carried over, and went through (swaps 3/5). So a check made while
   speaking asks a nat more (`CHECK_PARTIAL_MARGIN`: 6 for 7, 4 for 5), and a word a whole
   utterance's check refused (`refused`) is not asked about again until the next one is whole.
-- The bench (`HFD_PARTIAL_CHECK`, on with `HFD_STRICT`; 60 cases, this sandbox, CTC): ok
+- The bench (`WARAQA_PARTIAL_CHECK`, on with `WARAQA_STRICT`; 60 cases, this sandbox, CTC): ok
   1978/2118, wrong 0, missed 0, swaps 4/5, skipped āya waited at 3/3, 6 stalls in 5 recitations
   (29 words), lag p50 −0.2 s, p90 0.5; words shown over a second late: an āya's first word 16
   of 271, middle ones 38 of 1,421 (2.10.0: 23 of 260 and 81 of 1,376); checks 209, 122 words
@@ -743,7 +751,7 @@ saved progress and old backups depend on them.
   letters), two frames early. Tried first and dropped: holding the words said to the sound
   (`TIMES`): in noise their last characters drift into what follows (bismi llāhi's kasra placed
   in r-raḥīmi) and too little was kept. Diagnostics: `recite.carry` (seconds, word).
-- The bench (`HFD_STRICT`, `HFD_CARRY`, on with `HFD_CTC`): recordings can't say a word again,
+- The bench (`WARAQA_STRICT`, `WARAQA_CARRY`, on with `WARAQA_CTC`): recordings can't say a word again,
   so in those said once through as written (43 of the 58, 1,644 words) the tracker is put, at
   each utterance's beginning, at the word then begun (the reciters' word timings; with kept
   sound, the word it begins in): "STALLS n (m words to say again)", and the totals' "said once
@@ -774,7 +782,7 @@ saved progress and old backups depend on them.
   already left wrong or missed just before the position (`behind`); more, and it stops before them
   (`align`: the start is `FAR` beyond that, a longer run cuts the chunk; `back`: a chunk said again
   doesn't run on past them either). `SKIP_WORDS` (40, the default of `Tracker` and `Follower`) is
-  2.8.0's "never stays behind the reciter", kept for the bench's comparison (`HFD_SKIP_WORDS=40`).
+  2.8.0's "never stays behind the reciter", kept for the bench's comparison (`WARAQA_SKIP_WORDS=40`).
   Two ways round it found on the bench and closed (`FollowerWaitTest`): a verse that begins as the
   next («وَٱلَّذِينَ يُؤْمِنُونَ بِمَآ» said for «ٱلَّذِينَ يُؤْمِنُونَ بِٱلْغَيْبِ», 2:3 / 2:4) went on as "said again"
   (`back`), and a few words at a time (three wrong at a reading's end, then three passed by the
@@ -901,7 +909,7 @@ saved progress and old backups depend on them.
     «مِنَ ٱللَّهِ ٱلْعَزِيزِ ٱلْحَكِيمِ», which three sūras open with, is settled by a few letters of the
     next utterance. A first place being a guess now, the recitation leaves it when what follows
     isn't there.
-- The bench (`ReciteBench`): `HFD_SKIP_WORDS`; per case and in the totals "held up" (whole
+- The bench (`ReciteBench`): `WARAQA_SKIP_WORDS`; per case and in the totals "held up" (whole
   utterances that would hold a free reciter: a mistake left after the check at the free
   tolerance), "followed nothing", both also for the recitations said as the text is (there,
   being held up is the app's doing), and "skipped aya waited at" (the cases with an āya skipped:
@@ -931,7 +939,9 @@ saved progress and old backups depend on them.
 - **A gradient of four colours or more can kill the emulator** (the whole emulator, "device not found", a RenderThread
   segfault in the runner's `dmesg`: an index read out of the gradient's table): the band behind a sūra's name on a
   muṣḥaf page did, five smoke runs out of five, when the pages turned reached Āl ʿImrān's (50). It is drawn in
-  three parts (`band`); `names.yml` / `tour.py … names` turns those pages alone, with and without.
+  three parts (`band`); `tour.py … names` turns those pages alone.
+- On the phone (3.0.1): `diag/Frames.kt` logs `ui.start` (the first three frames: ms, since the start, text loaded) and
+  `ui.frames` per kind of screen left (n, late %, p50 / p90 / p99, the GPU's part): read them before tuning the glass.
 - Navigation: `Dock.kt` (`PlayerDock`, one place): on the tabs, a capsule with Home / Faḍāʾil /
   Qur'an / Progress and the lamp (the round button of 2.8.0: tag `dock-button`, hold for
   `dock-menu`); over a text, that text's bar. Settings are a round button at the top right of
@@ -1013,12 +1023,12 @@ saved progress and old backups depend on them.
 - How: the arrow beside the microphone (`reciteSheet`): from memory (`reciteShowText` false: the
   text hidden) or reading; choosing one starts.
 - `LocateBench` (`tools/locate/sample.py` + `fetch.sh`; `locate.yml` on pushes touching them, the
-  locator or the search: four parts, the summary adds them up; here `HFD_LOCATE`, `HFD_CTC`,
+  locator or the search: four parts, the summary adds them up; here `WARAQA_LOCATE`, `WARAQA_CTC`,
   readings kept in `<dir>/readings` so the locator alone is tried again in seconds,
-  `HFD_LOCATE_CACHED=1` for only those): 160 places taken at random in the whole Qur'an, heard
+  `WARAQA_LOCATE_CACHED=1` for only those): 160 places taken at random in the whole Qur'an, heard
   from the āya's first word and from two fifths into it, and 40 sūra beginnings, with and without
   the basmala; four reciters, streamed through `Segmenter` as the app hears them, 24 s at most.
-  `phone()` (HFD_BENCH without HFD_LOCATE): the Recite bench's recordings from their start.
+  `phone()` (WARAQA_BENCH without WARAQA_LOCATE): the Recite bench's recordings from their start.
   This sandbox reads 7 a minute (four cores): a full run is an hour; CI's parts 15 min.
 - The Recite bench on this code (64ec723: `Tracker.startAt` added, nothing else of the follower's):
   ctc 2043/2052 (4, 0, 5; swaps 4/5), Whisper 1953/2052 (30, 17, 52; 4/5): the reference's.
@@ -1066,7 +1076,7 @@ saved progress and old backups depend on them.
   `tools/tajweed/compare.sh` → `TajweedReferenceBench.compare`: equal on every rule but where the
   reference misses one (a ghunna on نّ/مّ that also carries a tanwīn, the lām of لِلنَّاسِ, بَسَطتَ, a madd
   before ئِ, a nūn hidden inside a word ending on a tanwīn, أَنَا۠) or is wrong (ٱلْتَقَى's lām, مَنْ رَاقٍ
-  merged, a madd on ٱبْنَىْ ءَادَمَ); it has no mutamāthilayn nor tafkhīm. `HFD_TAJWEED_DUMP="1:1 2:255"`
+  merged, a madd on ٱبْنَىْ ءَادَمَ); it has no mutamāthilayn nor tafkhīm. `WARAQA_TAJWEED_DUMP="1:1 2:255"`
   (or `ra`, `name`, `beats:<āyāt>`) prints an āya's rules word by word.
 - The colours (`ui/components/TajweedColors.kt`): `LocalTajweed` (from `AppSettings.tajweed`,
   `tajweedOff`: Family names; TAFKHIM off by default) → `QuranText` adds colour spans; a sign alone
@@ -1111,12 +1121,12 @@ saved progress and old backups depend on them.
   for al-Kahf; since 2.0.1 he is cut for all 114 sūras, 87 of 6,236 cuts "to look at"). It stays out of the progress log (`ListenTracker`). Sūra names: `SuraNames` (the passages' transliteration, checked against Tanzil's).
 - The look since 3.0.0: "Waraqa: glass" above (2.0.0's green and gold and 2.11.0's tonal surfaces are
   gone). Still true: Source Serif 4 for names and titles (it sets ʿ ʾ tightly, Literata and
-  Crimson Pro don't), Source Sans 3 for the rest: static subsets renamed "HFD Serif / Sans"
+  Crimson Pro don't), Source Sans 3 for the rest: static subsets renamed "Waraqa Serif / Sans"
   inside (Source Sans reserves its name), from google/fonts' variable files with
   `tools/fonts/make.py`. The ornament is the eight-pointed star.
 
 ## Debugging on the owner's phone
-- The app posts diagnostics (`app/src/main/java/app/hfd/diag/Diag.kt`: `Diag.log(event, …)`) to
+- The app posts diagnostics (`app/src/main/java/app/waraqa/diag/Diag.kt`: `Diag.log(event, …)`) to
   a ntfy.sh topic, kept 12 h. The sandbox can't reach ntfy.sh: write the time into
   `.github/diag.trigger` and push; `.github/workflows/diag.yml` prints the last 12 h (read it with
   `get_job_logs`). It also runs every two hours (cron), so sessions recited while nobody looks are in

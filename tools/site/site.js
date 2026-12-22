@@ -156,10 +156,10 @@
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = current === "dark" ? "#04151E" : "#EBF2F4";
   };
-  try { const saved = localStorage.getItem("hfd-theme"); if (saved === "dark" || saved === "light") root.dataset.theme = saved; } catch (e) {}
+  try { const saved = localStorage.getItem("waraqa-theme"); if (saved === "dark" || saved === "light") root.dataset.theme = saved; } catch (e) {}
   modeButtons.forEach(b => b.addEventListener("click", () => {
     root.dataset.theme = b.dataset.mode;
-    try { localStorage.setItem("hfd-theme", b.dataset.mode); } catch (e) {}
+    try { localStorage.setItem("waraqa-theme", b.dataset.mode); } catch (e) {}
     showMode();
   }));
   dark.addEventListener("change", showMode);

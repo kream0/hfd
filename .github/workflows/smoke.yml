@@ -2,7 +2,7 @@ name: Smoke test
 
 # The release APK on a real Android 16 (an emulator): installs, starts (timed), every main screen
 # comes, a long sūra scrolls, nothing crashes and nothing the code needs was removed. Built both
-# plain and with R8 (-Phfd.minify=true, what is released), each on an emulator of its own, at the
+# plain and with R8 (-Pwaraqa.minify=true, what is released), each on an emulator of its own, at the
 # same time (one emulator for both took 45 minutes). Read the "SMOKE" lines of each job's log; the
 # screenshots are in the run's artifacts.
 on:
@@ -11,7 +11,7 @@ on:
     paths:
       - '.github/workflows/smoke.yml'
       - 'tools/smoke/**'
-      - 'app/src/main/java/app/hfd/data/AppLocale.kt'
+      - 'app/src/main/java/app/waraqa/data/AppLocale.kt'
       - 'app/build.gradle.kts'
       - 'app/src/main/**'
       - 'core/src/main/**'
@@ -38,8 +38,8 @@ jobs:
     env:
       KIND: ${{ matrix.kind }}
       # Above any release: the updater has nothing to offer the build under test.
-      HFD_VERSION_NAME: 0.smoke
-      HFD_VERSION_CODE: 999000000
+      WARAQA_VERSION_NAME: 0.smoke
+      WARAQA_VERSION_CODE: 999000000
     steps:
       - uses: actions/checkout@v6
 
@@ -75,7 +75,7 @@ jobs:
           set -o pipefail
           mkdir -p dist
           minify=false; if [ $KIND = r8 ]; then minify=true; fi
-          ./gradlew --no-daemon :app:assembleRelease -Phfd.minify=$minify 2>&1 | tee build-$KIND.log | tail -15
+          ./gradlew --no-daemon :app:assembleRelease -Pwaraqa.minify=$minify 2>&1 | tee build-$KIND.log | tail -15
           cp app/build/outputs/apk/release/app-release.apk dist/$KIND.apk
           ls -l dist/$KIND.apk
           unzip -l dist/$KIND.apk | grep -E 'classes[0-9]*\.dex|baseline'
@@ -87,12 +87,21 @@ jobs:
       - name: An old build with R8, for the updater
         if: matrix.kind == 'r8'
         env:
-          HFD_VERSION_NAME: 0.old
-          HFD_VERSION_CODE: 1
+          WARAQA_VERSION_NAME: 0.old
+          WARAQA_VERSION_CODE: 1
         run: |
           set -o pipefail
-          ./gradlew --no-daemon :app:assembleRelease -Phfd.minify=true 2>&1 | tee build-old.log | tail -5
+          ./gradlew --no-daemon :app:assembleRelease -Pwaraqa.minify=true 2>&1 | tee build-old.log | tail -5
           cp app/build/outputs/apk/release/app-release.apk dist/r8-old.apk
+
+      # What phones have now: the build under test is installed over it, as an update.
+      - name: The published release, to update from
+        if: matrix.kind == 'r8'
+        run: |
+          curl -sSfL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/version.json" -o released.json
+          curl -sSfL "$(jq -r .apkUrl released.json)" -o dist/released.apk
+          echo "$(jq -r .sha256 released.json)  dist/released.apk" | sha256sum -c
+          jq -r '"published: \(.versionName)"' released.json
 
       - name: Show build errors
         if: failure()
@@ -123,8 +132,10 @@ jobs:
             python3 tools/smoke/tour.py dist/$KIND.apk smoke-out $KIND starts
             python3 tools/smoke/tour.py dist/$KIND.apk smoke-out $KIND starts
             if [ $KIND = r8 ]; then python3 tools/smoke/tour.py dist/r8-old.apk smoke-out r8-old update; echo $? > smoke-out/update.exit; fi
+            if [ $KIND = r8 ]; then python3 tools/smoke/tour.py dist/released.apk smoke-out upgrade upgrade dist/r8.apk; echo $? > smoke-out/upgrade.exit; fi
             test "$(cat smoke-out/$KIND.exit)" = 0
             if [ $KIND = r8 ]; then test "$(cat smoke-out/update.exit)" = 0; fi
+            if [ $KIND = r8 ]; then test "$(cat smoke-out/upgrade.exit)" = 0; fi
 
       # An emulator that died says nothing itself: the machine may.
       - name: What became of the emulator

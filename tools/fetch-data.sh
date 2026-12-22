@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 OUT=app/src/main/assets/quran
 mkdir -p "$OUT"
 TMP=$(mktemp -d)
-UA="Mozilla/5.0 (X11; Linux x86_64) hfd-data-fetch"
+UA="Mozilla/5.0 (X11; Linux x86_64) waraqa-data-fetch"
 
 # Tries each URL until one returns a file that passes the check. $1 = dest, $2 = check, rest = URLs.
 fetch() {

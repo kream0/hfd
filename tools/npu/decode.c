@@ -34,7 +34,7 @@ int main(int argc, char **argv) {
     float *pcm = malloc((size_t) n * sizeof(float));
     if (fread(pcm, sizeof(float), (size_t) n, f) != (size_t) n) return 1;
     fclose(f);
-    struct whisper_state *state = whisper_hfd_init_state(ctx, from_file, NULL);
+    struct whisper_state *state = whisper_waraqa_init_state(ctx, from_file, NULL);
     // As the app reads (whisper_jni.c), without the steering: what the encoder output alone gives.
     struct whisper_full_params p = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     p.n_threads = 4;

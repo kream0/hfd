@@ -41,7 +41,7 @@ jobs:
       - name: Render
         run: |
           set -o pipefail
-          ./gradlew --no-daemon :app:testDebugUnitTest --tests 'app.hfd.ScreenshotTest' 2>&1 | tee build.log
+          ./gradlew --no-daemon :app:testDebugUnitTest --tests 'app.waraqa.ScreenshotTest' 2>&1 | tee build.log
       - name: Show errors
         if: failure()
         run: |

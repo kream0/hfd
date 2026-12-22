@@ -9,7 +9,7 @@ import path from "node:path";
 import { createTilawa, readWav } from "@tilawa/core/node";
 
 const [dir, tier = "full", only = "", mode = "passage"] = process.argv.slice(2);
-const root = process.env.HFD_ROOT || path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..");
+const root = process.env.WARAQA_ROOT || path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..");
 
 // The text's words per āya as the app counts them (Arabic.words: tokens with a letter).
 const LETTER = /[\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/;

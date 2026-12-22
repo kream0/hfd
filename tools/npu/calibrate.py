@@ -21,7 +21,7 @@ from transformers import WhisperProcessor
 
 out = sys.argv[1]
 RATE = 16000
-UA = "Mozilla/5.0 (X11; Linux x86_64) HFD-npu-calibration"
+UA = "Mozilla/5.0 (X11; Linux x86_64) Waraqa-npu-calibration"
 CALIBRATION = [
     ("Alafasy_128kbps", 2, 255), ("Alafasy_128kbps", 3, 26), ("Alafasy_128kbps", 36, 1), ("Alafasy_128kbps", 112, 2),
     ("Husary_128kbps", 1, 2), ("Husary_128kbps", 2, 285), ("Husary_128kbps", 18, 1), ("Husary_128kbps", 114, 1),

@@ -64,7 +64,7 @@ foreground = head("The book of two glass pages, the star risen above it.", 108, 
 flat = path(FLAT, "#FFFFFF") + path(star(36, 18.5, 6.2), "#FFFFFF")
 mono = head("The book and its star in one colour, for Android's themed icons.", 108, 108) + group + flat + "    </group>\n</vector>\n"
 stat = head("The book and its star, for the status bar.", 24, 48) + '    <group android:translateX="-12" android:translateY="-11.500">\n'.replace(".500", ".5") + flat + "    </group>\n</vector>\n"
-for name, xml in (("ic_launcher_background", background), ("ic_launcher_foreground", foreground), ("ic_launcher_monochrome", mono), ("ic_stat_hfd", stat)):
+for name, xml in (("ic_launcher_background", background), ("ic_launcher_foreground", foreground), ("ic_launcher_monochrome", mono), ("ic_stat_waraqa", stat)):
     open(RES + name + ".xml", "w", encoding="utf-8").write(xml)
 
 

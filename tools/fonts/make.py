@@ -6,7 +6,7 @@ letters (ā ḥ ṣ ʿ ʾ …), punctuation and a few symbols. Both set ʿ and �
 which Literata and Crimson Pro don't.
 
 They are modified versions, and Source Sans reserves the name "Source": the files are named
-"HFD Serif" / "HFD Sans" inside, as the licence asks.
+"Waraqa Serif" / "Waraqa Sans" inside, as the licence asks.
 
 Usage: pip install fonttools; make.py <dir with the variable fonts of google/fonts (ofl/sourceserif4,
 ofl/sourcesans3)> <res/font dir>
@@ -25,11 +25,11 @@ RANGES = [(0x20, 0x7E), (0xA0, 0x17F), (0x18F, 0x192), (0x1A0, 0x1B0), (0x218, 0
 UNICODES = [c for a, b in RANGES for c in range(a, b + 1)]
 NEEDED = "āīūĀĪŪḥṣḍṭẓḤṢḌṬẒʿʾ’«»…·–—×½′∞←→éèêàçùôîœÉŒ"
 JOBS = [
-    ("SourceSerif4[opsz,wght].ttf", {"wght": 400, "opsz": 20}, "serif_regular.ttf", "HFD Serif", "Regular"),
-    ("SourceSerif4[opsz,wght].ttf", {"wght": 600, "opsz": 28}, "serif_semibold.ttf", "HFD Serif", "SemiBold"),
-    ("SourceSans3[wght].ttf", {"wght": 400}, "sans_regular.ttf", "HFD Sans", "Regular"),
-    ("SourceSans3[wght].ttf", {"wght": 500}, "sans_medium.ttf", "HFD Sans", "Medium"),
-    ("SourceSans3[wght].ttf", {"wght": 600}, "sans_semibold.ttf", "HFD Sans", "SemiBold"),
+    ("SourceSerif4[opsz,wght].ttf", {"wght": 400, "opsz": 20}, "serif_regular.ttf", "Waraqa Serif", "Regular"),
+    ("SourceSerif4[opsz,wght].ttf", {"wght": 600, "opsz": 28}, "serif_semibold.ttf", "Waraqa Serif", "SemiBold"),
+    ("SourceSans3[wght].ttf", {"wght": 400}, "sans_regular.ttf", "Waraqa Sans", "Regular"),
+    ("SourceSans3[wght].ttf", {"wght": 500}, "sans_medium.ttf", "Waraqa Sans", "Medium"),
+    ("SourceSans3[wght].ttf", {"wght": 600}, "sans_semibold.ttf", "Waraqa Sans", "SemiBold"),
 ]
 for name, axes, dst, family, style in JOBS:
     f = instancer.instantiateVariableFont(TTFont(os.path.join(src, name)), axes, inplace=False)
@@ -44,7 +44,7 @@ for name, axes, dst, family, style in JOBS:
     s.subset(f)
     # A modified version doesn't carry the reserved name.
     for record in f["name"].names:
-        value = {1: family, 2: style, 3: f"{family} {style} (HFD)", 4: f"{family} {style}", 6: f"{family.replace(' ', '')}-{style}"}.get(record.nameID)
+        value = {1: family, 2: style, 3: f"{family} {style} (Waraqa)", 4: f"{family} {style}", 6: f"{family.replace(' ', '')}-{style}"}.get(record.nameID)
         if value is not None:
             record.string = value
     path = os.path.join(out, dst)

@@ -47,7 +47,7 @@ jobs:
           cmake --build wcpp/build -j"$(nproc)" --target whisper >/dev/null
           gcc -O2 tools/npu/decode.c -Iwcpp/include -Iwcpp/ggml/include wcpp/build/src/libwhisper.a wcpp/build/ggml/src/libggml.a \
             wcpp/build/ggml/src/libggml-cpu.a wcpp/build/ggml/src/libggml-base.a -lstdc++ -lm -lpthread -o decode
-          curl -sSfL -o model.bin https://github.com/kream0/hfd/releases/download/speech-model/ggml-tiny-ar-quran-q8_0.bin
+          curl -sSfL -o model.bin https://github.com/$GITHUB_REPOSITORY/releases/download/speech-model/ggml-tiny-ar-quran-q8_0.bin
           echo "reference clip, float encoder: $(./decode model.bin out/ref.f32 out/encoder_out.raw)"
           for i in 0 1; do echo "v$i, float encoder: $(./decode model.bin out/val/v$i.f32 out/val/v$i.onnx.raw)"; done
       - name: Qualcomm AI Runtime SDK
@@ -109,7 +109,7 @@ jobs:
         run: |
           export LD_LIBRARY_PATH=$QNN_SDK_ROOT/lib/x86_64-linux-clang:$LD_LIBRARY_PATH
           CC=$(command -v gcc-13 || command -v gcc-12 || echo gcc)   # _Float16 on x86 needs GCC 12+
-          $CC -O2 -Wall -DHFD_QNN -DHFD_NPU_EMULATE_SOC=86 -Itools/npu -Iapp/src/main/cpp -I$QNN_SDK_ROOT/include/QNN \
+          $CC -O2 -Wall -DWARAQA_QNN -DWARAQA_NPU_EMULATE_SOC=86 -Itools/npu -Iapp/src/main/cpp -I$QNN_SDK_ROOT/include/QNN \
             tools/npu/npurun.c app/src/main/cpp/npu.c -ldl -lm -o npurun
           # The reference clip through both (side by side, some 8 minutes).
           t=$(date +%s)

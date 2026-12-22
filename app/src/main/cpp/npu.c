@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void hfd_npu_compare(const float *cpu, const float *npu, int n_ctx, int n_state, char *out, size_t cap) {
+void waraqa_npu_compare(const float *cpu, const float *npu, int n_ctx, int n_state, char *out, size_t cap) {
     double dot = 0, dot_t = 0, cc = 0, nn = 0, cpu_abs = 0, npu_abs = 0, top = 0;
     size_t nan = 0, inf = 0, zero = 0;
     for (int c = 0; c < n_ctx; c++) {
@@ -32,23 +32,23 @@ void hfd_npu_compare(const float *cpu, const float *npu, int n_ctx, int n_state,
              norm > 0 ? dot / norm : 0, norm > 0 ? dot_t / norm : 0, npu_abs / n, cpu_abs / n, top, nan, inf, zero);
 }
 
-#ifndef HFD_QNN
+#ifndef WARAQA_QNN
 
-struct hfd_npu { int unused; };
+struct waraqa_npu { int unused; };
 
-hfd_npu *hfd_npu_new(const char *binary, const char *lib_dir, char *err, size_t err_cap) {
+waraqa_npu *waraqa_npu_new(const char *binary, const char *lib_dir, char *err, size_t err_cap) {
     (void) binary; (void) lib_dir;
     snprintf(err, err_cap, "built without QNN");
     return NULL;
 }
-void hfd_npu_free(hfd_npu *n) { (void) n; }
-bool hfd_npu_encode(const float *mel, int n_mel, int n_frames, float *out, int n_ctx, int n_state, void *user) {
+void waraqa_npu_free(waraqa_npu *n) { (void) n; }
+bool waraqa_npu_encode(const float *mel, int n_mel, int n_frames, float *out, int n_ctx, int n_state, void *user) {
     (void) mel; (void) n_mel; (void) n_frames; (void) out; (void) n_ctx; (void) n_state; (void) user;
     return false;
 }
-int64_t hfd_npu_last_us(const hfd_npu *n) { (void) n; return 0; }
-uint64_t hfd_npu_last_error(const hfd_npu *n) { (void) n; return 0; }
-const char *hfd_npu_info(const hfd_npu *n) { (void) n; return ""; }
+int64_t waraqa_npu_last_us(const waraqa_npu *n) { (void) n; return 0; }
+uint64_t waraqa_npu_last_error(const waraqa_npu *n) { (void) n; return 0; }
+const char *waraqa_npu_info(const waraqa_npu *n) { (void) n; return ""; }
 
 #else
 
@@ -66,7 +66,7 @@ const char *hfd_npu_info(const hfd_npu *n) { (void) n; return ""; }
 #include "System/QnnSystemContext.h"
 #include "HTP/QnnHtpSystemContext.h"
 
-#define TAG "hfd-npu"
+#define TAG "waraqa-npu"
 
 typedef Qnn_ErrorHandle_t (*GetProvidersFn)(const QnnInterface_t ***, uint32_t *);
 
@@ -74,9 +74,9 @@ typedef Qnn_ErrorHandle_t (*GetProvidersFn)(const QnnInterface_t ***, uint32_t *
 // with a scale and offset (a quantized graph's: value = scale · (q + offset)). The SM7750's NPU
 // runs no half floats: its encoder is quantized.
 enum { IO_F32, IO_F16, IO_U8, IO_U16 };
-typedef struct { int kind; float scale; int32_t offset; } hfd_io;
+typedef struct { int kind; float scale; int32_t offset; } waraqa_io;
 
-static int io_of(const Qnn_Tensor_t *t, hfd_io *io) {
+static int io_of(const Qnn_Tensor_t *t, waraqa_io *io) {
     io->scale = 1;
     io->offset = 0;
     switch (t->v1.dataType) {
@@ -94,14 +94,14 @@ static int io_of(const Qnn_Tensor_t *t, hfd_io *io) {
     return 1;
 }
 
-static size_t io_size(const hfd_io *io) { return io->kind == IO_F32 ? 4 : io->kind == IO_U8 ? 1 : 2; }
+static size_t io_size(const waraqa_io *io) { return io->kind == IO_F32 ? 4 : io->kind == IO_U8 ? 1 : 2; }
 
-static const char *io_name(const hfd_io *io) {
+static const char *io_name(const waraqa_io *io) {
     static const char *names[] = { "f32", "f16", "u8", "u16" };
     return names[io->kind];
 }
 
-static void io_put(const hfd_io *io, void *buf, size_t i, float x) {
+static void io_put(const waraqa_io *io, void *buf, size_t i, float x) {
     switch (io->kind) {
         case IO_F32: ((float *) buf)[i] = x; break;
         case IO_F16: ((_Float16 *) buf)[i] = (_Float16) x; break;
@@ -114,7 +114,7 @@ static void io_put(const hfd_io *io, void *buf, size_t i, float x) {
     }
 }
 
-static float io_get(const hfd_io *io, const void *buf, size_t i) {
+static float io_get(const waraqa_io *io, const void *buf, size_t i) {
     switch (io->kind) {
         case IO_F32: return ((const float *) buf)[i];
         case IO_F16: return (float) ((const _Float16 *) buf)[i];
@@ -124,7 +124,7 @@ static float io_get(const hfd_io *io, const void *buf, size_t i) {
 }
 typedef Qnn_ErrorHandle_t (*GetSystemProvidersFn)(const QnnSystemInterface_t ***, uint32_t *);
 
-struct hfd_npu {
+struct waraqa_npu {
     void *lib, *sys_lib;
     QNN_INTERFACE_VER_TYPE qnn;
     QNN_SYSTEM_INTERFACE_VER_TYPE sys;
@@ -141,7 +141,7 @@ struct hfd_npu {
     Qnn_Tensor_t in, out;
     void *in_buf, *out_buf;
     size_t in_count, out_count;
-    hfd_io in_io, out_io;
+    waraqa_io in_io, out_io;
     int64_t last_us;
     uint64_t last_error;
     // The NPU (0s if QNN doesn't say) and what the binary was compiled for, for the diagnostics.
@@ -176,7 +176,7 @@ static void last_two(const Qnn_Tensor_t *t, uint32_t *a, uint32_t *b) {
 
 // The HTP at full speed while Recite runs (the default power mode can cost several times the
 // latency): DCVS off, performance mode, the highest voltage corners, short RPC latency.
-static void burst(hfd_npu *n) {
+static void burst(waraqa_npu *n) {
     QnnDevice_Infrastructure_t infra = NULL;
     if (n->qnn.deviceGetInfrastructure == NULL || n->qnn.deviceGetInfrastructure(&infra) != QNN_SUCCESS || infra == NULL) return;
     QnnHtpDevice_Infrastructure_t *htp = (QnnHtpDevice_Infrastructure_t *) infra;
@@ -216,10 +216,10 @@ static void burst(hfd_npu *n) {
 }
 
 // The NPU's Hexagon version, SoC (Qnn_SocModel_t) and VTCM (MB), as QNN reports it; 0s if it doesn't.
-static void platform(hfd_npu *n, uint32_t *arch, uint32_t *soc, size_t *vtcm) {
+static void platform(waraqa_npu *n, uint32_t *arch, uint32_t *soc, size_t *vtcm) {
     *arch = *soc = 0;
     *vtcm = 0;
-#ifdef HFD_NPU_EMULATE_SOC
+#ifdef WARAQA_NPU_EMULATE_SOC
     return;  // the emulator says v68 whatever SoC it plays
 #endif
     const QnnDevice_PlatformInfo_t *info = NULL;
@@ -284,10 +284,10 @@ static int graph_info(const QnnSystemContext_BinaryInfo_t *info, const char **na
     return 1;
 }
 
-#define FAIL(...) do { snprintf(err, err_cap, __VA_ARGS__); hfd_npu_free(n); return NULL; } while (0)
+#define FAIL(...) do { snprintf(err, err_cap, __VA_ARGS__); waraqa_npu_free(n); return NULL; } while (0)
 
-hfd_npu *hfd_npu_new(const char *binary, const char *lib_dir, char *err, size_t err_cap) {
-    hfd_npu *n = calloc(1, sizeof(hfd_npu));
+waraqa_npu *waraqa_npu_new(const char *binary, const char *lib_dir, char *err, size_t err_cap) {
+    waraqa_npu *n = calloc(1, sizeof(waraqa_npu));
     if (n == NULL) { snprintf(err, err_cap, "memory"); return NULL; }
     // Where the DSP looks for QNN's Hexagon part (libQnnHtpV73Skel.so): the app's libraries first.
     char path[1024];
@@ -329,12 +329,12 @@ hfd_npu *hfd_npu_new(const char *binary, const char *lib_dir, char *err, size_t 
     if (n->qnn.logCreate != NULL) n->qnn.logCreate(qnn_log, QNN_LOG_LEVEL_WARN, &n->log);
     if ((e = n->qnn.backendCreate(n->log, NULL, &n->backend)) != QNN_SUCCESS) FAIL("backendCreate %llu", (unsigned long long) e);
     const QnnDevice_Config_t **device_config = NULL;
-#ifdef HFD_NPU_EMULATE_SOC
+#ifdef WARAQA_NPU_EMULATE_SOC
     // tools/npu/npurun.c: QNN's emulator on a PC, as the phone's SoC (a v68 otherwise).
     QnnHtpDevice_CustomConfig_t soc_config;
     memset(&soc_config, 0, sizeof(soc_config));
     soc_config.option = QNN_HTP_DEVICE_CONFIG_OPTION_SOC;
-    soc_config.socModel = HFD_NPU_EMULATE_SOC;
+    soc_config.socModel = WARAQA_NPU_EMULATE_SOC;
     QnnDevice_Config_t soc_device;
     soc_device.option = QNN_DEVICE_CONFIG_OPTION_CUSTOM;
     soc_device.customConfig = &soc_config;
@@ -396,7 +396,7 @@ hfd_npu *hfd_npu_new(const char *binary, const char *lib_dir, char *err, size_t 
     return n;
 }
 
-void hfd_npu_free(hfd_npu *n) {
+void waraqa_npu_free(waraqa_npu *n) {
     if (n == NULL) return;
     if (n->context != NULL) n->qnn.contextFree(n->context, NULL);
     if (n->perf.destroyPowerConfigId != NULL && n->perf.setPowerConfig != NULL) n->perf.destroyPowerConfigId(n->power_id);
@@ -412,8 +412,8 @@ void hfd_npu_free(hfd_npu *n) {
     free(n);
 }
 
-bool hfd_npu_encode(const float *mel, int n_mel, int n_frames, float *out, int n_ctx, int n_state, void *user) {
-    hfd_npu *n = (hfd_npu *) user;
+bool waraqa_npu_encode(const float *mel, int n_mel, int n_frames, float *out, int n_ctx, int n_state, void *user) {
+    waraqa_npu *n = (waraqa_npu *) user;
     if ((size_t) n_mel * n_frames != n->in_count || (size_t) n_ctx * n_state != n->out_count) {
         n->last_error = 1;
         __android_log_print(ANDROID_LOG_ERROR, TAG, "sizes: mel %d×%d for %zu, out %d×%d for %zu", n_mel, n_frames, n->in_count, n_ctx, n_state, n->out_count);
@@ -449,8 +449,8 @@ bool hfd_npu_encode(const float *mel, int n_mel, int n_frames, float *out, int n
     return true;
 }
 
-int64_t hfd_npu_last_us(const hfd_npu *n) { return n != NULL ? n->last_us : 0; }
-uint64_t hfd_npu_last_error(const hfd_npu *n) { return n != NULL ? n->last_error : 0; }
-const char *hfd_npu_info(const hfd_npu *n) { return n != NULL ? n->info : ""; }
+int64_t waraqa_npu_last_us(const waraqa_npu *n) { return n != NULL ? n->last_us : 0; }
+uint64_t waraqa_npu_last_error(const waraqa_npu *n) { return n != NULL ? n->last_error : 0; }
+const char *waraqa_npu_info(const waraqa_npu *n) { return n != NULL ? n->info : ""; }
 
 #endif

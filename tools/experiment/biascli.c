@@ -1,6 +1,6 @@
 // The app's decoding of one WAV (16 kHz mono 16-bit), freely or steered toward expected text
 // (bias.h), for .github/workflows/experiment.yml.
-// Usage: biascli <model> <wav> <free|bonus> [expected.txt (one continuation per line)]; HFD_BEAM=n
+// Usage: biascli <model> <wav> <free|bonus> [expected.txt (one continuation per line)]; WARAQA_BEAM=n
 // for beam search. Prints: <greedy tokens steered> <ms> <mean log-probability of the tokens> <text>
 #include <stdio.h>
 #include <stdlib.h>
@@ -61,14 +61,14 @@ int main(int argc, char **argv) {
     float *pcm = read_wav(argv[2], &n);
     if (!pcm) { fprintf(stderr, "could not read %s\n", argv[2]); return 1; }
     int free_run = strcmp(argv[3], "free") == 0;
-    hfd_bias *bias = NULL;
+    waraqa_bias *bias = NULL;
     if (!free_run && argc > 4) {
         char *expected = read_text(argv[4]);
-        bias = hfd_bias_new(expected, (float) atof(argv[3]));
+        bias = waraqa_bias_new(expected, (float) atof(argv[3]));
         free(expected);
     }
 
-    const char *beam_env = getenv("HFD_BEAM");
+    const char *beam_env = getenv("WARAQA_BEAM");
     int beam = beam_env ? atoi(beam_env) : 0;
     struct whisper_full_params p = whisper_full_default_params(beam > 1 ? WHISPER_SAMPLING_BEAM_SEARCH : WHISPER_SAMPLING_GREEDY);
     if (beam > 1) p.beam_search.beam_size = beam;
@@ -85,7 +85,7 @@ int main(int argc, char **argv) {
     p.suppress_blank = true;
     p.audio_ctx = 0;
     if (bias) {
-        p.logits_filter_callback = hfd_bias_filter;
+        p.logits_filter_callback = waraqa_bias_filter;
         p.logits_filter_callback_user_data = bias;
     }
     struct timespec t0, t1;
@@ -114,7 +114,7 @@ int main(int argc, char **argv) {
         }
     }
     putchar('\n');
-    hfd_bias_free(bias);
+    waraqa_bias_free(bias);
     free(pcm);
     whisper_free(ctx);
     return 0;

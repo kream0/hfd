@@ -14,6 +14,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "HFD"
+rootProject.name = "Waraqa"
 include(":core")
 include(":app")

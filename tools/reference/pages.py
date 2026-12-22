@@ -2,7 +2,7 @@
 """
 Prints the text of public pages the dev sandbox can't reach (its network policy blocks them):
 the pages describing the reference app "سور وآيات فاضلة" (com.yassine.mob.ayatfadila) and the
-sites that reference its content, so HFD's passages follow it; and the Tarteel models' cards on
+sites that reference its content, so Waraqa's passages follow it; and the Tarteel models' cards on
 Hugging Face. Runs in CI (.github/workflows/reference.yml); read the output in the job log.
 Only reads web pages.
 """

@@ -10,5 +10,5 @@ project=${2:-$(cd "$(dirname "$0")/../.." && pwd)}
 mkdir -p "$work"
 [ -s "$work/quran-tajweed.json" ] || curl -fsS -m 300 -o "$work/quran-tajweed.json" "https://api.alquran.cloud/v1/quran/quran-tajweed"
 cd "$project"
-HFD_TAJWEED_REF="$work/quran-tajweed.json" HFD_TAJWEED_OUT="$work/differences.txt" gradle -q :core:cleanTest :core:test --tests '*TajweedReferenceBench.compare' -i | grep -E "^ *[a-z] [0-9]|code both|āyāt|doubts" || true
+WARAQA_TAJWEED_REF="$work/quran-tajweed.json" WARAQA_TAJWEED_OUT="$work/differences.txt" gradle -q :core:cleanTest :core:test --tests '*TajweedReferenceBench.compare' -i | grep -E "^ *[a-z] [0-9]|code both|āyāt|doubts" || true
 echo "differences: $work/differences.txt"

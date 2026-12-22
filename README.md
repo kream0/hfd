@@ -1,12 +1,12 @@
 <p align="center"><img src="docs/icon.png" width="96" alt=""></p>
 <h1 align="center">Waraqa</h1>
 <p align="center">Learn by heart, by ear and āya by āya, the Qur'an passages with established virtues (faḍāʾil).</p>
-<p align="center"><a href="https://github.com/kream0/hfd/releases/latest/download/hfd.apk"><b>Download the latest APK</b></a> · Android 8.0+ · <a href="https://kream0.github.io/hfd/">Website</a></p>
+<p align="center"><a href="https://github.com/kream0/hfd/releases/latest/download/waraqa.apk"><b>Download the latest APK</b></a> · Android 8.0+ · <a href="https://kream0.github.io/hfd/">Website</a></p>
 
 A personal, sideloaded Android app: listen, repeat, test yourself and track progress per āya.
 Offline-first, no accounts, no ads. English and French UI. Diagnostics for the developer (see
 below) can be turned off in *Settings → Reciting aloud*. *Waraqa* is a leaf, a page (it was
-called HFD until 3.0.0; the package, the repository and the APK keep that name). The look is a
+called HFD until 3.0.0; its application id, `app.hfd`, keeps that name, or phones would take it for another app). The look is a
 lamp behind glass (24:35) in the colours of Iznik's tiles: a window of forty eight-pointed stars,
 one per passage, lit as they are learnt; bars, cards and menus of frosted glass over it; the
 Qur'an text always on a plain ground. A Qur'an section plays the whole Qur'an, sūra after sūra.
@@ -31,7 +31,7 @@ Robolectric, in French; GitHub shows the day ones in its light mode.)
 
 ## Install
 
-**https://github.com/kream0/hfd/releases/latest/download/hfd.apk**
+**https://github.com/kream0/hfd/releases/latest/download/waraqa.apk**
 
 Open that link on the phone, allow "install unknown apps" for the browser, then install. After
 that the app updates itself from new releases. Android 8.0 or newer.
@@ -81,7 +81,7 @@ that the app updates itself from new releases. Android 8.0 or newer.
   āya ×1/3/5/7/10/∞ (×1 by default: the passage plays through), repeat the range ×1/2/3/5/10/∞, a pause after each recitation of ½×, 1× or
   1½× the āya's length (to repeat it aloud), speed 0.75–1.25×, reciter, basmala before a sūra,
   and a sub-range of the faḍīla (the full player's range, or long-press an āya). Changing a setting rebuilds
-  the plan from the current āya. Gaps are `hfd://silence/<ms>` items (a WAV of silence made on
+  the plan from the current āya. Gaps are `waraqa://silence/<ms>` items (a WAV of silence made on
   the fly) sized from the āya's measured length.
 - **Reciters** (everyayah.com, one MP3 per āya): Māhir al-Muʿayqilī (default,
   `MaherAlMuaiqly128kbps`), Mishary Alafasy (`Alafasy_128kbps`), al-Ḥuṣarī (`Husary_128kbps`),
@@ -235,7 +235,7 @@ Later: word-by-word highlighting while listening (Quran.com / QUL timings).
 
 ## Releasing
 
-Each of these builds the APK and attaches `hfd.apk` + `version.json` to the release:
+Each of these builds the APK and attaches `waraqa.apk` + `version.json` to the release:
 
 - **Bump `VERSION`** (e.g. `0.2.0`), add a `## 0.2.0` section to `CHANGELOG.md` (used as the
   release notes) and push. If `v0.2.0` isn't released yet, CI tags that commit and publishes it.
@@ -248,13 +248,13 @@ downloadable from the run's artifacts); any release updates it.
 
 ## Signing
 
-Without configuration, CI signs with the **public dev key** in `keystore/hfd-dev.jks` (so
+Without configuration, CI signs with the **public dev key** in `keystore/waraqa-dev.jks` (so
 updates install over each other, but anyone could sign with it). To use a private key, add
 these repository secrets:
 
 ```
-keytool -genkeypair -keystore hfd.jks -alias hfd -keyalg RSA -keysize 2048 -validity 36500
-base64 -w0 hfd.jks   # → KEYSTORE_BASE64
+keytool -genkeypair -keystore waraqa.jks -alias waraqa -keyalg RSA -keysize 2048 -validity 36500
+base64 -w0 waraqa.jks   # → KEYSTORE_BASE64
 ```
 
 `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Android refuses updates

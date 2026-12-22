@@ -9,9 +9,9 @@ on:
   push:
     branches: ['**']
     paths:
-      - 'core/src/main/kotlin/app/hfd/core/quran/Locator.kt'
-      - 'core/src/main/kotlin/app/hfd/core/quran/QuranSearch.kt'
-      - 'core/src/test/kotlin/app/hfd/core/quran/LocateBench.kt'
+      - 'core/src/main/kotlin/app/waraqa/core/quran/Locator.kt'
+      - 'core/src/main/kotlin/app/waraqa/core/quran/QuranSearch.kt'
+      - 'core/src/test/kotlin/app/waraqa/core/quran/LocateBench.kt'
       - 'tools/locate/**'
       - '.github/workflows/locate.yml'
   workflow_dispatch:
@@ -64,14 +64,14 @@ jobs:
           cp work/locate/part.tsv work/locate/cases.tsv
           bash tools/locate/fetch.sh work/locate
           cp work/locate/all.tsv work/locate/cases.tsv
-          curl -sSfL -o work/ctc.onnx https://github.com/kream0/hfd/releases/download/speech-model/quran-fastconformer-ctc-ar-int8.onnx
+          curl -sSfL -o work/ctc.onnx https://github.com/$GITHUB_REPOSITORY/releases/download/speech-model/quran-fastconformer-ctc-ar-int8.onnx
           echo "acfecea696b8ab2e99cf40cd7463bc3a4e323a4771dd7e54db372d076d51a97c  work/ctc.onnx" | sha256sum -c
       - name: Bench
         env:
-          HFD_LOCATE: ${{ github.workspace }}/work/locate
-          HFD_CTC: ${{ github.workspace }}/work/ctc.onnx
-          HFD_LOCATE_SHARD: ${{ matrix.shard }}
-        run: ./gradlew --no-daemon -q :core:test --tests 'app.hfd.core.quran.LocateBench'
+          WARAQA_LOCATE: ${{ github.workspace }}/work/locate
+          WARAQA_CTC: ${{ github.workspace }}/work/ctc.onnx
+          WARAQA_LOCATE_SHARD: ${{ matrix.shard }}
+        run: ./gradlew --no-daemon -q :core:test --tests 'app.waraqa.core.quran.LocateBench'
       - name: Report
         if: always()
         run: cat work/locate/locate.txt

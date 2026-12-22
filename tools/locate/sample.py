@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-The recitations LocateBench listens to (core/src/test/kotlin/app/hfd/core/quran/LocateBench.kt):
+The recitations LocateBench listens to (core/src/test/kotlin/app/waraqa/core/quran/LocateBench.kt):
 places taken at random in the whole Qur'an (any āya, the same chance each), and beginnings of
 sūras, each with the two āyāt after it, by four reciters of EveryAyah in turn. Writes
 <out>/cases.tsv: id, reciter's folder, the āyāt (s:a,…), kind ("any" or "opening").

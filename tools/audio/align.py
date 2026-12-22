@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Āya boundaries in a reciter's whole-sūra MP3s (mp3quran.net), so that HFD can fetch each āya of
+Āya boundaries in a reciter's whole-sūra MP3s (mp3quran.net), so that Waraqa can fetch each āya of
 its passages as a byte range of the sūra file and play it like everyayah.com's one-file-per-āya
 recitations. Run by .github/workflows/audio.yml (the dev sandbox can't reach the audio hosts).
 
@@ -26,7 +26,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CLI = os.environ.get("WHISPER_CLI", "work/whisper.cpp/build/bin/whisper-cli")
 MODEL = os.environ.get("WHISPER_MODEL", "work/ggml-tiny-ar-quran-q8_0.bin")
 WORK = os.path.abspath("work/audio")
-UA = "Mozilla/5.0 (X11; Linux x86_64) HFD-align"
+UA = "Mozilla/5.0 (X11; Linux x86_64) Waraqa-align"
 
 RECITERS = {
     "badr-alturki": {

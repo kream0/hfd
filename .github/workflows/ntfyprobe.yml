@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          topic="hfd-probe-$(head -c 8 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          topic="waraqa-probe-$(head -c 8 /dev/urandom | od -An -tx1 | tr -d ' \n')"
           for kb in 1500 1950 2050 2600 5000; do
             head -c $((kb * 1024)) /dev/urandom > f.bin
             echo "== $kb KB"

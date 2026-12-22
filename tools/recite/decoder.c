@@ -5,7 +5,7 @@
 // of what the reciter is expected to say, one continuation per line: 0 to decode freely; or
 // "?\n<text>" to check a mistake) writes the text heard on one line of stdout (a check: then a tab
 // and each word's cost). Usage: decoder <model> [threads]. Environment (to compare
-// settings on the bench): HFD_BIAS_BONUS (nats), HFD_BEAM (beam size for steered decoding; greedy
+// settings on the bench): WARAQA_BIAS_BONUS (nats), WARAQA_BEAM (beam size for steered decoding; greedy
 // by default, as the app).
 #include <stdint.h>
 #include <stdio.h>
@@ -39,11 +39,11 @@ int main(int argc, char **argv) {
         char *expected = malloc(ne + 1);
         if (fread(expected, 1, ne, stdin) != (size_t) ne) { free(pcm); free(prompt); free(expected); break; }
         expected[ne] = 0;
-        const char *bonus = getenv("HFD_BIAS_BONUS");
-        // "?\n<text>": a mistake checked (bias.h, hfd_check), the words' costs after a tab.
-        hfd_check *check = ne >= 2 && expected[0] == '?' && expected[1] == '\n' ? hfd_check_new(expected + 2) : NULL;
-        hfd_bias *bias = ne > 0 && !check ? hfd_bias_new(expected, bonus ? (float) atof(bonus) : HFD_BIAS_BONUS) : NULL;
-        const char *beam_env = getenv("HFD_BEAM");
+        const char *bonus = getenv("WARAQA_BIAS_BONUS");
+        // "?\n<text>": a mistake checked (bias.h, waraqa_check), the words' costs after a tab.
+        waraqa_check *check = ne >= 2 && expected[0] == '?' && expected[1] == '\n' ? waraqa_check_new(expected + 2) : NULL;
+        waraqa_bias *bias = ne > 0 && !check ? waraqa_bias_new(expected, bonus ? (float) atof(bonus) : WARAQA_BIAS_BONUS) : NULL;
+        const char *beam_env = getenv("WARAQA_BEAM");
         int beam = bias && beam_env ? atoi(beam_env) : 0;
 
         struct whisper_full_params p = whisper_full_default_params(beam > 1 ? WHISPER_SAMPLING_BEAM_SEARCH : WHISPER_SAMPLING_GREEDY);
@@ -62,11 +62,11 @@ int main(int argc, char **argv) {
         p.audio_ctx = 0;
         if (np > 0) p.initial_prompt = prompt;
         if (bias) {
-            p.logits_filter_callback = hfd_bias_filter;
+            p.logits_filter_callback = waraqa_bias_filter;
             p.logits_filter_callback_user_data = bias;
         }
         if (check) {
-            p.logits_filter_callback = hfd_check_filter;
+            p.logits_filter_callback = waraqa_check_filter;
             p.logits_filter_callback_user_data = check;
         }
         if (whisper_full(ctx, p, pcm, n) == 0) {
@@ -78,16 +78,16 @@ int main(int argc, char **argv) {
         }
         if (check) {
             char costs[8192];
-            hfd_check_costs(check, costs, sizeof costs);
+            waraqa_check_costs(check, costs, sizeof costs);
             printf("\t%s", costs);
-            hfd_check_free(check);
+            waraqa_check_free(check);
         }
         putchar('\n');
         fflush(stdout);
         free(pcm);
         free(prompt);
         free(expected);
-        hfd_bias_free(bias);
+        waraqa_bias_free(bias);
     }
     whisper_free(ctx);
     return 0;

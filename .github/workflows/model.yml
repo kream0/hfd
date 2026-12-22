@@ -48,6 +48,6 @@ jobs:
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --prerelease --latest=false --target "$GITHUB_SHA" \
               --title "Speech model (Tarteel whisper, whisper.cpp)" \
-              --notes "Qur'an-tuned Whisper models by Tarteel (https://huggingface.co/tarteel-ai, Apache-2.0), converted to whisper.cpp's GGML format for HFD's Recite mode. Not an app release."
+              --notes "Qur'an-tuned Whisper models by Tarteel (https://huggingface.co/tarteel-ai, Apache-2.0), converted to whisper.cpp's GGML format for Waraqa's Recite mode. Not an app release."
           fi
           gh release upload "$TAG" out/*.bin out/SHA256SUMS --clobber

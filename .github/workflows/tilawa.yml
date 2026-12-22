@@ -39,6 +39,6 @@ jobs:
         run: |
           mkdir -p work/tw && cd work/tw && npm init -y >/dev/null && npm i --silent @tilawa/core@2.5.1 onnxruntime-node
           cp ../../tools/tilawa/bench.mjs .
-          HFD_ROOT=$GITHUB_WORKSPACE node bench.mjs ../bench full '' passage
-          HFD_ROOT=$GITHUB_WORKSPACE node bench.mjs ../bench lite '' passage
-          HFD_ROOT=$GITHUB_WORKSPACE node bench.mjs ../bench full '' free
+          WARAQA_ROOT=$GITHUB_WORKSPACE node bench.mjs ../bench full '' passage
+          WARAQA_ROOT=$GITHUB_WORKSPACE node bench.mjs ../bench lite '' passage
+          WARAQA_ROOT=$GITHUB_WORKSPACE node bench.mjs ../bench full '' free

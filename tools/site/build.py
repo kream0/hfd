@@ -26,7 +26,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SITE = os.path.join(ROOT, "tools", "site")
 DOCS = os.path.join(ROOT, "docs")
 FONTS = os.path.join(ROOT, "app", "src", "main", "res", "font")
-APK = "https://github.com/kream0/hfd/releases/latest/download/hfd.apk"
+APK = "https://github.com/kream0/hfd/releases/latest/download/waraqa.apk"
 
 
 def read(*p):
@@ -106,7 +106,7 @@ def qr_rows():
 
 
 def reciter_count():
-    src = read("core", "src", "main", "kotlin", "app", "hfd", "core", "playback", "Reciters.kt")
+    src = read("core", "src", "main", "kotlin", "app", "waraqa", "core", "playback", "Reciters.kt")
     return len(re.findall(r'^\s+Reciter\("', src, re.M))
 
 

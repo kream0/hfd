@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.1
+The old name (HFD) is gone from the app's files too. Nothing changes in how the app works; your progress, settings, reminders and downloads are kept.
+- The APK is now `waraqa.apk`, and a backup is saved as `waraqa-backup-<date>.json`. Backups made before are still read.
+- For Android the app keeps its identity (`app.hfd`), which is what lets it update in place with your progress.
+- The diagnostics now also say how long the app takes to open and how smoothly each kind of screen is drawn (durations only, never what is read), to tune the new design on real phones.
+
 ## 3.0.0
 HFD is now Waraqa (« the page »): a new name, a new icon and a new design in glass. Your progress, settings and downloads are kept.
 - **A lamp behind glass.** Bars, cards and menus are frosted glass over a window of eight-pointed stars, in the colours of Iznik's tiles: turquoise on deep blue by night, cobalt on white by day. The window has forty stars, one for each passage, and each lights once you have learnt it. The Qur'an text always sits on a plain ground.

@@ -10,8 +10,8 @@ plugins {
 // Release builds get their version from the tag (v1.2.3 -> versionCode 1002003); test builds
 // from branch pushes are "0.dev.<run>" with a small versionCode, so any release updates them.
 val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-val releaseVersionName = System.getenv("HFD_VERSION_NAME")?.takeIf { it.isNotBlank() }
-val releaseVersionCode = System.getenv("HFD_VERSION_CODE")?.toIntOrNull()
+val releaseVersionName = System.getenv("WARAQA_VERSION_NAME")?.takeIf { it.isNotBlank() }
+val releaseVersionCode = System.getenv("WARAQA_VERSION_CODE")?.toIntOrNull()
 
 // Where the in-app updater looks for new builds (the latest published release).
 val updateRepo = System.getenv("GITHUB_REPOSITORY") ?: "kream0/hfd"
@@ -19,10 +19,10 @@ val updateRepo = System.getenv("GITHUB_REPOSITORY") ?: "kream0/hfd"
 // A private keystore can be supplied through env vars (see README / the CI workflow).
 // Without one, builds are signed with the public dev key in /keystore so updates still
 // install over each other.
-val releaseKeystore = System.getenv("HFD_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).exists() }
+val releaseKeystore = System.getenv("WARAQA_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).exists() }
 
 android {
-    namespace = "app.hfd"
+    namespace = "app.waraqa"
     compileSdk = 36
 
     defaultConfig {
@@ -41,7 +41,7 @@ android {
                 // Shared C++ runtime: ggml is several libraries (its CPU builds are loaded at start).
                 arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_shared")
                 // QNN's headers for the NPU (build.yml fetches them; without them it is left out).
-                System.getenv("QNN_INCLUDE")?.let { arguments += "-DHFD_QNN_INCLUDE=$it" }
+                System.getenv("QNN_INCLUDE")?.let { arguments += "-DWARAQA_QNN_INCLUDE=$it" }
             }
         }
     }
@@ -57,11 +57,11 @@ android {
         create("sideload") {
             if (releaseKeystore != null) {
                 storeFile = file(releaseKeystore)
-                storePassword = System.getenv("HFD_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("HFD_KEY_ALIAS")
-                keyPassword = System.getenv("HFD_KEY_PASSWORD")
+                storePassword = System.getenv("WARAQA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("WARAQA_KEY_ALIAS")
+                keyPassword = System.getenv("WARAQA_KEY_PASSWORD")
             } else {
-                storeFile = rootProject.file("keystore/hfd-dev.jks")
+                storeFile = rootProject.file("keystore/waraqa-dev.jks")
                 storePassword = "hfd-dev"
                 keyAlias = "hfd"
                 keyPassword = "hfd-dev"
@@ -73,9 +73,9 @@ android {
         release {
             // R8 (shrinking and optimising, names kept: proguard-rules.pro), since 2.2.0: the APK
             // loses 7 MB and 22 of its 27 MB of code. smoke.yml runs it on an emulator next to a
-            // build without (-Phfd.minify=false): every screen, playing, both recognisers, the
+            // build without (-Pwaraqa.minify=false): every screen, playing, both recognisers, the
             // updater. A release goes out only after that run passed on its code.
-            isMinifyEnabled = providers.gradleProperty("hfd.minify").orNull != "false"
+            isMinifyEnabled = providers.gradleProperty("waraqa.minify").orNull != "false"
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("sideload")
         }
@@ -134,7 +134,7 @@ android {
             // workflow makes the website's WebPs from them: tools/screenshots/normalise.py).
             isIncludeAndroidResources = true
             all {
-                it.systemProperty("hfd.screenshots", rootProject.file("build/screenshots").absolutePath)
+                it.systemProperty("waraqa.screenshots", rootProject.file("build/screenshots").absolutePath)
                 // Drawn as a GPU does (the glass is a blur): a software canvas has none.
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 // A stalled test fails instead of holding the runner (the shots so far are kept).
@@ -182,6 +182,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.work.testing)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)

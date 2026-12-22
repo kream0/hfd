@@ -18,7 +18,7 @@ static void run(struct whisper_context *ctx, float *pcm, int n, const whisper_to
     struct whisper_full_params p = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     p.n_threads = getenv("T") ? atoi(getenv("T")) : 4; p.language = "ar"; p.no_timestamps = 1; p.single_segment = 1; p.no_context = 1;
     p.print_progress = 0; p.print_realtime = 0; p.print_timestamps = 0; p.suppress_blank = 1;
-    p.hfd_prefix_tokens = pre; p.hfd_prefix_n_tokens = npre;
+    p.waraqa_prefix_tokens = pre; p.waraqa_prefix_n_tokens = npre;
     double best = 1e9; char out[4096] = "";
     for (int r = 0; r < 3; r++) {
         double t = now();

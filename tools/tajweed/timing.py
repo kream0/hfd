@@ -15,7 +15,7 @@ recitations as they are (every flag is a false one: these are masters), and with
 cut down to a short one's length (every one should be flagged).
 
 Usage: timing.py <cache dir for the recordings> <model dir (vocab.json, onnx/)> <beats.tsv>
-beats.tsv: TajweedReferenceBench.dump with HFD_TAJWEED_DUMP="beats:<āyāt>".
+beats.tsv: TajweedReferenceBench.dump with WARAQA_TAJWEED_DUMP="beats:<āyāt>".
 """
 import json, os, sys, subprocess, urllib.request, collections
 import numpy as np
@@ -23,7 +23,7 @@ import onnxruntime as ort
 
 cache, FC, beats_path = sys.argv[1], sys.argv[2], sys.argv[3]
 RECITERS = {"maher": "MaherAlMuaiqly128kbps", "alafasy": "Alafasy_128kbps", "husary": "Husary_128kbps", "dossary": "Yasser_Ad-Dussary_128kbps"}
-UA = "Mozilla/5.0 (X11; Linux x86_64) HFD-tajweed-study"
+UA = "Mozilla/5.0 (X11; Linux x86_64) Waraqa-tajweed-study"
 fb = np.fromfile(FC + "/onnx/fb.bin", dtype=np.float32).reshape(80, 257).astype(np.float64)
 win = np.zeros(512); win[56:456] = 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(400) / 399)
 vocab = json.load(open(FC + "/vocab.json", encoding="utf-8"))

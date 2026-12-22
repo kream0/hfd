@@ -9,7 +9,8 @@ on a class / method / serializer the build lost (what R8 could break). With "sta
 compiled starts are timed again (two builds compared on one emulator, one after the other);
 with "update", an old build must be offered the latest release by its updater; with "frames", only
 the frame times of what scrolls are taken (glass.yml: two builds compared on one emulator); with
-"names", only the muṣḥaf's pages with a sūra's name are turned.
+"names", only the muṣḥaf's pages with a sūra's name are turned; with "upgrade <apk>",
+that APK is installed over this one (the published release) and must find what it had kept.
 """
 import json, os, re, statistics, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -298,6 +299,57 @@ if len(sys.argv) > 4 and sys.argv[4] == "update":
         if re.search(r"update\.", line):
             print("   " + line[-220:], flush=True)
     sys.exit(0 if offered else 1)
+
+if len(sys.argv) > 5 and sys.argv[4] == "upgrade":
+    # The published release, an āya kept in it, then the new build over it: same icon, same data.
+    def launcher():
+        return sh(f"cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER {PKG}").split()[-1:]
+
+    def kept(name):
+        """2:255 is among the favourites."""
+        if step(name + "-quran", is_("Coran"), is_("Favoris")) and step(name, is_("Favoris"), is_("Al-Baqara 255")):
+            return
+        failures.append(f"{name}: the āya kept isn't there")
+
+    cold_start()
+    before = launcher()
+    if step("before-quran", is_("Coran"), starts("Sourate, 2:255")):
+        tap(find(starts("Sourate, 2:255")))
+        sh("input text 2:255")
+        if step("before-aya", is_("Al-Baqara 255"), aya(255)):
+            time.sleep(1.5)
+            tap(find(aya(255)))
+            step("before-kept", is_("Ajouter aux favoris"), is_("Retirer des favoris"))
+    time.sleep(3)
+    sh("input keyevent 3")  # left in the background, as on a phone that updates it
+    time.sleep(2)
+    print(adb("install", "-r", sys.argv[5], timeout=600).strip(), flush=True)
+    version = re.search(r"versionName=(\S+)", sh(f"dumpsys package {PKG}"))
+    sh("logcat -c")
+    if launcher() != before:
+        failures.append(f"upgrade: the launcher's entry changed: {before} then {launcher()}")
+    # Started as the home screen's icon does: by the name it kept.
+    cold_start()
+    if not wait(is_("Coran"), 40):
+        # (It reopens as it was left: at the āya.)
+        sh("input keyevent 4")
+        time.sleep(1.5)
+        sh("input keyevent 4")
+    shot("after")
+    clear = find(is_("Effacer la recherche"))
+    if clear:
+        tap(clear)
+    kept("after-kept")
+    crash = sh("logcat -d -b crash")
+    if PKG in crash:
+        failures.append("the app crashed after the update")
+        print(crash[-6000:])
+    lost = [l for l in sh("logcat -d", timeout=120).splitlines() if re.search(r"ClassNotFoundException|BadParcelableException|Could not instantiate", l)]
+    if lost:
+        failures.append(f"{len(lost)} log lines about lost names")
+        print("\n".join(lost[:20]))
+    print(f"SMOKE upgrade to {version.group(1) if version else '?'}, icon {before}: " + ("FAILED: " + "; ".join(failures) if failures else "OK"), flush=True)
+    sys.exit(1 if failures else 0)
 
 if starts_only:
     cold_start()
