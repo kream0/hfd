@@ -920,6 +920,18 @@ saved progress and old backups depend on them.
 - `Glass.kt`: `Backdrop` records what is behind in a `GraphicsLayer`; `glass(radius)` draws it blurred
   (Android 12+; tinted before). **A glass must never be inside its own backdrop's source** (it would
   draw itself). Sheets, the dock and the top bars are placed beside the source in `AppRoot`.
+- What the glass costs (22 Dec): each pane frosted the whole screen behind it by itself; `Backdrop.keep` frosts it
+  **once per backdrop**, at a quarter of the size (`FROST`), and each pane shows its part: same look (no pixel off
+  by more than 13 in 255). `glass.yml` (on pushes touching it) compares frame times with a published release on one
+  emulator (`tour.py … frames`), a job per variant (as it is / tinted / no window / no shadows): beside 2.13.1, a
+  sūra's scroll 1.3×, a page turned 1.35×, the passages' list 2×; only tinted 1.1–1.2×. The first frame of a start
+  takes 2–3 s there against 0.5–0.8 (the render thread, `IssueDrawCommandsStart` → `SwapBuffers`), in every
+  variant: probably the new effects' shaders, compiled again at each start (an emulator's GPU keeps none). Neither
+  was measured on the phone.
+- **A gradient of four colours or more can kill the emulator** (the whole emulator, "device not found", a RenderThread
+  segfault in the runner's `dmesg`: an index read out of the gradient's table): the band behind a sūra's name on a
+  muṣḥaf page did, five smoke runs out of five, when the pages turned reached Āl ʿImrān's (50). It is drawn in
+  three parts (`band`); `names.yml` / `tour.py … names` turns those pages alone, with and without.
 - Navigation: `Dock.kt` (`PlayerDock`, one place): on the tabs, a capsule with Home / Faḍāʾil /
   Qur'an / Progress and the lamp (the round button of 2.8.0: tag `dock-button`, hold for
   `dock-menu`); over a text, that text's bar. Settings are a round button at the top right of

@@ -8,7 +8,8 @@ times, and takes a screenshot of each screen. Fails on a crash, on a screen that
 on a class / method / serializer the build lost (what R8 could break). With "starts", only the
 compiled starts are timed again (two builds compared on one emulator, one after the other);
 with "update", an old build must be offered the latest release by its updater; with "frames", only
-the frame times of what scrolls are taken (glass.yml: two builds compared on one emulator).
+the frame times of what scrolls are taken (glass.yml: two builds compared on one emulator); with
+"names", only the muṣḥaf's pages with a sūra's name are turned.
 """
 import json, os, re, statistics, subprocess, sys, time
 import xml.etree.ElementTree as ET
@@ -305,6 +306,37 @@ if starts_only:
     starts_report("compiled with its profile, again", n=9)
     sys.exit(1 if failures else 0)
 
+def laid_out(name, what):
+    """Another way to lay the text out, chosen in its sheet (which stays open on a choice since 3.0.0)."""
+    if not step(name + "-sheet", starts("Affichage : "), is_(what)):
+        return False
+    tap(find(is_(what)))
+    if find(is_("Texte continu")) and find(is_("Verset par verset")):
+        sh("input keyevent 4")
+    if not wait(starts("Affichage : " + what[:5])):
+        failures.append(f"{name}: the text isn't laid out so")
+        shot(name + "-missing")
+        return False
+    return True
+
+
+if len(sys.argv) > 4 and sys.argv[4] == "names":
+    # Only the muṣḥaf's pages where a sūra's name stands: Āl ʿImrān's (50), and the pages around it.
+    cold_start()
+    time.sleep(5)
+    size = re.search(r"(\d+)x(\d+)", sh("wm size"))
+    W, H = (int(size.group(1)), int(size.group(2))) if size else (1080, 2400)
+    if step("quran", is_("Coran"), starts("Al-Baqara")) and step("sura", starts("Āl ʿImrān"), is_(GO), seconds=40) and laid_out("pages", "Pages du muṣḥaf"):
+        shot("name")
+        for turn in range(12):
+            x = (0.85, 0.15) if turn % 4 < 2 else (0.15, 0.85)
+            sh(f"input swipe {int(W * x[0])} {H // 2} {int(W * x[1])} {H // 2} 180")
+            time.sleep(0.9)
+        if not wait(starts("Affichage : Pages"), 15):
+            failures.append("names: the pages are gone")
+    print("SMOKE names: " + ("FAILED: " + "; ".join(failures) if failures else "OK"), flush=True)
+    sys.exit(1 if failures else 0)
+
 if len(sys.argv) > 4 and sys.argv[4] == "frames":
     def scrolled(name, times, x0, y0, x1, y1, ms=220, rest=0.5):
         sh(f"dumpsys gfxinfo {PKG} reset")
@@ -312,19 +344,6 @@ if len(sys.argv) > 4 and sys.argv[4] == "frames":
             sh(f"input swipe {x0} {y0} {x1} {y1} {ms}")
             time.sleep(rest)
         frames(name)
-
-    def laid_out(name, what):
-        """Another way to lay the text out, chosen in its sheet (which stays open on a choice since 3.0.0)."""
-        if not step(name + "-sheet", starts("Affichage : "), is_(what)):
-            return False
-        tap(find(is_(what)))
-        if find(is_("Texte continu")) and find(is_("Verset par verset")):
-            sh("input keyevent 4")
-        if not wait(starts("Affichage : " + what[:5])):
-            failures.append(f"{name}: the text isn't laid out so")
-            shot(name + "-missing")
-            return False
-        return True
 
     def longest(name, n=3):
         """The start's longest frames: when each step of theirs began, in ms from when they were due."""

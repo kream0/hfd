@@ -190,12 +190,24 @@ private fun DrawScope.drawAya(l: TextLayoutResult, from: Int, to: Int, lit: Colo
     drawPath(shape, lit)
 }
 
+/**
+ * A band of [light], fading at both ends. (In three parts: one gradient of four colours is another
+ * shader, on which the Android emulator's software GPU crashes, and the emulator with it.)
+ */
+private fun DrawScope.band(light: Color) {
+    val a = kotlin.math.round(size.width / 3)
+    val b = kotlin.math.round(size.width * 2 / 3)
+    drawRect(Brush.horizontalGradient(listOf(Color.Transparent, light), 0f, a), Offset.Zero, Size(a, size.height))
+    drawRect(light, Offset(a, 0f), Size(b - a, size.height))
+    drawRect(Brush.horizontalGradient(listOf(light, Color.Transparent), b, size.width), Offset(b, 0f), Size(size.width - b, size.height))
+}
+
 /** A sūra's name where it begins on a page: between two stars, on a band of light [height] high. */
 @Composable
 private fun PageBanner(name: String, height: Dp, size: TextUnit) {
     val light = P.accent.copy(alpha = if (P.isDark) 0.20f else 0.16f)
     Row(
-        Modifier.fillMaxWidth().height(height).background(Brush.horizontalGradient(listOf(Color.Transparent, light, light, Color.Transparent))),
+        Modifier.fillMaxWidth().height(height).drawBehind { band(light) },
         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
