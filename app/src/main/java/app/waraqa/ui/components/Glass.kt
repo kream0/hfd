@@ -160,7 +160,8 @@ fun Modifier.glass(radius: Dp = 999.dp, sheet: Boolean = false, shadow: Boolean 
                         }
                     }
                 } else if (behind != null) {
-                    drawPath(shape.path, p.background.copy(alpha = if (sheet) 0.6f else 0.86f))
+                    // (A sheet is read: nothing of the text under it, which isn't blurred here, may show through.)
+                    drawPath(shape.path, p.background.copy(alpha = if (sheet) 1f else 0.86f))
                 }
                 if (sheen != null) drawPath(shape.path, sheen) else drawPath(shape.path, p.sheet)
                 foot(shape, p.pool.copy(alpha = p.pool.alpha * 0.55f), min(size.height / 2, 24.dp.toPx()))

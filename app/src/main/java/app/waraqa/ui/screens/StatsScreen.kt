@@ -44,6 +44,7 @@ import app.waraqa.ui.components.ScreenHeader
 import app.waraqa.ui.components.SectionLabel
 import app.waraqa.ui.components.formatInterval
 import app.waraqa.ui.components.glass
+import app.waraqa.ui.components.screenLocale
 import app.waraqa.ui.components.starPath
 import app.waraqa.ui.theme.P
 import app.waraqa.ui.theme.Type
@@ -148,12 +149,13 @@ private fun Year(days: Map<Long, DayStats>, today: Long, goalMs: Long, modifier:
     val monday = today - (LocalDate.ofEpochDay(today).dayOfWeek.value - 1)
     val first = monday - (WEEKS - 1) * 7
     // Each month's name under the week its first day of the week falls in.
-    val months = remember(first) {
+    val locale = screenLocale()
+    val months = remember(first, locale) {
         (0 until WEEKS).map { LocalDate.ofEpochDay(first + it * 7) }.withIndex()
             .filter { (w, d) -> w == 0 || LocalDate.ofEpochDay(first + (w - 1) * 7).month != d.month }
             // (Two names side by side would touch: a first month of a single week goes unnamed.)
             .let { all -> all.filterIndexed { i, (w, _) -> i == all.lastIndex || all[i + 1].index - w > 2 } }
-            .map { (w, d) -> w to d.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
+            .map { (w, d) -> w to d.month.getDisplayName(TextStyle.SHORT, locale) }
     }
     val label = stringResource(R.string.stats_calendar)
     Canvas(modifier.height(148.dp).semantics { contentDescription = label }) {

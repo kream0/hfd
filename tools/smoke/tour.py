@@ -521,14 +521,20 @@ if len(sys.argv) > 4 and sys.argv[4] == "frames":
 first = cold_start()
 report["first_start"] = {"first_frame_ms": first[0], "fully_drawn_ms": first[1]}
 print(f"SMOKE start after install: first frame {first[0]} ms, fully drawn {first[1]} ms", flush=True)
-if not wait(is_("Accueil"), 40):
+# (The question about diagnostics may already be up, over the tabs.)
+if not wait(lambda t: t in ("Accueil", "Non, ne rien envoyer"), 40):
     failures.append("home: the app's first screen didn't come")
     frozen()
-shot("home")
 if not asked(40):
     failures.append("question: the first start doesn't ask about diagnostics")
+elif not wait(is_("Accueil"), 20):
+    failures.append("home: the tabs aren't there once the question is answered")
 elif cold_start() and asked(6):
     failures.append("question: asked again at the next start")
+shot("home")
+# The emulator is in English, the app in French: its dates too.
+if not find(lambda t: re.match(r"(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) \d", t)):
+    failures.append("home: the date isn't in French")
 print(f"SMOKE asked about diagnostics once: {not any(f.startswith('question') for f in failures)}", flush=True)
 starts_report("as installed")
 

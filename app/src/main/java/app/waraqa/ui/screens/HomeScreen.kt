@@ -64,6 +64,7 @@ import app.waraqa.ui.components.glass
 import app.waraqa.ui.components.name
 import app.waraqa.ui.components.pane
 import app.waraqa.ui.components.rangesLabel
+import app.waraqa.ui.components.screenLocale
 import app.waraqa.ui.text
 import app.waraqa.ui.theme.P
 import app.waraqa.ui.theme.Type
@@ -148,7 +149,7 @@ fun HomeScreen(app: AppViewModel) {
                 }
                 Row(Modifier.padding(horizontal = 8.dp)) {
                     SectionLabel(stringResource(label), Modifier.weight(1f))
-                    Text(remember(today) { dateLine(today) }, style = Type.label, color = P.textDim)
+                    Text(dateLine(today), style = Type.label, color = P.textDim)
                 }
                 Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -242,7 +243,7 @@ private fun Today(app: AppViewModel, days: Map<Long, DayStats>, today: Long, goa
             val monday = today - (date.dayOfWeek.value - 1)
             for (day in monday..monday + 6) {
                 val fraction = ((days[day]?.practiceMs ?: 0).toFloat() / maxOf(goalMs, 1)).coerceIn(0f, 1f)
-                val initial = java.time.LocalDate.ofEpochDay(day).dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, java.util.Locale.getDefault())
+                val initial = java.time.LocalDate.ofEpochDay(day).dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, screenLocale())
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     FillStar(fraction, 25.dp)
                     Text(
@@ -256,5 +257,6 @@ private fun Today(app: AppViewModel, days: Map<Long, DayStats>, today: Long, goa
 }
 
 /** "mardi 11 novembre", in the app's language. */
+@Composable
 private fun dateLine(epochDay: Long): String =
-    java.time.LocalDate.ofEpochDay(epochDay).format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.getDefault()))
+    java.time.LocalDate.ofEpochDay(epochDay).format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", screenLocale()))

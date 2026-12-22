@@ -5,6 +5,7 @@ The app now asks before sending anything to the developer: at the first start, y
 - **Your choice.** Until now the diagnostics (the phone's model, errors, the words Recite recognises; never the sound) were on unless switched off. Everyone is asked once, also after this update, and nothing is sent before the answer. It can be changed in Settings → Reciting aloud.
 - The question says plainly that this log goes through public services, where other people could read it.
 - Reading a backup no longer changes this choice.
+- **On Android 11 and older**, what lies under an open sheet no longer shows through its text; before Android 13, dates follow the app's language instead of the phone's.
 
 ## 3.0.2
 Waraqa now installs on phones with a 32-bit Android too, such as many budget Xiaomi phones (Redmi 9A, 9C…), which refused it until now.

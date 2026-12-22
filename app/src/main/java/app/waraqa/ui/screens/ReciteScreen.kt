@@ -15,6 +15,7 @@ import app.waraqa.ui.components.TopLine
 import app.waraqa.ui.components.Veil
 import app.waraqa.ui.components.frostedLetters
 import app.waraqa.ui.components.glass
+import app.waraqa.ui.components.screenLocale
 import app.waraqa.ui.components.softEdges
 import app.waraqa.ui.components.lamp
 import app.waraqa.ui.components.voicePanes
@@ -709,7 +710,7 @@ private fun MicButton(listening: Boolean, speaking: Boolean, level: Float, enabl
 @Composable
 private fun faultText(f: TajweedCheck.Finding): String = stringResource(
     if (f.rule == Rule.MADD_LAZIM) R.string.recite_tajweed_short6 else R.string.recite_tajweed_short45,
-    String.format(java.util.Locale.getDefault(), "%.1f", f.seconds), String.format(java.util.Locale.getDefault(), "%.1f", f.natural),
+    String.format(screenLocale(), "%.1f", f.seconds), String.format(screenLocale(), "%.1f", f.natural),
 )
 
 /** What the timing found on one word. */

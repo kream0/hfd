@@ -92,6 +92,7 @@ import app.waraqa.ui.components.TopLine
 import app.waraqa.ui.components.levelBody
 import app.waraqa.ui.components.levelName
 import app.waraqa.ui.components.paneItem
+import app.waraqa.ui.components.screenLocale
 import app.waraqa.ui.components.scrolledPx
 import app.waraqa.ui.components.softEdges
 import app.waraqa.ui.theme.P
@@ -426,7 +427,7 @@ private fun updateStatus(): String {
     val state by Graph.updater.state.collectAsStateWithLifecycle()
     return when (val s = state) {
         UpdateState.Idle, UpdateState.UpToDate -> Graph.updater.lastChecked.let { last ->
-            if (last > 0) stringResource(R.string.update_status_up_to_date, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(last)))
+            if (last > 0) stringResource(R.string.update_status_up_to_date, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, screenLocale()).format(Date(last)))
             else stringResource(R.string.update_status_never)
         }
         UpdateState.Checking -> stringResource(R.string.update_status_checking)
