@@ -84,14 +84,23 @@ def shot(name):
 
 
 def frozen():
-    """Android's "isn't responding", if it is up: what the app's threads were doing."""
-    if "isn't responding" not in sh("uiautomator dump /sdcard/anr.xml; cat /sdcard/anr.xml"):
-        return
+    """Android's "isn't responding", if it is up: why, and what the app's threads were doing. True then."""
+    if "isn't responding" not in sh("uiautomator dump /sdcard/anr.xml; cat /sdcard/anr.xml").replace("&apos;", "'"):
+        return False
     print("SMOKE the app isn't responding:", flush=True)
-    trace = sh("dumpsys dropbox --print data_app_anr")
-    at = trace.rfind('"main" prio=')
-    for line in (trace[at:].splitlines()[:45] if at >= 0 else trace.splitlines()[-45:]):
-        print("   " + line[:200], flush=True)
+    trace = sh("dumpsys dropbox --print data_app_anr", timeout=120)
+    with open(f"{out}/{label}-anr.txt", "w") as f:
+        f.write(trace)
+    # (The newest entry is the last; the app's threads come first in it, other processes' after.)
+    entry = trace[max(trace.rfind("\nSubject:"), 0):]
+    lines = entry.splitlines()
+    print("\n".join("   " + l[:220] for l in lines[:3] + [l for l in lines if re.match(r"\s*(Load:|CPU usage|\d.*% \d+/|\d.*% TOTAL)", l)][:14]), flush=True)
+    app = entry[max(entry.find("Cmd line: " + PKG), 0):]
+    for thread, n in (('"main" prio=', 45), ('"RenderThread"', 14)):
+        at = app.find(thread)
+        if at >= 0:
+            print("\n".join("   " + l[:200] for l in app[at:].splitlines()[:n]), flush=True)
+    return True
 
 
 def step(name, want, then=None, seconds=25):
@@ -103,6 +112,7 @@ def step(name, want, then=None, seconds=25):
     if not box:
         failures.append(f"{name}: nothing to tap")
         shot(name + "-missing")
+        frozen()
         return False
     tap(box)
     if then and not wait(then, seconds):
@@ -311,6 +321,11 @@ if len(sys.argv) > 5 and sys.argv[4] == "upgrade":
             return
         failures.append(f"{name}: the āya kept isn't there")
 
+    # A first start while the emulator still settles (the published app hung there once: first.yml
+    # looks at that); then the one that counts.
+    cold_start()
+    time.sleep(20)
+    frozen()
     cold_start()
     before = launcher()
     if step("before-quran", is_("Coran"), starts("Sourate, 2:255")):
@@ -372,6 +387,25 @@ def laid_out(name, what):
         return False
     return True
 
+
+if len(sys.argv) > 4 and sys.argv[4] == "first":
+    # The very first start, on an emulator that has just booted: does Android find that it hangs?
+    print("SMOKE load before:", sh("cat /proc/loadavg").strip(), flush=True)
+    times = cold_start()
+    print(f"SMOKE first start: first frame {times[0]} ms, fully drawn {times[1]} ms", flush=True)
+    bad = False
+    for i in range(6):
+        time.sleep(5)
+        if frozen():
+            bad = True
+            break
+    shot("first")
+    if not bad:
+        times = cold_start()
+        print(f"SMOKE second start: first frame {times[0]} ms, fully drawn {times[1]} ms", flush=True)
+    print("SMOKE load after:", sh("cat /proc/loadavg").strip(), flush=True)
+    print("SMOKE first: " + ("HUNG" if bad else "OK"), flush=True)
+    sys.exit(0)
 
 if len(sys.argv) > 4 and sys.argv[4] == "names":
     # Only the muṣḥaf's pages where a sūra's name stands: Āl ʿImrān's (50), and the pages around it.
