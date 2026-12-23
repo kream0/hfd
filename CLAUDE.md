@@ -410,7 +410,8 @@ and git; paths below as `/home/user/hfd` are the clone's folder, whatever it is 
   interface, 4 at most; the owner's phone 2 → 4), workers that look for work 1 ms before sleeping and stop when the
   reading returns (`OrtCtcModel(spin)`: `spin_duration_us`, `force_spinning_stop`; ONNX Runtime's plain spinning is a
   million iterations whatever the core, and goes on after the reading). ms for 2 / 8 / 20 s of sound on the Neoverse
-  N2: 2 threads asleep 45 / 137 / 352, 4 spinning 28 / 79 / 195. Only where the threads are kept on ≥ 2 fast cores
+  N2 (the run of 0533278, as shipped): 2 threads asleep 43 / 134 / 339, 4 spinning 1 ms 25 / 76 / 184 (plain
+  spinning 25 / 75 / 184, with a tenth more processor time). Only where the threads are kept on ≥ 2 fast cores
   (`Whisper.pinToBigCores`): a 32-bit phone, cores all alike or one fast core alone (a Snapdragon 870: the 80 % rule
   finds one) read with 2 threads asleep and unpinned (until 3.0.3 the last case pinned two threads on that one core).
 - `Boost` (the reading thread and ONNX Runtime's workers, found by name among the threads born during the load:

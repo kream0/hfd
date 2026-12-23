@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.4
+Reciting aloud reacts faster: each reading of your voice uses more of the phone's processor, and Recite starts at once when you come back to it.
+- **Faster readings.** On phones with several fast cores, the recognition model reads on up to four of them instead of two, and Android is asked to keep them at full speed while you recite. On a test ARM processor a reading takes about 45 % less time (20 seconds of speech: 184 ms instead of 339); what is recognised is the same, symbol for symbol. Not yet measured on a phone.
+- **No reloading between recitations.** The model stays ready for two minutes after a recitation (ten seconds on phones with little memory) and is let go when you leave the app. Starting again used to take about a second each time.
+- **A lighter screen while you recite.** The text was drawn again fifty times a second while the microphone heard you; now only the words that change are.
+- A long phrase's last reading no longer waits for the sound's analysis before showing.
+
 ## 3.0.3
 The app now asks before sending anything to the developer: at the first start, you say yes or no to the diagnostics.
 - **Your choice.** Until now the diagnostics (the phone's model, errors, the words Recite recognises; never the sound) were on unless switched off. Everyone is asked once, also after this update, and nothing is sent before the answer. It can be changed in Settings → Reciting aloud.
