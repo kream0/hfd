@@ -23,11 +23,13 @@ import app.waraqa.playback.PlaySession
 import app.waraqa.playback.TimingsRepo
 import app.waraqa.playback.WordsRepo
 import app.waraqa.playback.PlayerConnection
+import app.waraqa.recite.CtcEngine
 import app.waraqa.recite.ModelState
 import app.waraqa.recite.ModelStore
 import app.waraqa.recite.ReciteEngine
 import app.waraqa.recite.TilawaModel
 import app.waraqa.recite.ReciteModels
+import app.waraqa.recite.Readers
 import app.waraqa.recite.SpeechModel
 import app.waraqa.recite.NpuEncoder
 import app.waraqa.recite.ReciteSession
@@ -252,6 +254,12 @@ object Graph {
         ReciteSession.headset = { settings.current.reciteHeadset }
         ReciteSession.npuEncoder = { npu.takeIf { it.compiled != null } }
         TilawaModel.context = { application }
+        CtcEngine.context = { application }
+        runCatching {
+            val am = application.getSystemService(android.app.ActivityManager::class.java)
+            val memory = android.app.ActivityManager.MemoryInfo().also(am::getMemoryInfo)
+            Readers.keepMs = Readers.roomFor(memory.totalMem, am.isLowRamDevice)
+        }
         // Downloaded once in the background (18 MB) on a phone it was compiled for.
         if (npu.compiled != null) scope.launch { npu.fetch() }
         ReciteSession.referenceClip = {

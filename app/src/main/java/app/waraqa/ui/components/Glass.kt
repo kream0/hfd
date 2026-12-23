@@ -1,5 +1,6 @@
 package app.waraqa.ui.components
 
+import androidx.compose.ui.draw.DrawModifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -301,8 +302,12 @@ private fun frosted(radius: Float): RenderEffect {
 
 /** What scrolls fades away over [top] and [bottom] at its edges, instead of being cut. */
 fun Modifier.softEdges(top: Dp, bottom: Dp = 0.dp): Modifier = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .then(SoftEdges(top, bottom))
+
+/** (A value, equal to itself from one composition to the next: what it fades is not drawn again for nothing.) */
+private data class SoftEdges(val top: Dp, val bottom: Dp) : DrawModifier {
+    override fun ContentDrawScope.draw() {
         drawContent()
         if (top > 0.dp) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), 0f, top.toPx()), size = Size(size.width, top.toPx()), blendMode = BlendMode.DstIn)
         if (bottom > 0.dp) drawRect(
@@ -310,3 +315,4 @@ fun Modifier.softEdges(top: Dp, bottom: Dp = 0.dp): Modifier = this
             topLeft = Offset(0f, size.height - bottom.toPx()), size = Size(size.width, bottom.toPx()), blendMode = BlendMode.DstIn,
         )
     }
+}

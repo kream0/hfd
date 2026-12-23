@@ -29,7 +29,6 @@ import dev.tilawa.TilawaSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +36,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.concurrent.Executors
 
 /** What the Recite screen shows. */
 data class ReciteUi(
@@ -201,7 +199,8 @@ class ReciteSession(
     /** Where they are, when found, and the utterance that said it: offered, not gone to ([goElsewhere]). */
     private var offered: Pair<Locator.Found, Int>? = null
     private val recorder = Recorder(audioManager())
-    private val recognizer = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    /** The one thread that reads, shared with the sessions before and after ([Readers]). */
+    private val recognizer = Readers.thread
     /** Utterances waiting: final ones in order, and a partial one replaced by the next reading. */
     private val queue = ArrayDeque<Utterance>()
     private val wake = Channel<Unit>(Channel.CONFLATED)
@@ -210,7 +209,7 @@ class ReciteSession(
     /** What the recorder's own numbering of utterances starts from, this time it listens. */
     private var idBase = 0
     private val stall = Stall()
-    private val speech = SpeechReader(models)
+    private val speech = Readers.take(models)
     private var listenJob: Job? = null
     private val consumer: Job
     private var heardChunks = 0
@@ -278,8 +277,8 @@ class ReciteSession(
                     // What the reciter may be saying from where this utterance began: the
                     // recogniser prefers it among what it nearly hears (a dark or faint voice).
                     // (No place yet: nothing is expected, it reads freely.)
-                    val expected = if (placed) follower.expected(u.id) else ""
-                    var muffled = false
+                    // (Only Whisper is steered: the CTC model reads freely, and is not made to wait for this text.)
+                    val expected = if (placed && !speech.timing) follower.expected(u.id) else ""
                     var sure: Float? = null
                     val text = withContext(recognizer) {
                         // The phone's speech microphone is faint: at a normal level first (the bench
@@ -291,19 +290,6 @@ class ReciteSession(
                         if (u.final) {
                             prepared = pcm
                             heardRaw = raw
-                        }
-                        if (u.final) {
-                            heardChunks++
-                            val st = AudioStats.of(u.pcm)
-                            val gain = Level.normalize(u.pcm).second
-                            // Hardly anything above 1 kHz: a pocket, a hand over the microphone…
-                            muffled = Clarity.isMuffled(u.pcm)
-                            Diag.log(
-                                "recite.chunk", "n" to heardChunks, "id" to u.id, "seconds" to st.seconds, "muffled" to muffled,
-                                "gainDb" to (20 * kotlin.math.log10(gain.toDouble())).toFloat(),
-                                "peakDb" to st.peakDb, "loudDb" to st.loudDb, "quietDb" to st.quietDb, "dc" to st.dc, "clipped" to st.clipped,
-                                "zcr" to st.zcr, "bands" to st.bands.joinToString("/"),
-                            )
                         }
                         val started = android.os.SystemClock.elapsedRealtime()
                         // (How old the newest sound was when its reading began: with one waiting to be read, the wait.)
@@ -318,8 +304,15 @@ class ReciteSession(
                     // Anywhere in the Qur'an: where this is, first. Found, the utterance is followed
                     // there from the place's first word (this reading and its later ones).
                     var reading = text
-                    if (text != null && !placed) reading = locate(u.id, text, u.final) ?: continue
-                    else if (text != null && u.id == foundBy) reading = locator?.phrase(text) ?: text
+                    if (text != null && !placed) {
+                        val found = locate(u.id, text, u.final)
+                        if (found == null) {
+                            // (What it sounded like is still logged: a voice that finds no place may be a muffled one.)
+                            if (u.final) withContext(recognizer) { described(u) }
+                            continue
+                        }
+                        reading = found
+                    } else if (text != null && u.id == foundBy) reading = locator?.phrase(text) ?: text
                     val moved = if (reading != null) onHeard(u.id, reading, u.final, check = u.takeIf { it.final }) else 0
                     // The readings stopped moving the text while the voice went on past a pause: the
                     // utterance is ended at that pause, and what was said after it read on its own.
@@ -328,6 +321,10 @@ class ReciteSession(
                         recorder.splitAt(u.id - idBase, sample)
                     }
                     if (u.final) {
+                        // What the sound was like, once it is read and followed: its spectrum takes
+                        // 25–40 ms for 10–20 s of sound (the JVM here), and the reading used to wait
+                        // for it, twice.
+                        val muffled = withContext(recognizer) { described(u) }
                         // (A voice heard badly: not the room's noise while the reciter thinks, nor a voice read surely.)
                         val symbols = text?.count { !it.isWhitespace() } ?: 0
                         val warn = muffledWarning.heard(muffled, u.seconds, moved, symbols, sure)
@@ -338,6 +335,22 @@ class ReciteSession(
                 }
             }
         }
+    }
+
+    /** Logs what a whole utterance sounded like; whether it was muffled: hardly anything above 1 kHz (a pocket, a hand over the microphone…). */
+    private fun described(u: Utterance): Boolean {
+        heardChunks++
+        val st = AudioStats.of(u.pcm)
+        val gain = Level.normalize(u.pcm).second
+        // (Clarity.isMuffled's own sum, without a second spectrum.)
+        val muffled = st.shares.drop(2).sum() < Clarity.MUFFLED_SHARE
+        Diag.log(
+            "recite.chunk", "n" to heardChunks, "id" to u.id, "seconds" to st.seconds, "muffled" to muffled,
+            "gainDb" to (20 * kotlin.math.log10(gain.toDouble())).toFloat(),
+            "peakDb" to st.peakDb, "loudDb" to st.loudDb, "quietDb" to st.quietDb, "dc" to st.dc, "clipped" to st.clipped,
+            "zcr" to st.zcr, "bands" to st.bands.joinToString("/"),
+        )
+        return muffled
     }
 
     /**
@@ -1027,10 +1040,9 @@ class ReciteSession(
         listenJob?.cancel()
         consumer.cancel()
         wake.close()
-        // Freed on the recognition thread, after any chunk still being recognised.
-        scope.launch(recognizer) {
-            speech.close()
-        }.invokeOnCompletion { recognizer.close() }
+        // The model stays loaded a while for the next session (freed on the reading thread, after
+        // any reading still being made).
+        Readers.release(speech)
     }
 
     /** After a reading (or a hint): the text follows; at the end of the passage, the āyāt are recorded. */
@@ -1100,12 +1112,18 @@ class ReciteSession(
         return r.copy(mistakes = (0 until r.words).filter { (it in r.mistakes && !wasRight[start + it]) || follower.stumbled[start + it] })
     }
 
+    /** The words' states last shown, and the text they were of ([snapshot]). */
+    private var lastStatus: List<List<WordStatus>> = emptyList()
+    private var statusOf: List<ReciteTarget>? = null
+
     private fun snapshot(base: ReciteUi): ReciteUi {
         var flat = 0
         // (Reciting freely nothing is marked, whatever a reading of words said again makes of them.)
         val free = level() == ReciteLevel.FREE
+        // (An āya whose words are as they were keeps its list: the screen draws again only those that changed.)
+        val before = if (statusOf === targets) lastStatus else emptyList()
         val status = targets.indices.map { a ->
-            targets[a].words.indices.map { w ->
+            val now = targets[a].words.indices.map { w ->
                 val raw = if (flat + w < shown) tracker.statusOf(a, w) else WordStatus.PENDING
                 val undecided = (raw == WordStatus.WRONG || raw == WordStatus.MISSED) && (free || !decided[flat + w])
                 val st = if (undecided) WordStatus.PENDING else raw
@@ -1117,8 +1135,12 @@ class ReciteSession(
                     wasRight[flat + w] -> WordStatus.OK
                     else -> st
                 }
-            }.also { flat += targets[a].words.size }
+            }
+            flat += targets[a].words.size
+            before.getOrNull(a)?.takeIf { it == now } ?: now
         }
+        lastStatus = status
+        statusOf = targets
         // The marker is on the word being said (Follower.voice), else the next one; never past the
         // words shown so far (they come one at a time).
         val next = follower.voice?.let { minOf(it, shown) } ?: shown

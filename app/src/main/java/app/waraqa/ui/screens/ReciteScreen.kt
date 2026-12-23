@@ -1,36 +1,17 @@
 package app.waraqa.ui.screens
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextDirection
-import app.waraqa.core.recite.Arabic
-import app.waraqa.ui.components.FillStar
-import app.waraqa.ui.components.Light
-import app.waraqa.ui.components.LitScreen
-import app.waraqa.ui.components.Make
-import app.waraqa.ui.components.RoundBtn
-import app.waraqa.ui.components.ScreenBack
-import app.waraqa.ui.components.SeekBar
-import app.waraqa.ui.components.TopLine
-import app.waraqa.ui.components.Veil
-import app.waraqa.ui.components.frostedLetters
-import app.waraqa.ui.components.glass
-import app.waraqa.ui.components.screenLocale
-import app.waraqa.ui.components.softEdges
-import app.waraqa.ui.components.lamp
-import app.waraqa.ui.components.voicePanes
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -38,40 +19,37 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import app.waraqa.ui.components.starPath
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,8 +61,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -92,48 +68,74 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.waraqa.Graph
 import app.waraqa.R
 import app.waraqa.core.playback.QuranListening
+import app.waraqa.core.quran.QuranSearch
+import app.waraqa.core.recite.Arabic
 import app.waraqa.core.recite.ReciteTarget
 import app.waraqa.core.recite.WordStatus
+import app.waraqa.core.tajweed.Rule
+import app.waraqa.core.tajweed.TajweedCheck
 import app.waraqa.recite.ModelState
 import app.waraqa.recite.ModelStore
 import app.waraqa.recite.ReciteEngine
 import app.waraqa.recite.ReciteLevel
-import app.waraqa.ui.components.levelName
-import app.waraqa.ui.components.reciteLevelSheet
 import app.waraqa.recite.ReciteSession
 import app.waraqa.recite.ReciteUi
 import app.waraqa.ui.ayahEnd
-import app.waraqa.core.tajweed.Rule
-import app.waraqa.core.tajweed.TajweedCheck
-import app.waraqa.ui.components.LocalSheets
-import app.waraqa.ui.components.SheetSpec
-import app.waraqa.ui.components.ruleName
-import app.waraqa.ui.components.tajweedColor
-import androidx.compose.ui.unit.sp
-import app.waraqa.ui.components.KeepScreenOn
+import app.waraqa.ui.components.FillStar
 import app.waraqa.ui.components.Ic
-import app.waraqa.core.quran.QuranSearch
+import app.waraqa.ui.components.KeepScreenOn
+import app.waraqa.ui.components.Light
+import app.waraqa.ui.components.LitScreen
+import app.waraqa.ui.components.LocalSheets
+import app.waraqa.ui.components.Make
 import app.waraqa.ui.components.PillButton
+import app.waraqa.ui.components.RoundBtn
+import app.waraqa.ui.components.ScreenBack
 import app.waraqa.ui.components.SectionLabel
+import app.waraqa.ui.components.SeekBar
+import app.waraqa.ui.components.SheetSpec
+import app.waraqa.ui.components.TopLine
+import app.waraqa.ui.components.Veil
+import app.waraqa.ui.components.frostedLetters
+import app.waraqa.ui.components.glass
+import app.waraqa.ui.components.lamp
+import app.waraqa.ui.components.levelName
+import app.waraqa.ui.components.reciteLevelSheet
+import app.waraqa.ui.components.ruleName
+import app.waraqa.ui.components.screenLocale
+import app.waraqa.ui.components.softEdges
+import app.waraqa.ui.components.starPath
+import app.waraqa.ui.components.tajweedColor
+import app.waraqa.ui.components.voicePanes
 import app.waraqa.ui.text
 import app.waraqa.ui.theme.P
 import app.waraqa.ui.theme.Type
+import kotlinx.coroutines.flow.StateFlow
 
 /** Āyāt away past which a place found is shown at once (not scrolled to). */
 private const val FAR_AYAT = 6
@@ -162,7 +164,6 @@ fun ReciteScreen(onClose: () -> Unit) {
     // (Tilawa fetches its own model when it first listens: ReciteUi.download.)
     val tilawa = settings.reciteEngine == ReciteEngine.TILAWA
     val ready = tilawa || whisperModel is ModelState.Ready || (best && ctcModel is ModelState.Ready)
-    val level by s.level.collectAsStateWithLifecycle()
     val speaking by s.speaking.collectAsStateWithLifecycle()
     val listeningWith by s.mic.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -237,8 +238,9 @@ fun ReciteScreen(onClose: () -> Unit) {
         else Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize().softEdges(22.dp, 22.dp), state = list, contentPadding = PaddingValues(top = 22.dp, bottom = 40.dp)) {
             itemsIndexed(ui.targets) { a, t ->
-                val faults = if (ui.tajweed.isEmpty()) emptyMap() else t.words.indices.mapNotNull { w -> ui.tajweed[firstWord[a] + w]?.let { w to it } }.toMap()
-                val unclear = if (ui.unclear.isEmpty()) emptyMap() else t.words.indices.mapNotNull { w -> ui.unclear[firstWord[a] + w]?.let { w to it } }.toMap()
+                // (Kept while the findings are the same: a new map each time would have every āya drawn again.)
+                val faults = remember(ui.tajweed, t, a) { if (ui.tajweed.isEmpty()) emptyMap() else t.words.indices.mapNotNull { w -> ui.tajweed[firstWord[a] + w]?.let { w to it } }.toMap() }
+                val unclear = remember(ui.unclear, t, a) { if (ui.unclear.isEmpty()) emptyMap() else t.words.indices.mapNotNull { w -> ui.unclear[firstWord[a] + w]?.let { w to it } }.toMap() }
                 AyahWords(
                     t, ui.status.getOrNull(a).orEmpty(), current = ui.next?.takeIf { it.first == a }?.second, showText, settings.arabicSize, Modifier.padding(horizontal = 16.dp),
                     faults = faults, onFault = { w, f -> sheets(faultSheet(context, t.words[w], f)) },
@@ -299,7 +301,7 @@ fun ReciteScreen(onClose: () -> Unit) {
             // The next word, asked for: from memory only (reading, it is on the screen).
             if (!showText && !ui.locating) RoundBtn(Ic.Hint, stringResource(R.string.recite_hint), { s.hint() })
             else Spacer(Modifier.size(48.dp))
-            MicButton(listening = ui.listening, speaking = speaking, level = level, enabled = ready && !ui.done) {
+            MicButton(listening = ui.listening, speaking = speaking, level = s.level, enabled = ready && !ui.done) {
                 if (ui.listening) s.stop() else listen()
             }
             RoundBtn(
@@ -497,86 +499,123 @@ private fun AyahWords(
         ) {
             t.words.forEachIndexed { w, word ->
                 val st = status.getOrElse(w) { WordStatus.PENDING }
-                // Also on a word recited before: the reciter is saying it again.
-                val next = w == current
-                val hidden = st == WordStatus.PENDING && !showText
-                val color = when {
-                    // (The word waited at, where mistakes are marked: a mistake, under the marker.)
-                    next && (st == WordStatus.WRONG || st == WordStatus.MISSED) -> P.error
-                    next -> mark
-                    else -> when (st) {
-                        WordStatus.PENDING -> P.textFaint
-                        WordStatus.OK -> P.text
-                        WordStatus.WRONG, WordStatus.MISSED -> P.error
-                        WordStatus.HINTED -> mark
-                    }
-                }
-                // A word lights up (or the marker moves onto it) over a moment, not at a stroke.
-                val shown by animateColorAsState(if (hidden && !next) P.text else color, tween(160), label = "word")
-                // From memory, the glass over a word clears as it is said.
-                val frost by animateFloatAsState(if (hidden) 1f else 0f, tween(260), label = "glass")
-                val letters = frostedLetters(shown, frost)
-                val marked by animateFloatAsState(if (next) 1f else 0f, tween(140), label = "marker")
                 // A long vowel of this word not held as its rule asks: a line under it in the rule's colour, a tap says more.
                 val fault = faults[w]
-                // Or a letter of it not heard as written: a broken line under it, in the mistakes' colour.
-                val letter = unclear[w]?.takeIf { fault == null && st == WordStatus.OK }
-                val faultColor = fault?.let { tajweedColor(it.rule.family, P.isDark) }
-                Text(
-                    word,
-                    style = style.copy(textDecoration = if (st == WordStatus.MISSED) TextDecoration.LineThrough else null, shadow = letters.shadow),
-                    color = letters.color,
-                    modifier = Modifier
-                        .then(if (hidden) Modifier.clearAndSetSemantics { contentDescription = veiled } else Modifier)
-                        .then(if (next) Modifier.bringIntoViewRequester(inView).onSizeChanged { markSize[0] = it } else Modifier)
-                        .then(
-                            when {
-                                fault != null -> Modifier.clip(RoundedCornerShape(8.dp)).clickable { onFault(w, fault) }
-                                letter != null -> Modifier.clip(RoundedCornerShape(8.dp)).clickable { onUnclear(w, letter) }
-                                else -> Modifier
-                            },
-                        )
-                        // Drawn as QuranText draws it: hugging the letters, a little wider than
-                        // the word, without moving the words around it.
-                        .drawBehind {
-                            if (faultColor != null) {
-                                val y = this.size.height * 0.9f
-                                drawLine(faultColor, Offset(3.dp.toPx(), y), Offset(this.size.width - 3.dp.toPx(), y), 2.5.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
-                            } else if (letter != null) {
-                                val y = this.size.height * 0.9f
-                                drawLine(
-                                    unclearColor, Offset(3.dp.toPx(), y), Offset(this.size.width - 3.dp.toPx(), y), 2.5.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round,
-                                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx())),
-                                )
-                            }
-                            if (marked <= 0f) return@drawBehind
-                            val box = this.size
-                            val inset = box.height * 0.12f
-                            val pad = 2.dp.toPx()
-                            drawRoundRect(
-                                mark.copy(alpha = (if (hidden) 0.26f else 0.17f) * marked),
-                                topLeft = Offset(-pad, inset),
-                                size = Size(box.width + 2 * pad, box.height - 2 * inset),
-                                cornerRadius = CornerRadius(14.dp.toPx()),
-                            )
-                        }
-                        .padding(horizontal = 2.dp),
+                Word(
+                    word, w, st,
+                    // Also on a word recited before: the reciter is saying it again.
+                    next = w == current, hidden = st == WordStatus.PENDING && !showText, style, mark, unclearColor, veiled, fault,
+                    // Or a letter of it not heard as written: a broken line under it, in the mistakes' colour.
+                    letter = unclear[w]?.takeIf { fault == null && st == WordStatus.OK },
+                    inView, markSize, onFault, onUnclear,
                 )
             }
             // The āya's end says how it went once all of it is recited: gold, or red with a mistake.
             val recited = status.size >= t.words.size && status.none { it == WordStatus.PENDING }
-            val end by animateColorAsState(
-                when {
-                    !recited -> P.textDim
-                    status.any { it == WordStatus.WRONG || it == WordStatus.MISSED } -> P.error
-                    status.any { it == WordStatus.HINTED } -> mark
-                    else -> P.accent
-                },
-                tween(300), label = "end",
+            EndMark(
+                t.ref.aya, style, mark, recited,
+                wrong = status.any { it == WordStatus.WRONG || it == WordStatus.MISSED }, hinted = status.any { it == WordStatus.HINTED },
             )
-            Text(ayahEnd(t.ref.aya), style = style, color = end)
         }
     }
+}
+
+/**
+ * A word of the text recited. On its own, so that a word lighting up (three animations, a frame
+ * each for a quarter of a second) draws that word again and not every word of its āya.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Word(
+    word: String,
+    w: Int,
+    st: WordStatus,
+    next: Boolean,
+    hidden: Boolean,
+    style: TextStyle,
+    mark: Color,
+    unclearColor: Color,
+    veiled: String,
+    fault: TajweedCheck.Finding?,
+    letter: Int?,
+    inView: BringIntoViewRequester,
+    markSize: Array<IntSize>,
+    onFault: (Int, TajweedCheck.Finding) -> Unit,
+    onUnclear: (Int, Int) -> Unit,
+) {
+    val color = when {
+        // (The word waited at, where mistakes are marked: a mistake, under the marker.)
+        next && (st == WordStatus.WRONG || st == WordStatus.MISSED) -> P.error
+        next -> mark
+        else -> when (st) {
+            WordStatus.PENDING -> P.textFaint
+            WordStatus.OK -> P.text
+            WordStatus.WRONG, WordStatus.MISSED -> P.error
+            WordStatus.HINTED -> mark
+        }
+    }
+    // A word lights up (or the marker moves onto it) over a moment, not at a stroke.
+    val shown by animateColorAsState(if (hidden && !next) P.text else color, tween(160), label = "word")
+    // From memory, the glass over a word clears as it is said.
+    val frost by animateFloatAsState(if (hidden) 1f else 0f, tween(260), label = "glass")
+    val letters = frostedLetters(shown, frost)
+    val marked by animateFloatAsState(if (next) 1f else 0f, tween(140), label = "marker")
+    val faultColor = fault?.let { tajweedColor(it.rule.family, P.isDark) }
+    Text(
+        word,
+        style = style.copy(textDecoration = if (st == WordStatus.MISSED) TextDecoration.LineThrough else null, shadow = letters.shadow),
+        color = letters.color,
+        modifier = Modifier
+            .then(if (hidden) Modifier.clearAndSetSemantics { contentDescription = veiled } else Modifier)
+            .then(if (next) Modifier.bringIntoViewRequester(inView).onSizeChanged { markSize[0] = it } else Modifier)
+            .then(
+                when {
+                    fault != null -> Modifier.clip(RoundedCornerShape(8.dp)).clickable { onFault(w, fault) }
+                    letter != null -> Modifier.clip(RoundedCornerShape(8.dp)).clickable { onUnclear(w, letter) }
+                    else -> Modifier
+                },
+            )
+            // Drawn as QuranText draws it: hugging the letters, a little wider than
+            // the word, without moving the words around it.
+            .drawBehind {
+                if (faultColor != null) {
+                    val y = this.size.height * 0.9f
+                    drawLine(faultColor, Offset(3.dp.toPx(), y), Offset(this.size.width - 3.dp.toPx(), y), 2.5.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+                } else if (letter != null) {
+                    val y = this.size.height * 0.9f
+                    drawLine(
+                        unclearColor, Offset(3.dp.toPx(), y), Offset(this.size.width - 3.dp.toPx(), y), 2.5.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round,
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx())),
+                    )
+                }
+                if (marked <= 0f) return@drawBehind
+                val box = this.size
+                val inset = box.height * 0.12f
+                val pad = 2.dp.toPx()
+                drawRoundRect(
+                    mark.copy(alpha = (if (hidden) 0.26f else 0.17f) * marked),
+                    topLeft = Offset(-pad, inset),
+                    size = Size(box.width + 2 * pad, box.height - 2 * inset),
+                    cornerRadius = CornerRadius(14.dp.toPx()),
+                )
+            }
+            .padding(horizontal = 2.dp),
+    )
+}
+
+/** An āya's end mark, in the colour of how its recitation went. */
+@Composable
+private fun EndMark(aya: Int, style: TextStyle, mark: Color, recited: Boolean, wrong: Boolean, hinted: Boolean) {
+    val end by animateColorAsState(
+        when {
+            !recited -> P.textDim
+            wrong -> P.error
+            hinted -> mark
+            else -> P.accent
+        },
+        tween(300), label = "end",
+    )
+    Text(ayahEnd(aya), style = style, color = end)
 }
 
 /** How far the recitation is: a thin line of light, by the words recited. */
@@ -662,7 +701,9 @@ private fun Point(color: Color, title: String, body: String, arabic: Boolean = f
  * the sound.
  */
 @Composable
-private fun MicButton(listening: Boolean, speaking: Boolean, level: Float, enabled: Boolean, onClick: () -> Unit) {
+private fun MicButton(listening: Boolean, speaking: Boolean, level: StateFlow<Float>, enabled: Boolean, onClick: () -> Unit) {
+    // (Read here, not by the screen: the level changes fifty times a second, and the text would be drawn again each time.)
+    val level by level.collectAsStateWithLifecycle()
     // The voice's level, eased like a needle; only what counts as voice swells the star.
     val loud by animateFloatAsState(if (listening) level else 0f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow), label = "loud")
     val voice by animateFloatAsState(if (listening && speaking) 1f else 0f, tween(260), label = "voice")

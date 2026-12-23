@@ -90,6 +90,9 @@ class Whisper private constructor(private var ctx: Long) : AutoCloseable {
             if (java.lang.Long.bitCount(mask) == khz.count { it != null }) 0L else mask
         }
 
+        /** How many fast cores the phone has; 0 where the cores are all alike or unknown. */
+        val bigCores: Int get() = java.lang.Long.bitCount(BIG_CORES)
+
         /**
          * Keeps the calling thread on the fast cores, and with it the threads it creates from now
          * on (they take their creator's cores): another recogniser's workers ([CtcEngine]). False

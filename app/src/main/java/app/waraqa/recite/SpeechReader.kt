@@ -3,6 +3,10 @@ package app.waraqa.recite
 import app.waraqa.BuildConfig
 import app.waraqa.core.recite.Arabic
 import app.waraqa.diag.Diag
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
+import kotlinx.coroutines.asCoroutineDispatcher
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * The recogniser a listener reads with (a Recite session, the search by reciting), loaded at its
@@ -14,7 +18,17 @@ class SpeechReader(private val models: () -> ReciteModels) {
     private var whisper: Whisper? = null
     private var ctc: CtcEngine? = null
     /** The CTC model didn't load or misread the reference clip: Whisper reads. */
-    private var ctcFailed = false
+    @Volatile private var ctcFailed = false
+
+    /** The models' files as they were when one was loaded (the CTC model's, Whisper's); null until then. What [Readers] keeps it for. */
+    @Volatile var readsWith: List<String?>? = null
+        internal set
+
+    /** Freed for good ([close]): a session still holding it reads nothing more with it (and loads nothing again). */
+    private var closed = false
+
+    /** The CTC model was there and did not read (it didn't load, or misread the reference clip): not kept for the next session, which tries it again ([Readers]). */
+    val failed: Boolean get() = ctcFailed
 
     /** Whether a model is loaded (any thread: for a "loading" line). */
     @Volatile var loaded = false
@@ -37,6 +51,7 @@ class SpeechReader(private val models: () -> ReciteModels) {
     val rough: Boolean get() = ctc == null && whisper != null
 
     fun reader(): ((FloatArray, String) -> String?)? {
+        if (closed) return null
         ctc?.let { return it::transcribe }
         whisper?.let { w -> return { pcm, expected -> w.transcribe(pcm, expected) } }
         val m = models()
@@ -44,6 +59,7 @@ class SpeechReader(private val models: () -> ReciteModels) {
             val engine = CtcEngine.load(m.ctc.path)
             if (engine != null && ctcReads(engine)) {
                 ctc = engine
+                readsWith = Readers.key(m)
                 loaded = true
                 return engine::transcribe
             }
@@ -52,6 +68,7 @@ class SpeechReader(private val models: () -> ReciteModels) {
         }
         val file = m.whisper ?: return null
         val w = Whisper.load(file.path)?.also { whisper = it; npuOn(it) } ?: return null
+        readsWith = Readers.key(m)
         loaded = true
         return { pcm, expected -> w.transcribe(pcm, expected) }
     }
@@ -115,11 +132,13 @@ class SpeechReader(private val models: () -> ReciteModels) {
 
     /** Frees the models, after Whisper's once-a-run reading of the reference clip. On the reading thread. */
     fun close() {
+        closed = true
         whisper?.let(::selfTest)
         whisper?.close()
         whisper = null
         ctc?.close()
         ctc = null
+        readsWith = null
         loaded = false
     }
 
@@ -128,4 +147,96 @@ class SpeechReader(private val models: () -> ReciteModels) {
         /** What the reference clip says (al-Ikhlāṣ 112:1). */
         private const val REFERENCE_TEXT = "قُلْ هُوَ ٱللَّهُ أَحَدٌ"
     }
+}
+
+/**
+ * The reading thread and the recogniser, kept between Recite sessions: each session used to load
+ * the model again and try it on the reference clip before its first reading (the owner's phone,
+ * 11 Nov: ctc.load 978 ms, then the clip's reading), and going through a lesson's passages opens a
+ * session for each. Now the model stays loaded for [keepMs] after the last session closed, and
+ * is freed at once when Android asks for memory or the app leaves the screen ([trim]): it holds
+ * some 200 MB. One thread reads for every session: it is the one kept on the fast cores, and the
+ * one Android's performance hints know ([Boost]).
+ */
+object Readers {
+    private val executor = Executors.newSingleThreadScheduledExecutor { run -> Thread(run, "recite-reader").apply { isDaemon = true } }
+
+    /** The thread every reading is made on, one at a time. Never closed. */
+    val thread: ExecutorCoroutineDispatcher = executor.asCoroutineDispatcher()
+
+    private val lock = Any()
+    private var kept: SpeechReader? = null
+    private var users = 0
+    /** Counts what happened since a freeing was planned: a session opened meanwhile calls it off. */
+    private var changes = 0
+
+    /** What a recogniser is kept for: the models' files. */
+    fun key(models: ReciteModels): List<String?> = listOf(models.ctc?.path, models.whisper?.path)
+
+    /**
+     * The recogniser for a session that reads with [models]: the one kept, if what it loaded is
+     * what this session would load (not after another choice in Settings, nor a model downloaded
+     * since), and the CTC model did not fail in it (the next session tries it again).
+     */
+    fun take(models: () -> ReciteModels): SpeechReader = synchronized(lock) {
+        changes++
+        val have = kept
+        if (have != null && !have.failed && have.readsWith == key(models())) {
+            users++
+            return have
+        }
+        // The old one goes once its readings are over (on the reading thread).
+        have?.let { old -> executor.execute { free(old) } }
+        SpeechReader(models).also { kept = it; users = 1 }
+    }
+
+    /** A session is over: its recogniser is kept a while for the next one. */
+    fun release(reader: SpeechReader) {
+        synchronized(lock) {
+            if (reader !== kept) return
+            users = (users - 1).coerceAtLeast(0)
+            if (users > 0) return
+            val planned = ++changes
+            // (Nothing loaded, or the CTC model failed: nothing to keep.)
+            executor.schedule({ free(planned) }, if (reader.failed || reader.readsWith == null) 0 else keepMs, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    /** Android is short of memory, or the app is out of sight: the model goes now unless a session is reading. */
+    fun trim() {
+        val planned = synchronized(lock) { if (users > 0 || kept == null) return else ++changes }
+        executor.execute { free(planned) }
+    }
+
+    /** On the reading thread. */
+    private fun free(planned: Int) {
+        val reader = synchronized(lock) {
+            if (changes != planned || users > 0) return
+            kept.also { kept = null }
+        } ?: return
+        free(reader)
+    }
+
+    /** On the reading thread. */
+    private fun free(reader: SpeechReader) {
+        val loaded = reader.loaded
+        reader.close()
+        if (loaded) Diag.log("recite.freed")
+    }
+
+    /**
+     * How long the model stays loaded after a session: the time to go from one passage to the
+     * next, and to come back to one. Set by the app ([roomFor]): since Android 14 an app in front
+     * is no longer told that memory runs short, so on a phone with little of it the model only
+     * stays the time to start again.
+     */
+    @Volatile var keepMs = KEEP_MS
+
+    /** [keepMs] for a phone with [totalBytes] of memory. */
+    fun roomFor(totalBytes: Long, lowRam: Boolean): Long = if (lowRam || totalBytes < ROOMY_BYTES) KEEP_SHORT_MS else KEEP_MS
+
+    private const val KEEP_MS = 120_000L
+    private const val KEEP_SHORT_MS = 10_000L
+    /** A phone sold as having 6 GB says a little under. */
+    private const val ROOMY_BYTES = 5_000_000_000L
 }

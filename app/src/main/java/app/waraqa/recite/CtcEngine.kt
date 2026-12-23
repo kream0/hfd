@@ -10,7 +10,7 @@ import app.waraqa.diag.Diag
  * 30 ms per second of audio (ctcspeed.yml), and on the bench 97 % of words right against the
  * Whisper model's 94.5 %, most of all for a muffled or noisy voice. Use it from one thread.
  */
-class CtcEngine private constructor(private val model: OrtCtcModel, private val threads: Int) : AutoCloseable {
+class CtcEngine private constructor(private val model: OrtCtcModel, private val threads: Int, private val boost: Boost) : AutoCloseable {
     private val recognizer = CtcRecognizer(model)
     private var closed = false
 
@@ -21,7 +21,9 @@ class CtcEngine private constructor(private val model: OrtCtcModel, private val 
     fun transcribe(pcm: FloatArray, expected: String = ""): String? {
         check(!closed) { "closed" }
         val started = System.currentTimeMillis()
+        val from = System.nanoTime()
         val text = runCatching { recognizer.transcribe(pcm, expected) }.onFailure { Diag.error("ctc.text", it) }.getOrNull()
+        boost.took(System.nanoTime() - from)
         // The text and the time it took are in recite.partial / recite.heard (and ctc.selftest): a
         // line per reading here as well, three a second, used up ntfy's 250 messages a day in one
         // evening's recitation, and nothing of 2.10.0 nor 2.10.1 came through (13 Nov).
@@ -32,16 +34,25 @@ class CtcEngine private constructor(private val model: OrtCtcModel, private val 
     override fun close() {
         if (!closed) {
             closed = true
+            boost.close()
             runCatching { model.close() }
         }
     }
 
     companion object {
+        /** The application, set by the app (for Android's performance hints: [Boost]). */
+        @Volatile var context: () -> android.content.Context? = { null }
+
         /**
-         * Two threads: on an ARM server core 3 s of audio take 57 ms with two and 72–81 with four
-         * (four only win past ten seconds: 20 s in 246 ms against 350). ctc.text has the phone's.
+         * How many threads read, with [pinned] fast cores to keep them on (0: not kept on any, the
+         * cores are all alike or nearly, unknown, or the phone is a 32-bit one): a thread for each
+         * fast core but one, which the interface wants, four at most; two at least, and two where
+         * nothing is kept on fast cores, as before 3.0.4 (more threads spread over fast and slow
+         * cores were never measured). On an ARM server core with the app's model and ONNX Runtime
+         * (tools/ctc/tune.py, 23 Dec; ms for 2, 8 and 20 s of sound, workers spinning): two threads
+         * 41, 132, 342; three 32, 97, 250; four 28, 79, 195. The phone's: recite.partial's ms.
          */
-        private const val THREADS = 2
+        internal fun threads(pinned: Int): Int = (if (pinned >= 5) 4 else pinned - 1).coerceIn(2, 4)
 
         /**
          * Null where ONNX Runtime or the model doesn't load (logged: ctc.load). Call it on the
@@ -50,13 +61,17 @@ class CtcEngine private constructor(private val model: OrtCtcModel, private val 
          */
         fun load(path: String): CtcEngine? {
             val started = System.currentTimeMillis()
-            val pinned = Whisper.pinToBigCores()
-            val model = runCatching { OrtCtcModel(path, THREADS) }
-                .onFailure { Diag.error("ctc.load", it) }
-                .getOrNull()
+            // (One fast core alone, a Snapdragon 870's: two threads were kept on that single core. Not kept there.)
+            val pinned = Whisper.bigCores >= 2 && Whisper.pinToBigCores()
+            val threads = threads(if (pinned) Whisper.bigCores else 0)
+            // (Its workers, created here, are asked to run fast with the thread that reads: Boost.)
+            val (model, boost) = Boost.around(context(), threads - 1) {
+                runCatching { OrtCtcModel(path, threads, spin = pinned) }.onFailure { Diag.error("ctc.load", it) }.getOrNull()
+            }
             // Throwable too: a missing native library is an Error, not an Exception (runCatching takes both).
-            Diag.log("ctc.load", "ok" to (model != null), "ms" to System.currentTimeMillis() - started, "bytes" to java.io.File(path).length(), "threads" to THREADS, "pinned" to pinned)
-            return model?.let { CtcEngine(it, THREADS) }
+            Diag.log("ctc.load", "ok" to (model != null), "ms" to System.currentTimeMillis() - started, "bytes" to java.io.File(path).length(), "threads" to threads, "big" to Whisper.bigCores, "pinned" to pinned)
+            if (model == null) boost.close()
+            return model?.let { CtcEngine(it, threads, boost) }
         }
     }
 }

@@ -11,12 +11,23 @@ import java.nio.LongBuffer
  * `onnxruntime-android`, the bench `onnxruntime`). Inputs "features" [1, 80, frames] and "lengths"
  * [1]; outputs the log-probabilities [1, out frames, symbols] and how many frames count.
  */
-class OrtCtcModel(path: String, threads: Int) : CtcRecognizer.CtcModel, AutoCloseable {
+class OrtCtcModel(path: String, threads: Int, spin: Boolean = false) : CtcRecognizer.CtcModel, AutoCloseable {
     private val env = OrtEnvironment.getEnvironment()
     private val session: OrtSession = OrtSession.SessionOptions().use { options ->
         options.setIntraOpNumThreads(threads)
-        // Idle threads sleep between readings instead of spinning (a phone's battery).
-        options.addConfigEntry("session.intra_op.allow_spinning", "0")
+        // Idle threads sleep between readings instead of spinning (a phone's battery). With [spin],
+        // a worker with nothing to do looks for work a millisecond longer before it sleeps, so the
+        // next piece of the same reading finds it awake, and stops when the reading returns (the
+        // next one is a third of a second away). ONNX Runtime's own spinning has no set time (a
+        // million iterations, whatever the core): not used. On an ARM server core (tools/ctc/
+        // tune.py, 23 Dec, the app's model and this ONNX Runtime, readings 0.25 s apart; ms for 2,
+        // 8 and 20 s of sound): 2 threads asleep 45, 137, 352; spinning 41, 132, 342; 4 threads
+        // asleep 35, 90, 229; spinning 28, 79, 195. What is read is the same symbol for symbol.
+        options.addConfigEntry("session.intra_op.allow_spinning", if (spin) "1" else "0")
+        if (spin) {
+            options.addConfigEntry("session.intra_op.spin_duration_us", "1000")
+            options.addConfigEntry("session.force_spinning_stop", "1")
+        }
         env.createSession(path, options)
     }
 

@@ -3,8 +3,8 @@
 app's are (one every 0.3 s while the reciter speaks: the cores rest in between):
 tune.py <model.onnx> <clip.wav>
 
-By utterance length: threads 1 to 4, idle workers spinning or sleeping (session.intra_op.allow_spinning),
-dynamic block sizes (session.dynamic_block_base), and the same with no rest between readings. Each
+By utterance length: threads 1 to 4, idle workers sleeping, spinning, or spinning a millisecond at most
+(session.intra_op.allow_spinning, spin_duration_us, force_spinning_stop). Each
 is read 9 times (the first left out): median and best, the model alone (the features apart). The
 text read is compared between set-ups: none may change it.
 """
@@ -61,31 +61,37 @@ for s in LENGTHS:
 
 reference = {}
 rows = []
+# Spinning: "0" workers sleep when idle; "1" they spin (ONNX Runtime's default: a fixed count of
+# iterations, a time that depends on the core); "1ms": they spin a millisecond at most
+# (session.intra_op.spin_duration_us) and stop when the reading returns (session.force_spinning_stop):
+# the next reading is a third of a second away. (dynamic_block_base changed nothing, 23 Dec: dropped.)
 for threads in (1, 2, 3, 4):
-    for spin in ("0", "1"):
-        for block in ("", "4"):
-            if threads == 1 and (spin == "1" or block): continue
-            so = ort.SessionOptions()
-            so.intra_op_num_threads = threads
-            so.add_session_config_entry("session.intra_op.allow_spinning", spin)
-            if block: so.add_session_config_entry("session.dynamic_block_base", block)
-            t0 = time.perf_counter()
-            sess = ort.InferenceSession(model, so, providers=["CPUExecutionProvider"])
-            load = 1000 * (time.perf_counter() - t0)
-            for rest in (0.25, 0.0):
-                if rest == 0.0 and block: continue
-                cells = []
-                for s in LENGTHS:
-                    times = []
-                    for i in range(9):
-                        if rest: time.sleep(rest)
-                        t = time.perf_counter()
-                        lp, ol = sess.run(None, inputs[s])
-                        if i: times.append(1000 * (time.perf_counter() - t))
-                    ids = lp[0, : int(ol[0])].argmax(axis=1).tobytes()
-                    same = reference.setdefault(s, ids) == ids
-                    cells.append(f"{statistics.median(times):4.0f}/{min(times):4.0f}{'' if same else ' DIFFERENT'}")
-                name = f"threads={threads} spin={spin} block={block or '-'} rest={rest:g}s"
-                print(f"{name:42s} load {load:5.0f} ms | " + " | ".join(cells), flush=True)
-            del sess
-print("columns: " + ", ".join(f"{s} s" for s in LENGTHS) + " (median/best ms)")
+    for spin in ("0", "1", "1ms"):
+        if threads == 1 and spin != "0": continue
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = threads
+        so.add_session_config_entry("session.intra_op.allow_spinning", "0" if spin == "0" else "1")
+        if spin == "1ms":
+            so.add_session_config_entry("session.intra_op.spin_duration_us", "1000")
+            so.add_session_config_entry("session.force_spinning_stop", "1")
+        t0 = time.perf_counter()
+        sess = ort.InferenceSession(model, so, providers=["CPUExecutionProvider"])
+        load = 1000 * (time.perf_counter() - t0)
+        for rest in (0.25,):
+            cells = []
+            cpu0 = time.process_time()
+            for s in LENGTHS:
+                times = []
+                for i in range(9):
+                    if rest: time.sleep(rest)
+                    t = time.perf_counter()
+                    lp, ol = sess.run(None, inputs[s])
+                    if i: times.append(1000 * (time.perf_counter() - t))
+                ids = lp[0, : int(ol[0])].argmax(axis=1).tobytes()
+                same = reference.setdefault(s, ids) == ids
+                cells.append(f"{statistics.median(times):4.0f}/{min(times):4.0f}{'' if same else ' DIFFERENT'}")
+            cpu = time.process_time() - cpu0
+            name = f"threads={threads} spin={spin} rest={rest:g}s"
+            print(f"{name:34s} load {load:5.0f} ms | " + " | ".join(cells) + f" | cpu {cpu:5.1f} s", flush=True)
+        del sess
+print("columns: " + ", ".join(f"{s} s" for s in LENGTHS) + " (median/best ms); cpu: the process's processor time over the 54 readings")

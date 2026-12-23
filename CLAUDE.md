@@ -400,6 +400,45 @@ and git; paths below as `/home/user/hfd` are the clone's folder, whatever it is 
 - Found there: the first start after an install showed in the phone's language (fixed:
   `AppLocale.wrap` on every Android version).
 
+## Reciting, as fast as the phone goes (3.0.4, the owner, 23 Dec: "improve performance as close as possible to the metal", "mainly the recitation's detection")
+- No data from the owner's phone for it (no line since 3.0.3 asked for their yes): all of this is from the code, an
+  ARM server (`ctcspeed.yml`'s `tune` job, `tools/ctc/tune.py`: the app's model and ONNX Runtime 1.28, readings 0.25 s
+  apart) and this sandbox. **Read `recite.partial`'s `ms` by `sec`, `ctc.load` (threads, big, pinned) and
+  `recite.boost` on the phone before believing any of it there**; before: 22 ms + 23 ms per second of sound.
+- A reading is the model's time, and every 0.3 s the whole utterance so far is read again. Changed, without changing
+  what is read (the same symbols in every set-up of `tune.py`): threads (`CtcEngine.threads`: a fast core left to the
+  interface, 4 at most; the owner's phone 2 → 4), workers that look for work 1 ms before sleeping and stop when the
+  reading returns (`OrtCtcModel(spin)`: `spin_duration_us`, `force_spinning_stop`; ONNX Runtime's plain spinning is a
+  million iterations whatever the core, and goes on after the reading). ms for 2 / 8 / 20 s of sound on the Neoverse
+  N2: 2 threads asleep 45 / 137 / 352, 4 spinning 28 / 79 / 195. Only where the threads are kept on ≥ 2 fast cores
+  (`Whisper.pinToBigCores`): a 32-bit phone, cores all alike or one fast core alone (a Snapdragon 870: the 80 % rule
+  finds one) read with 2 threads asleep and unpinned (until 3.0.3 the last case pinned two threads on that one core).
+- `Boost` (the reading thread and ONNX Runtime's workers, found by name among the threads born during the load:
+  ORT doesn't name its own): Android's performance hints (API 31; each reading reported against a 5 ms target),
+  priority DISPLAY until the model is freed. What it gives is the phone maker's: unmeasured.
+- `Readers` (SpeechReader.kt): one reading thread for the process, and the model kept 2 minutes after a session
+  (10 s under 5 GB of RAM or `isLowRamDevice`: since Android 14 a foreground app gets no memory warning), freed when
+  the app leaves the screen (`onTrimMemory`) unless a session is open; kept only for the same models' files, never
+  after a CTC failure. Before: `ctc.load` (978 ms on the phone) and the reference clip at every session.
+  `recite.freed`; watch `run.ended` for low memory on small phones.
+- Around the model: the spectrum of a whole utterance (`recite.chunk`, twice 25–40 ms per 10–20 s here) is computed
+  after its reading is shown, once; nothing is built to steer a CTC reading; the microphone's level (50 a second)
+  no longer composes the screen and re-rasters the text (`MicButton` collects it; `softEdges` is a value); an āya
+  whose words did not change keeps its list (`snapshot`), and a word has its own scope (`Word`): the screens' pixels
+  and node texts are the same (`ScreenshotTest`, 94 of 96; the two others hold the session's id).
+- The bench's long recitations with the phone's reading time and with the ARM server's gain applied to it
+  (`WARAQA_READ_MS` 30,26 → 17,15; 7 cases, 372 words, the same words): lag p90 0.2 → 0.1 s, middle words 0.3 → 0.1.
+- **Tried and not kept: partial readings of the last 8 or 6 s only** (frames stitched, 2 s of margin): the model
+  attends to the whole sound, so a window reads otherwise (about half the readings differ); against Tanzil's text on
+  26 āyāt of 9–20 s, letters wrong 4.19 % whole, 4.75 % at 8 s, 9.09 % at 6 s (scratch `truth.py`). Nor incremental
+  features (not bit-identical, 5–8 % of a reading). Not done: the search for a place (`Locator`, 3 ms a reading, 21
+  at worst here) still runs on the main thread; an ORT-format model mapped from disk (halves a load; a second 174 MB).
+- The same audit (59 findings, each verified; scratch `audit-findings.json`, not kept) on the rest of the app, for
+  later: the blur runs per pane and per pass (not once per backdrop), each backdrop replays the whole screen for a
+  strip of glass, a muṣḥaf page's 145 word layouts are measured in composition during a page turn, the text is read
+  and hashed whole at each start, ExoPlayer and OkHttp are built on the main thread at start, updates are installed
+  without a `.dm` profile.
+
 ## Older and cheaper phones (3.0.2, the owner, 22 Dec: "does the app log problems? does it work on mid-range Xiaomi phones of five years ago? a friend says it doesn't")
 - **32-bit Androids refused the APK** (arm64 only: `INSTALL_FAILED_NO_MATCHING_ABIS`, "app not installed"): many
   budget Xiaomi phones have a 32-bit Android on a 64-bit chip (Redmi 9A / 9C by their users, A3 by Xiaomi's FAQ).
