@@ -10,12 +10,29 @@ on:
     paths:
       - '.github/workflows/ctcspeed.yml'
       - 'tools/ctc/speed.py'
+      - 'tools/ctc/tune.py'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  # How ONNX Runtime is best set up for the app's readings (threads, idle workers spinning or not),
+  # with the app's own model file and version of ONNX Runtime.
+  tune:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: CPU
+        run: grep -m1 -i "features" /proc/cpuinfo; nproc; lscpu | grep -i "model name\|mhz" || true
+      - name: Threads and spinning, readings spaced as the app's
+        run: |
+          python3 -m pip install --quiet --break-system-packages onnxruntime==1.28.0 numpy
+          curl -sSfL -o model.onnx https://github.com/$GITHUB_REPOSITORY/releases/download/speech-model/quran-fastconformer-ctc-ar-int8.onnx
+          echo "acfecea696b8ab2e99cf40cd7463bc3a4e323a4771dd7e54db372d076d51a97c  model.onnx" | sha256sum -c -
+          python3 tools/ctc/tune.py model.onnx app/src/main/assets/diag/112001.wav
+
   speed:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
